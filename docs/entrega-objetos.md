@@ -1,4 +1,4 @@
-# Casas y objetos: entrega (Slender 1.10.0)
+# Casas y objetos: entrega (Slender 1.10.1)
 
 ## Qué hay
 
@@ -27,7 +27,7 @@ Para LA NOCHE ENTERA:
 
 ## Instalar
 
-1. Cambia `Slender.jar` y reinicia el servidor. `/version Slender` debe decir **1.10.0**.
+1. Cambia `Slender.jar` y reinicia el servidor. `/version Slender` debe decir **1.10.1**.
 2. No hace falta reconstruir nada. El atril del Sombrero se pone solo en la sala.
 
 ## Arreglado en la revisión final
@@ -52,6 +52,12 @@ Para LA NOCHE ENTERA:
   - también funciona con alguien que esté en una partida normal.
 - El atril no dice nada si aún no tienes casa.
 - Una nube de polvo dura hasta 12 s después de que se vaya su dueño.
+
+## 1.10.1: la corriente del lago (Terrenos)
+
+- A más de 10 bloques de tierra (isla o islotes) aparecen niebla y un aviso, y una corriente te empuja de vuelta.
+- Si sigues fuera 4 s, te alejas más de 6 bloques o caes por el borde, apareces en la orilla más cercana.
+- Sirve igual en partidas normales y en la noche.
 
 ## Lista de comprobación en el servidor
 
@@ -85,4 +91,5 @@ Para LA NOCHE ENTERA:
 - [ ] Revivir en el caldero: el kit y los objetos siguen en sus huecos, y no se duplican.
 - [ ] Al acabar o anular una fase no queda nada activo: invisibilidad, muñeco de la poción, nube ni barra del mapa.
 - [ ] Una noche guardada con la 1.9 carga en la 1.10 y el Sombrero reparte casas.
+- [ ] Terrenos: nadar lago adentro → niebla, aviso y empujón; insistir → apareces en la orilla más cercana.
 - [ ] **Bedrock:** el sombrero, el muñeco de la poción y las chispas.

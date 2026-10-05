@@ -103,6 +103,27 @@ def pick_altar(floor: np.ndarray, air: np.ndarray, busy, spawn, region_reached: 
     return int(xs[i]), int(ys[i]), int(zs[i])
 
 
+LAKE_MARGIN = 10
+
+
+def lake_zone(vol: Volume, margin: int = LAKE_MARGIN) -> np.ndarray:
+    """Secciones al aire libre (Terrenos): columnas (Z, X) a ≤ margin bloques de tierra (lo de arriba no es agua ni
+    aire). Más allá, en el lago, la corriente devuelve a los jugadores a la orilla."""
+    from scipy import ndimage
+    H, L, W = vol.data.shape
+    names = vol.names()
+    # la barrera del borde (contención del lago) no cuenta como tierra
+    airy = np.array([n.split('[')[0] in AIRY + ('minecraft:barrier',) for n in names])
+    wet = np.array([n.split('[')[0] in WET for n in names])
+    top = np.full((L, W), -1)
+    for y in range(H - 1, -1, -1):
+        m = (top < 0) & ~airy[vol.data[y]]
+        top[m] = y
+    zz, xx = np.indices((L, W))
+    land = (top >= 0) & ~wet[vol.data[np.maximum(top, 0), zz, xx]]
+    return ndimage.distance_transform_edt(~land) <= margin
+
+
 def compile_section(d: sections.SectionDef, c: dict, ctx: sections.Context, others) -> dict:
     gate = [tuple(conv(g)) for g in c['gate']]
     spawns = [conv(s) for s in c['spawns']]
@@ -153,6 +174,8 @@ def compile_section(d: sections.SectionDef, c: dict, ctx: sections.Context, othe
         'floor': encode_cells(floor_m),
         # caldero de LA NOCHE ENTERA (celda de los pies)
         'altar': pos(altar),
+        # zona del lago (solo al aire libre): columnas x + z·W; fuera, la corriente devuelve a la orilla
+        **({'zone': encode_cells(lake_zone(sctx.vol)[None])} if d.outdoor else {}),
     }
 
 

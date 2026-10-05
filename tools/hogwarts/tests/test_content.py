@@ -301,3 +301,25 @@ def test_sections_json_matches_content():
     for s in data['sections']:
         c = content.load_content(s['id'])
         assert s['spawns'] == [content.loc(content.conv(p)) for p in c['spawns']], s['id']
+        assert ('zone' in s) == (s['id'] == 'hw_terrenos'), s['id']
+
+
+@needs_world
+def test_lake_zone(built):
+    """Terrenos: zona del lago (≤ 10 bloques de tierra). Dentro todo lo que se usa; fuera los bordes y esquinas."""
+    vol, _, data = built
+    s = S(data)
+    H, L, W = vol.data.shape
+    for sid, sec in s.items():
+        if sid != 'hw_terrenos':
+            assert 'zone' not in sec, sid
+    zone = set(content.decode_cells(s['hw_terrenos']['zone']))
+    inside = lambda x, z: (x + z * W) in zone
+    sec = s['hw_terrenos']
+    pts = [p3(p) for p in sec['spawns']] + [p3(p) for p in sec['pages']] + [p3(b) for b in sec['batteries']]
+    pts += [p3(e) for e in sec['exit']] + [p3(sec['altar'])]
+    for x, _, z in pts:
+        assert inside(x, z), (x, z)
+    for x, z in ((0, 0), (W - 1, 0), (0, L - 1), (W - 1, L - 1), (W // 2, 0), (0, L // 2)):
+        assert not inside(x, z), (x, z)
+    assert 0.3 < len(zone) / (W * L) < 0.8

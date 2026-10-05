@@ -66,6 +66,26 @@ public final class HogwartsBuilder implements MapBuilder {
         return this.s.isFloor(wx - o.x() - DX, wy - o.y() - DY, wz - o.z() - DZ, HogwartsSections.WIDTH, HogwartsSections.LENGTH);
     }
 
+    /** Para los tests: una celda del schem en coordenadas del mundo. */
+    public BlockPos toWorldPublic(int sx, int sy, int sz) {
+        return this.toWorld(sx, sy, sz);
+    }
+
+    /** Zona del lago (solo Terrenos) y suelo de la sección: la corriente que devuelve a la orilla. */
+    public java.util.Optional<dev.two.slender.map.LakeBounds> lake() {
+        if (this.s.zone().length == 0) {
+            return java.util.Optional.empty();
+        }
+        BlockPos o = this.toWorld(0, 0, 0);
+        dev.two.slender.map.LakeZone zone = new dev.two.slender.map.LakeZone(this.s.zone(), HogwartsSections.WIDTH,
+                HogwartsSections.LENGTH, o.x(), o.z());
+        List<BlockPos> floor = new java.util.ArrayList<>(this.floorCount());
+        for (int i = 0; i < this.floorCount(); i++) {
+            floor.add(this.floorWorld(i));
+        }
+        return java.util.Optional.of(new dev.two.slender.map.LakeBounds(zone, floor));
+    }
+
     private BlockPos toWorld(int sx, int sy, int sz) {
         BlockPos o = this.origin(0);
         return new BlockPos(o.x() + DX + sx, o.y() + DY + sy, o.z() + DZ + sz);

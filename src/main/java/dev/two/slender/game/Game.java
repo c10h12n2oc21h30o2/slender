@@ -90,6 +90,9 @@ public final class Game {
     private Team team;
     /** LA NOCHE ENTERA: reglas de la fase; null en una partida normal. */
     private PhaseHooks hooks;
+    /** Terrenos: zona del lago y orilla; fuera, la corriente devuelve a los jugadores (null en el resto). */
+    private dev.two.slender.map.LakeBounds lake;
+    private final LakeCurrent lakeCurrent = new LakeCurrent(4, 6, 3);
     /** Durante stop(): la fase de la noche que acabe ahora no cuenta. */
     private boolean stopping;
 
@@ -572,12 +575,66 @@ public final class Game {
                 } else {
                     boolean var14 = !this.map.inBounds(var13.getX(), var13.getZ()) && !this.map.inExit(var13.getX(), var13.getY(), var13.getZ());
                     if (var14 || var13.getY() < (double)this.map.fallY()) {
-                        var8.teleport(this.toLocation((Loc)this.map.spawns().get(this.random.nextInt(this.map.spawns().size()))));
+                        if (this.lake != null) {
+                            this.toShore(var8);
+                        } else {
+                            var8.teleport(this.toLocation((Loc)this.map.spawns().get(this.random.nextInt(this.map.spawns().size()))));
+                        }
+                    } else if (this.lake != null && this.tick % 5L == 0L) {
+                        this.lakeStep(var8, var13);
                     }
                 }
             }
         } while(this.running());
 
+    }
+
+    public void lake(dev.two.slender.map.LakeBounds lake) {
+        this.lake = lake;
+    }
+
+    /** La corriente del lago (cada 0,25 s): fuera de la zona avisa y empuja; si insiste, a la orilla. */
+    private void lakeStep(Player p, Location at) {
+        boolean out = !this.lake.zone().contains(at.getX(), at.getZ());
+        double d = out ? this.lake.zone().distanceOutside(at.getX(), at.getZ(), 16) : 0;
+        switch (this.lakeCurrent.step(p.getUniqueId(), out, d, 0.25)) {
+            case WARN_PUSH -> {
+                Hud.title(p, Component.empty(), this.msg.get("lago-aviso"), 5, 30, 10);
+                this.lakePush(p, at);
+            }
+            case PUSH -> this.lakePush(p, at);
+            case RETURN -> this.toShore(p);
+            default -> {
+            }
+        }
+    }
+
+    private void lakePush(Player p, Location at) {
+        java.util.Optional<int[]> in = this.lake.zone().nearestInside(at.getX(), at.getZ(), 16);
+        if (in.isEmpty()) {
+            this.toShore(p);
+            return;
+        }
+        double dx = in.get()[0] + 0.5 - at.getX();
+        double dz = in.get()[1] + 0.5 - at.getZ();
+        double len = Math.max(0.001, Math.hypot(dx, dz));
+        p.setVelocity(new org.bukkit.util.Vector(dx / len * 0.35, p.getVelocity().getY(), dz / len * 0.35));
+        p.getWorld().spawnParticle(org.bukkit.Particle.CLOUD, at.clone().add(0, 1, 0), 8, 0.7, 0.5, 0.7, 0.01);
+    }
+
+    /** A la orilla más cercana (no a un spawn al azar). */
+    private void toShore(Player p) {
+        Location at = p.getLocation();
+        java.util.Optional<dev.two.slender.map.BlockPos> b = this.lake.shore(at.getX(), at.getZ());
+        if (b.isEmpty()) {
+            p.teleport(this.toLocation((Loc)this.map.spawns().get(this.random.nextInt(this.map.spawns().size()))));
+            return;
+        }
+        p.setFallDistance(0F);
+        p.teleport(new Location(this.world, b.get().x() + 0.5, b.get().y(), b.get().z() + 0.5, at.getYaw(), at.getPitch()));
+        p.playSound(p.getLocation(), org.bukkit.Sound.ENTITY_PLAYER_SPLASH, org.bukkit.SoundCategory.PLAYERS, 0.8F, 0.8F);
+        this.msg.send(p, "lago-orilla");
+        this.lakeCurrent.forget(p.getUniqueId());
     }
 
     private void secondStep(double var1) {

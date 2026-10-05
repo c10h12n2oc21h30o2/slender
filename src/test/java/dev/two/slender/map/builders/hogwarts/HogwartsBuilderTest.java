@@ -121,4 +121,24 @@ class HogwartsBuilderTest {
             assertEquals(s.spawns().size(), b.spawnCellsWorld().size());
         }
     }
+
+    /** 1.10.1: solo Terrenos tiene zona del lago; spawns y páginas dentro, los bordes del lago fuera. */
+    @Test
+    void lakeZoneOnlyInTerrenos() {
+        for (HogwartsSections.Section s : HogwartsSections.resource()) {
+            HogwartsBuilder b = new HogwartsBuilder(s);
+            if (!s.id().equals("hw_terrenos")) {
+                assertTrue(b.lake().isEmpty(), s.id());
+                continue;
+            }
+            dev.two.slender.map.LakeBounds lake = b.lake().orElseThrow();
+            for (BlockPos sp : b.spawnCellsWorld()) {
+                assertTrue(lake.zone().contains(sp.x() + 0.5, sp.z() + 0.5), "spawn " + sp);
+            }
+            BlockPos o = b.toWorldPublic(0, 0, 0);
+            assertTrue(!lake.zone().contains(o.x() + 0.5, o.z() + 0.5), "esquina del schem");
+            BlockPos shore = lake.shore(o.x() + 0.5, o.z() + 0.5).orElseThrow();
+            assertTrue(lake.zone().contains(shore.x() + 0.5, shore.z() + 0.5), "orilla dentro: " + shore);
+        }
+    }
 }

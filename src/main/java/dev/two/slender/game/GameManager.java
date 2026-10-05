@@ -93,8 +93,15 @@ public final class GameManager {
     }
 
     private Game gameFor(String id, ArenaMap map, World world) {
-        return (Game)this.games.computeIfAbsent(id, k -> new Game(this.plugin, this.cfg, this.msg, this.items, this.hub, map, world,
-                this.byPlayer::remove));
+        return (Game)this.games.computeIfAbsent(id, k -> {
+            Game g = new Game(this.plugin, this.cfg, this.msg, this.items, this.hub, map, world, this.byPlayer::remove);
+            // Terrenos: la corriente del lago (1.10.1)
+            if (this.plugin instanceof dev.two.slender.SlenderPlugin sp
+                    && sp.builds().builder(id).orElse(null) instanceof dev.two.slender.map.builders.hogwarts.HogwartsBuilder hb) {
+                hb.lake().ifPresent(g::lake);
+            }
+            return g;
+        });
     }
 
     /**

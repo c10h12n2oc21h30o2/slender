@@ -46,7 +46,7 @@ public final class HogwartsSections {
                           List<PageSpot> pages, List<BlockPos> batteries, List<BlockPos> gate, String gateBlock,
                           BlockPos exitMin, BlockPos exitMax, List<Seal> seal, Board board, List<NoteData> notes,
                           List<LightBlock> lightBlocks, Ambience ambience, int story, int[] floor, List<Integer> gateWet,
-                          BlockPos altar) {
+                          BlockPos altar, int[] zone) {
         /** ¿Es (x, y, z) del schem suelo alcanzable? (o la celda de encima, por las losas). Sin datos: sí. */
         public boolean isFloor(int x, int y, int z, int width, int length) {
             if (this.floor.length == 0) {
@@ -133,7 +133,8 @@ public final class HogwartsSections {
                 List.copyOf(seal), board, List.copyOf(notes), List.copyOf(lightBlocks), amb,
                 o.has("story") ? o.get("story").getAsInt() : o.get("order").getAsInt(),
                 o.has("floor") ? decodeCells(o.get("floor").getAsString()) : new int[0], ints(o, "gateWet"),
-                o.has("altar") ? BlockPos.parse(o.get("altar").getAsString()) : null);
+                o.has("altar") ? BlockPos.parse(o.get("altar").getAsString()) : null,
+                o.has("zone") ? decodeCells(o.get("zone").getAsString()) : new int[0]);
     }
 
     /** Índices ordenados en diferencias varint y base64 (content.encode_cells de tools/hogwarts). */
