@@ -67,6 +67,21 @@ public interface PhaseHooks {
         return false;
     }
 
+    /** ¿Puede Slender elegir y atrapar a este jugador? (Capa, Poción, nube de polvo: no.) */
+    default boolean targetable(UUID id) {
+        return true;
+    }
+
+    /** Factor de lo rápido que le sube la estática a este jugador (pasivas, mapa abierto, poder del grupo). */
+    default double staticRate(UUID id) {
+        return 1.0;
+    }
+
+    /** Clic derecho con un objeto de la noche: true = lo ha manejado la fase. */
+    default boolean onUseItem(Game g, Player p, org.bukkit.inventory.ItemStack item) {
+        return false;
+    }
+
     /** La partida ha terminado y se ha limpiado; los jugadores ya no están en ella. */
     default void onFinish(Game g, PhaseResult r) {
     }

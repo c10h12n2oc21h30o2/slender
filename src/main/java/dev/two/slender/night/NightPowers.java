@@ -53,9 +53,17 @@ public final class NightPowers {
     private UUID chaseTarget;
     private double chaseUntil;
     private boolean wasObserved;
+    /** Slytherin: segundos de más corriendo antes de que lo oiga. */
+    private final java.util.function.ToDoubleFunction<UUID> sprintBonus;
 
     public NightPowers(NightPlan plan, NightSettings s, SlenderConfig cfg, int phase, HeadLedger heads,
                        Function<UUID, Optional<Item>> headEntity) {
+        this(plan, s, cfg, phase, heads, headEntity, id -> 0);
+    }
+
+    public NightPowers(NightPlan plan, NightSettings s, SlenderConfig cfg, int phase, HeadLedger heads,
+                       Function<UUID, Optional<Item>> headEntity, java.util.function.ToDoubleFunction<UUID> sprintBonus) {
+        this.sprintBonus = sprintBonus;
         this.plan = plan;
         this.s = s;
         this.cfg = cfg;
@@ -121,10 +129,11 @@ public final class NightPowers {
         if (this.mimic != null && now >= this.mimicUntil) {
             this.endMimic(g, now);
         }
-        if (this.has(Ability.MIMIC) && this.mimic == null && alive.size() >= 2 && this.clock.locked() == null
-                && this.clock.ready(Ability.MIMIC, null, now)
+        List<Player> targets = g.targetableSurvivors();
+        if (this.has(Ability.MIMIC) && this.mimic == null && alive.size() >= 2 && !targets.isEmpty()
+                && this.clock.locked() == null && this.clock.ready(Ability.MIMIC, null, now)
                 && AbilityClock.roll(this.s.mimic().chance(), this.freq(Ability.MIMIC), 1.0, r.nextDouble())) {
-            this.startMimic(g, alive, now);
+            this.startMimic(g, alive, targets, now);
         }
     }
 
@@ -137,7 +146,8 @@ public final class NightPowers {
         boolean bodyAlive = body != null && body.alive();
         if (this.has(Ability.SPRINT) && d != null) {
             for (Player p : alive) {
-                if (this.ear.update(p.getUniqueId(), p.isSprinting(), 0.1, this.plan.sprintThreshold(this.phase))) {
+                if (this.ear.update(p.getUniqueId(), p.isSprinting(), 0.1,
+                        this.plan.sprintThreshold(this.phase) + this.sprintBonus.applyAsDouble(p.getUniqueId()))) {
                     d.lurePlayer(p.getUniqueId(), this.s.sprint().distance());
                     g.msg().send(p, "noche-te-oigo");
                 }
@@ -155,7 +165,8 @@ public final class NightPowers {
             this.tickMimic(g, alive, now);
         }
         if (this.has(Ability.CHASE) && d != null) {
-            this.tickChase(g, d, alive, body, bodyAlive, now);
+            // solo persigue a quien puede ser objetivo (Capa, Poción, nube de polvo)
+            this.tickChase(g, d, g.targetableSurvivors(), body, bodyAlive, now);
         }
     }
 
@@ -200,14 +211,14 @@ public final class NightPowers {
         }
     }
 
-    private void startMimic(Game g, List<Player> alive, double now) {
+    private void startMimic(Game g, List<Player> alive, List<Player> targets, double now) {
         Random r = g.random();
         Director d = g.director();
         if (d == null || !this.clock.lock(Ability.MIMIC)) {
             return;
         }
-        Player target = alive.stream().filter(p -> p.getUniqueId().equals(d.target())).findFirst()
-                .orElse(alive.get(r.nextInt(alive.size())));
+        Player target = targets.stream().filter(p -> p.getUniqueId().equals(d.target())).findFirst()
+                .orElse(targets.get(r.nextInt(targets.size())));
         List<Player> others = new ArrayList<>(alive);
         others.remove(target);
         Player face = others.get(r.nextInt(others.size()));

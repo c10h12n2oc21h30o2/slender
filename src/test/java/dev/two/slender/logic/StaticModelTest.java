@@ -54,4 +54,33 @@ class StaticModelTest {
         assertEquals(0.4, StaticModel.distanceFactor(200), 1e-9);
         assertEquals(1.6, StaticModel.distanceFactor(8), 1e-9);
     }
+
+    /** Casas y objetos: la subida se multiplica por un factor por jugador; la bajada no. */
+    @Test
+    void rateScalesOnlyTheBuildUp() {
+        StaticModel a = new StaticModel(10, 0, 5, 4);
+        StaticModel b = new StaticModel(10, 0, 5, 4);
+        for (int i = 0; i < 20; i++) {
+            a.update(0.1, true, 20, 1.0);
+            b.update(0.1, true, 20, 0.5);
+        }
+        assertEquals(a.value() / 2, b.value(), 1e-9);
+        double av = a.value();
+        double bv = b.value();
+        for (int i = 0; i < 10; i++) {
+            a.update(0.1, false, 50, 1.0);
+            b.update(0.1, false, 50, 0.25);
+        }
+        assertEquals(av - a.value(), bv - b.value(), 1e-9);
+    }
+
+    @Test
+    void relieveCutsAFraction() {
+        StaticModel m = new StaticModel(10, 0, 5, 4);
+        m.bump(50);
+        m.relieve(0.4);
+        assertEquals(30, m.value(), 1e-9);
+        m.relieve(1.0);
+        assertEquals(0, m.value(), 1e-9);
+    }
 }

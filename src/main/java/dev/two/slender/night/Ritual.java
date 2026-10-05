@@ -15,6 +15,7 @@ public final class Ritual {
     private UUID carrier;
     private UUID owner;
     private double startedAt;
+    private double length;
     private double coolUntil = Double.NEGATIVE_INFINITY;
     private boolean running;
 
@@ -30,6 +31,11 @@ public final class Ritual {
 
     /** {@code ownerCanReturn}: el dueño de la cabeza sigue en la fase (si se ha ido, revivirlo no sirve de nada). */
     public Start tryStart(UUID carrier, UUID owner, double now, boolean ownerCanReturn) {
+        return this.tryStart(carrier, owner, now, ownerCanReturn, this.seconds);
+    }
+
+    /** Con la duración de este ritual (Hufflepuff lo acorta). */
+    public Start tryStart(UUID carrier, UUID owner, double now, boolean ownerCanReturn, double seconds) {
         if (this.running) {
             return Start.BUSY;
         }
@@ -42,6 +48,7 @@ public final class Ritual {
         this.carrier = carrier;
         this.owner = owner;
         this.startedAt = now;
+        this.length = seconds;
         this.running = true;
         return Start.STARTED;
     }
@@ -59,7 +66,7 @@ public final class Ritual {
             this.running = false;
             return Status.CANCELLED;
         }
-        if (now - this.startedAt >= this.seconds) {
+        if (now - this.startedAt >= this.length) {
             this.running = false;
             this.coolUntil = now + this.cooldown;
             return Status.DONE;
@@ -72,7 +79,12 @@ public final class Ritual {
     }
 
     public double progress(double now) {
-        return this.running ? Math.min(1.0, (now - this.startedAt) / this.seconds) : 0.0;
+        return this.running ? Math.min(1.0, (now - this.startedAt) / this.length) : 0.0;
+    }
+
+    /** Duración del ritual en curso (o del último). */
+    public double length() {
+        return this.length;
     }
 
     public UUID owner() {

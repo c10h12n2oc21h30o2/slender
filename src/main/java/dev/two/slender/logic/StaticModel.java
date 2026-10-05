@@ -19,6 +19,11 @@ public final class StaticModel {
     }
 
     public void update(double var1, boolean var3, double var4) {
+        this.update(var1, var3, var4, 1.0);
+    }
+
+    /** rate multiplica solo la subida (pasivas y objetos de LA NOCHE ENTERA); la bajada no cambia. */
+    public void update(double var1, boolean var3, double var4, double rate) {
         double var6 = 0.0;
         if (var3) {
             var6 += this.lookRate * distanceFactor(var4);
@@ -28,7 +33,12 @@ public final class StaticModel {
             var6 += this.proximityRate * (1.0 - var4 / this.proximityRadius);
         }
 
-        this.value = clamp(var6 > 0.0 ? this.value + var6 * var1 : this.value - this.decayRate * var1);
+        this.value = clamp(var6 > 0.0 ? this.value + var6 * rate * var1 : this.value - this.decayRate * var1);
+    }
+
+    /** Quita una fracción de la estática (Chocolate, Lumos). */
+    public void relieve(double fraction) {
+        this.value = clamp(this.value * (1.0 - Math.max(0.0, Math.min(1.0, fraction))));
     }
 
     public void bump(double var1) {

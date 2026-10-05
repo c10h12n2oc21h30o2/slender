@@ -363,7 +363,7 @@ public final class NightPhase implements PhaseHooks {
         double now = this.now(g);
         switch (this.ritual.tick(now, dist, carrier != null && this.heads.alive(carrier.getUniqueId()))) {
             case RUNNING -> {
-                int left = (int) Math.ceil(this.set.altar().seconds() * (1 - this.ritual.progress(now)));
+                int left = (int) Math.ceil(this.ritual.length() * (1 - this.ritual.progress(now)));
                 carrier.sendActionBar(g.msg().get("noche-ritual", "seconds", String.valueOf(left)));
                 Location top = this.altar.clone().add(0.5, 1.6, 0.5);
                 this.altar.getWorld().spawnParticle(Particle.SOUL_FIRE_FLAME, top, 12, 0.3, 0.4, 0.3, 0.02);

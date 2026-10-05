@@ -50,4 +50,14 @@ class RitualTest {
         org.junit.jupiter.api.Assertions.assertEquals(0, r.cooldownLeft(80), 1e-9);
         org.junit.jupiter.api.Assertions.assertEquals(Ritual.Start.STARTED, r.tryStart(c, o, 68, true));
     }
+
+    /** Hufflepuff: el ritual dura lo que diga su pasiva. */
+    @Test
+    void customSeconds() {
+        Ritual r = new Ritual(8, 3, 60);
+        java.util.UUID c = java.util.UUID.randomUUID();
+        org.junit.jupiter.api.Assertions.assertEquals(Ritual.Start.STARTED, r.tryStart(c, java.util.UUID.randomUUID(), 0, true, 4));
+        org.junit.jupiter.api.Assertions.assertEquals(Ritual.Status.RUNNING, r.tick(3.9, 1, true));
+        org.junit.jupiter.api.Assertions.assertEquals(Ritual.Status.DONE, r.tick(4.0, 1, true));
+    }
 }

@@ -521,7 +521,7 @@ public final class Game {
                                 if (this.director != null) {
                                     boolean var16 = !var3 && (this.hooks == null || this.hooks.dormantAllowed()) && DirectorMath.dormant(this.pagesCollected, (double)(this.tick - this.startTick) / 20.0);
                                     Director var10000 = this.director;
-                                    List var10001 = this.aliveSurvivors();
+                                    List var10001 = this.targetableSurvivors();
                                     Function<UUID, SurvivorState> var10002 = this::stateOf;
                                     Flashlights var10003 = this.flashlights;
                                     Objects.requireNonNull(var10003);
@@ -555,7 +555,7 @@ public final class Game {
                 this.effects.applyStamina(var8, var9, var8.isSprinting(), 0.1);
                 double var10 = var6 && this.body.location().getWorld() == var8.getWorld() ? this.body.location().distance(var8.getLocation()) : 999.0;
                 boolean var12 = var6 && this.sight.staticLook(var8, this.body.center(), this.body.head());
-                var9.stat.update(0.1, var12, var10);
+                var9.stat.update(0.1, var12, var10, this.hooks != null ? this.hooks.staticRate(var8.getUniqueId()) : 1.0);
                 this.effects.applyStatic(var8, var9, this.tick);
                 this.atmosphere.heartbeat(var8, var9, var10, this.tick);
                 if (var9.stat.lethal()) {
@@ -934,6 +934,17 @@ public final class Game {
             this.hooks = null;
             h.onFinish(this, result);
         }
+    }
+
+    /** Vivos que Slender puede elegir y atrapar (en la noche, sin Capa, Poción ni nube). */
+    public List<Player> targetableSurvivors() {
+        List<Player> alive = this.aliveSurvivors();
+        return this.hooks == null ? alive : Targeting.filter(alive, this.hooks::targetable);
+    }
+
+    /** Clic derecho con un objeto de la noche: true = lo ha manejado la fase. */
+    public boolean useItem(Player p, org.bukkit.inventory.ItemStack item) {
+        return this.hooks != null && this.running() && this.hooks.onUseItem(this, p, item);
     }
 
     /** Devuelve a la partida a un superviviente muerto (caldero de LA NOCHE ENTERA). */

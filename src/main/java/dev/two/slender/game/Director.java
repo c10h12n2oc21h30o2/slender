@@ -41,6 +41,8 @@ public final class Director {
     private double lureMin = 6;
     private double lureMax = 10;
     private boolean suspended;
+    /** Lumos Máxima: hasta este tick Slender no aparece ni se mueve. */
+    private long banishedUntil = Long.MIN_VALUE;
 
     public Director(SlenderConfig var1, SightService var2, SlenderBody var3, ArenaMap var4, BiConsumer<Player, String> var5) {
         this.cfg = var1;
@@ -75,6 +77,18 @@ public final class Director {
         this.lureLoc = loc;
         this.lureMin = min;
         this.lureMax = max;
+    }
+
+    /** Quita el cuerpo y no lo vuelve a poner hasta untilTick (Lumos Máxima). */
+    public void banish(long untilTick) {
+        this.banishedUntil = untilTick;
+        if (this.body.alive()) {
+            this.body.remove();
+        }
+    }
+
+    public boolean banished(long tick) {
+        return tick < this.banishedUntil;
     }
 
     public void suspend(boolean on) {
@@ -135,7 +149,7 @@ public final class Director {
         }
 
         this.isolation.update(var10, 0.5);
-        if (this.suspended) {
+        if (this.suspended || this.banished(var7)) {
             return;
         }
         if (!var1.isEmpty() && !var6) {

@@ -36,6 +36,10 @@ class PhaseHooksContractTest {
         assertFalse(h.onInteractBlock(null, null, null));
         assertEquals(PhaseHooks.Pickup.IGNORE, h.onPickup(null, null, null));
         assertFalse(h.onInteractEntity(null, null, null));
+        // casas y objetos (1.10): todos son objetivo, estática normal y ningún objeto se usa
+        assertTrue(h.targetable(UUID.randomUUID()));
+        assertEquals(1.0, h.staticRate(UUID.randomUUID()));
+        assertFalse(h.onUseItem(null, null, null));
     }
 
     @Test
