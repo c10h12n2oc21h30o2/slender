@@ -81,6 +81,14 @@ public final class GameListener implements Listener {
                 return;
             }
         }
+        // objetos de LA NOCHE ENTERA (kit y encontrados): clic derecho con el objeto en la mano
+        if (var1.getHand() == EquipmentSlot.HAND
+                && (var1.getAction() == Action.RIGHT_CLICK_AIR || var1.getAction() == Action.RIGHT_CLICK_BLOCK)
+                && dev.two.slender.night.items.NightItems.typeOf(var1.getItem()).isPresent()) {
+            var1.setCancelled(true);
+            this.game(var1.getPlayer()).ifPresent(g -> g.useItem(var1.getPlayer(), var1.getItem()));
+            return;
+        }
         if (var1.getHand() == EquipmentSlot.HAND && var1.getAction() != Action.PHYSICAL) {
             Player var2 = var1.getPlayer();
             String var3 = this.plugin.items().idOf(var1.getItem());
