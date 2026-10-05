@@ -10,7 +10,8 @@ import org.bukkit.configuration.ConfigurationSection;
 public record NightSettings(List<Integer> pagesBase, NavigableMap<Integer, Double> playerFactor, int pagesMin, int pagesMax,
                             int timeBase, int timePerPage, double aggressionPerPhase, double escapePerPhase,
                             double staticPerPhase, int candlesStart, int candlesMax, int maxMembers, double frequencyPerPhase, Lights lights,
-                            Sprint sprint, Heads heads, Flash flash, Mimic mimic, Chase chase, Altar altar, Snitch snitch) {
+                            Sprint sprint, Heads heads, Flash flash, Mimic mimic, Chase chase, Altar altar, Snitch snitch,
+                            dev.two.slender.night.items.ItemSettings items) {
 
     public record Lights(double radius, double minSec, double maxSec, double lookDrain) {
     }
@@ -83,7 +84,8 @@ public record NightSettings(List<Integer> pagesBase, NavigableMap<Integer, Doubl
                 new Altar(r.d("caldero.segundos", 8), r.d("caldero.radio", 3), r.d("caldero.enfriamiento", 60),
                         r.d("caldero.pila", 50)),
                 new Snitch(r.d("snitch.cada-min", 120), r.d("snitch.cada-max", 240), r.d("snitch.dura", 45),
-                        r.d("snitch.velocidad", 5.0), r.d("snitch.huye", 6), r.d("snitch.atrapa", 1.2)));
+                        r.d("snitch.velocidad", 5.0), r.d("snitch.huye", 6), r.d("snitch.atrapa", 1.2)),
+                dev.two.slender.night.items.ItemSettings.from(c));
     }
 
     private record Reader(ConfigurationSection c) {

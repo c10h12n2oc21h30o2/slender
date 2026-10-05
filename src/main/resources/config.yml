@@ -116,6 +116,26 @@ noche:
   perseguir: {radio: 20, prob: 0.35, velocidad: 3.5, dura: 8, enfriamiento: 30}
   caldero: {segundos: 8, radio: 3, enfriamiento: 60, pila: 50}
   snitch: {cada-min: 120, cada-max: 240, dura: 45, velocidad: 5.0, huye: 6, atrapa: 1.2}
+  # Casas y objetos (1.10): niveles entre corchetes (objeto 1/2/3, pasiva 1/2)
+  objetos:
+    baules: 3                 # baúles por fase
+    baul-raro: 0.10           # probabilidad de Capa o Poción en un baúl
+    lumos: {alcance: [12, 16, 20], ausencia: [5, 5, 15], estatica: 0.30, resistencia: 30}
+    mapa: {segundos: [20, 30, 40], estatica: 1.25}
+    chocolate: {baja: [0.40, 0.60, 1.00], radio: [5, 7, 9]}
+    polvo: {radio: [4, 5, 6], segundos: [8, 10, 12], separacion: 10, recuerdo: 30, encima: 4}
+    capa: {segundos: 20, rompe: 8}
+    pocion: {segundos: 15, acaba: 10}
+    pasivas:
+      valor: [0.15, 0.25]           # Gryffindor: la estática sube más despacio
+      ingenio: [12, 20]             # Ravenclaw: chispas en las páginas a estos bloques
+      lealtad-ritual: [6, 4]        # Hufflepuff: segundos del ritual
+      lealtad-pila: [65, 80]        # Hufflepuff: pila del revivido
+      astucia: [2, 4]               # Slytherin: segundos de más corriendo antes de que te oiga
+  poder:                      # Slender sube con los niveles de más del grupo
+    niveles-por-escalon: 4
+    agresividad: 0.25
+    estatica: 0.02
 
 messages:
   prefix: "<dark_gray>[<dark_red>Slender</dark_red>]</dark_gray> "
@@ -282,6 +302,56 @@ messages:
   noche-llena: "<red>Esta noche ya tiene {max} jugadores.</red>"
   noche-caldero-espera: "<gray>El caldero aún está frío: espera <white>{seconds}</white> s.</gray>"
   noche-caldero-ausente: "<gray>{player} ya no está en la fase: el caldero no puede traerlo.</gray>"
+  objeto-casa-gryffindor: "Gryffindor"
+  objeto-casa-ravenclaw: "Ravenclaw"
+  objeto-casa-hufflepuff: "Hufflepuff"
+  objeto-casa-slytherin: "Slytherin"
+  objeto-pasiva-gryffindor: "Valor: la estática te sube más despacio"
+  objeto-pasiva-ravenclaw: "Ingenio: ves chispas en las páginas cercanas"
+  objeto-pasiva-hufflepuff: "Lealtad: ritual del caldero más corto y más pila al revivir"
+  objeto-pasiva-slytherin: "Astucia: puedes correr más rato sin que te oiga"
+  objeto-varita: "Varita · Lumos Máxima"
+  objeto-mapa: "Mapa del Merodeador"
+  objeto-chocolate: "Chocolate"
+  objeto-polvo: "Polvo peruano de oscuridad instantánea"
+  objeto-capa: "Capa de invisibilidad"
+  objeto-pocion: "Poción multijugos"
+  objeto-sombrero: "<{color}><bold>¡{house}!</bold></{color}>"
+  objeto-casa: "<gray>El Sombrero Seleccionador ha hablado: eres de <{color}>{house}</{color}>.</gray>"
+  objeto-ficha: "<gray>Casa <{color}>{house}</{color}> · {item} nivel <white>{level}</white> · pasiva nivel <white>{passive}</white> · guardados: <white>{found}</white></gray>"
+  objeto-nivel: "nivel {level}"
+  objeto-cargas: "{charges} cargas"
+  objeto-sin-cargas: "<gray>No te quedan cargas de {item} en esta fase.</gray>"
+  objeto-lleno: "<gray>Ya llevas 2 objetos guardados.</gray>"
+  objeto-baul: "<gold>Baúl:</gold> <white>{item}</white> <gray>(nivel {level})</gray>"
+  objeto-lumos: "<white>¡Lumos Máxima!</white>"
+  objeto-lumos-lejos: "<gray>Slender no está a tiro de la varita.</gray>"
+  objeto-lumos-resiste: "<dark_red>La luz no le afecta ahora.</dark_red>"
+  objeto-mapa-pagina: "<gold>Página:</gold> <white>{distance} m {arrow}</white>"
+  objeto-mapa-slender: "<dark_red>Slender:</dark_red> <white>{distance} m {arrow}</white>"
+  objeto-mapa-vacio: "<gray>El mapa no muestra páginas por coger.</gray>"
+  objeto-chocolate-usado: "<yellow>Chocolate:</yellow> <gray>la estática baja.</gray>"
+  objeto-polvo-usado: "<dark_gray>Una nube negra lo cubre todo.</dark_gray>"
+  objeto-polvo-disperso: "<gray>El polvo no prende aquí: hay otra nube reciente.</gray>"
+  objeto-capa-usada: "<gray>Te cubres con la capa.</gray>"
+  objeto-capa-rota: "<dark_red>Has corrido junto a él: la capa se ha soltado.</dark_red>"
+  objeto-pocion-usada: "<dark_green>Sabe fatal. Ahora pareces Él.</dark_green>"
+  objeto-pocion-acaba: "<dark_red>La poción se pasa... y te ha olido.</dark_red>"
+  objeto-recompensa: "<gold>Recompensa</gold>"
+  objeto-recompensa-titulo: "<dark_red>Elige tu carta y vota</dark_red>"
+  objeto-carta-upgrade_item: "<gold>Mejorar {item}</gold>"
+  objeto-carta-upgrade_passive: "<gold>Mejorar la pasiva</gold>"
+  objeto-carta-rare: "<light_purple>Objeto raro</light_purple>"
+  objeto-carta-other_item: "<aqua>Objeto de otra casa</aqua>"
+  objeto-carta-frogs: "<green>Ranas de chocolate: +1 carga del kit</green>"
+  objeto-voto-extra_chest: "<white>Un baúl más</white>"
+  objeto-voto-slower_slender: "<white>Slender más lento</white>"
+  objeto-voto-kit_charge: "<white>+1 carga de kits</white>"
+  objeto-voto-sparkles: "<white>Chispas en las páginas para todos</white>"
+  objeto-elegido: "<gray>Has elegido: </gray>{card}"
+  objeto-votado: "<gray>Has votado: </gray>{bonus}"
+  objeto-voto: "<gray>El grupo ha votado:</gray> {bonus}"
+  objeto-dado: "<gray>{player} recibe {item} (nivel {level}).</gray>"
   noche-ninguna: "<gray>No hay ninguna noche en marcha.</gray>"
   noche-terminada: "<gray>Noche terminada: queda guardada sin contar la fase en curso.</gray>"
   noche-fase-puesta: "<gray>La noche pasa a la fase <white>{phase}</white>.</gray>"
