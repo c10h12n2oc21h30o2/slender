@@ -67,6 +67,13 @@ public final class NightPhase implements PhaseHooks {
     /** Avisa de lo puesto en el mundo (vacío al deshacerlo), para apuntarlo en disco por si el servidor se cae. */
     private java.util.function.Consumer<BlockRestore> journal = r -> {
     };
+    // casas y objetos (1.10)
+    private final Map<UUID, dev.two.slender.night.items.Loadout> loadouts;
+    private final dev.two.slender.night.items.GroupBonus bonus;
+    private dev.two.slender.night.items.ItemEffects effects;
+    private final java.util.Set<BlockPos> chests = new java.util.HashSet<>();
+    private int powerSteps;
+    private Game game;
 
     public NightPhase(BiConsumer<NightPhase, PhaseResult> onDone, NightState state, NightPlan plan, NightSettings set,
                       SlenderConfig cfg, HogwartsBuilder section, Set<UUID> spectators, int players) {
@@ -79,6 +86,16 @@ public final class NightPhase implements PhaseHooks {
         this.spectators = Set.copyOf(spectators);
         this.players = players;
         this.phase = state.phase;
+        this.loadouts = state.loadouts;
+        this.bonus = state.nextBonus;
+    }
+
+    private dev.two.slender.night.items.ItemSettings items() {
+        return this.set.items();
+    }
+
+    private dev.two.slender.night.items.Loadout loadout(UUID id) {
+        return this.loadouts.get(id);
     }
 
     public int phase() {
@@ -129,7 +146,12 @@ public final class NightPhase implements PhaseHooks {
 
     @Override
     public double aggression(int collected, int total, double secsSincePage, boolean escape) {
-        return this.plan.aggression(this.phase, collected, total, secsSincePage, escape);
+        double a = this.plan.aggression(this.phase, collected, total, secsSincePage, escape)
+                + dev.two.slender.night.items.GroupPower.aggression(this.powerSteps, this.items().powerAggression());
+        if (this.bonus == dev.two.slender.night.items.GroupBonus.SLOWER_SLENDER) {
+            a -= 0.5;
+        }
+        return Math.max(0, a);
     }
 
     @Override
@@ -139,7 +161,46 @@ public final class NightPhase implements PhaseHooks {
 
     @Override
     public double staticFactor() {
-        return this.plan.staticFactor(this.phase);
+        return this.plan.staticFactor(this.phase)
+                * dev.two.slender.night.items.GroupPower.staticFactor(this.powerSteps, this.items().powerStatic());
+    }
+
+    @Override
+    public boolean targetable(UUID id) {
+        return this.effects == null || this.game == null || this.effects.targetable(this.game, id);
+    }
+
+    @Override
+    public double staticRate(UUID id) {
+        double r = dev.two.slender.night.items.Passives.staticRate(this.loadout(id), this.items());
+        return this.effects == null ? r : r * this.effects.staticRate(id);
+    }
+
+    @Override
+    public boolean onUseItem(Game g, Player p, ItemStack item) {
+        UUID id = p.getUniqueId();
+        dev.two.slender.night.items.Loadout l = this.loadout(id);
+        Optional<dev.two.slender.night.items.ItemType> type = dev.two.slender.night.items.NightItems.typeOf(item);
+        if (l == null || type.isEmpty() || this.heads == null || !this.heads.alive(id) || this.effects == null) {
+            return true;
+        }
+        if (dev.two.slender.night.items.NightItems.KIT.equals(dev.two.slender.night.items.NightItems.originOf(item))) {
+            if (l.charges() <= 0) {
+                g.msg().send(p, "objeto-sin-cargas", "item", g.msg().raw("objeto-" + l.house().kit().key()));
+            } else if (this.effects.use(g, p, l.house().kit(), l.itemLevel())) {
+                l.useCharge();
+            }
+        } else {
+            Optional<Integer> idx = dev.two.slender.night.items.NightItems.foundIndex(item);
+            if (idx.isPresent() && idx.get() < l.found().size()) {
+                dev.two.slender.night.items.FoundItem f = l.found().get(idx.get());
+                if (f.type() == type.get() && this.effects.use(g, p, f.type(), f.level())) {
+                    l.removeFound(idx.get());
+                }
+            }
+        }
+        dev.two.slender.night.items.NightItems.layout(p, l, g.msg(), true);
+        return true;
     }
 
     @Override
@@ -155,8 +216,12 @@ public final class NightPhase implements PhaseHooks {
         List<UUID> alive = g.aliveSurvivors().stream().map(Player::getUniqueId).toList();
         this.heads = new HeadLedger(alive);
         this.ritual = new Ritual(this.set.altar().seconds(), this.set.altar().radius(), this.set.altar().cooldown());
+        this.game = g;
         this.powers = new NightPowers(this.plan, this.set, this.cfg, this.phase, this.heads,
-                id -> Optional.ofNullable(this.headItems.get(id)).filter(Item::isValid));
+                id -> Optional.ofNullable(this.headItems.get(id)).filter(Item::isValid),
+                id -> dev.two.slender.night.items.Passives.sprintBonus(this.loadout(id), this.items()));
+        this.effects = new dev.two.slender.night.items.ItemEffects(this.items(), g.msg(), this.cfg);
+        this.startItems(g, w);
         BlockPos a = this.section.altarWorld();
         if (a != null) {
             this.altar = new Location(w, a.x(), a.y(), a.z());
@@ -174,6 +239,10 @@ public final class NightPhase implements PhaseHooks {
     @Override
     public void onTick(Game g) {
         this.powers.tick(g);
+        this.effects.tick(g);
+        if (g.tick() % 40 == 0) {
+            this.sparkles(g);
+        }
         if (this.snitch != null) {
             this.tickSnitch(g);
         }
@@ -203,11 +272,17 @@ public final class NightPhase implements PhaseHooks {
 
     @Override
     public void onKill(Game g, Player p) {
+        if (this.effects != null) {
+            this.effects.forget(p.getUniqueId());
+        }
         this.dropHeads(g, p.getUniqueId(), p, p.getLocation());
     }
 
     @Override
     public void onLeave(Game g, UUID id, Location last) {
+        if (this.effects != null) {
+            this.effects.forget(id);
+        }
         // si ha salido del mundo (/spawn, /home…), last está en otro mundo: las cabezas van al caldero
         this.dropHeads(g, id, Bukkit.getPlayer(id), Places.dropSpot(last, g.world(),
                 this.altar == null ? null : this.besideAltar()));
@@ -215,6 +290,9 @@ public final class NightPhase implements PhaseHooks {
 
     @Override
     public void onEscape(Game g, Player p) {
+        if (this.effects != null) {
+            this.effects.forget(p.getUniqueId());
+        }
         List<UUID> saved = this.heads.escaped(p.getUniqueId());
         removeHeads(p, saved);
     }
@@ -227,10 +305,12 @@ public final class NightPhase implements PhaseHooks {
             Optional<UUID> owner = HeadItems.ownerOf(p.getInventory().getItemInMainHand());
             if (owner.isPresent() && this.heads.carriedBy(p.getUniqueId()).contains(owner.get())) {
                 double now = this.now(g);
-                switch (this.ritual.tryStart(p.getUniqueId(), owner.get(), now, canReturn(g, owner.get()))) {
+                double secs = dev.two.slender.night.items.Passives.ritualSeconds(this.loadout(p.getUniqueId()),
+                        this.set.altar().seconds(), this.items());
+                switch (this.ritual.tryStart(p.getUniqueId(), owner.get(), now, canReturn(g, owner.get()), secs)) {
                     case STARTED -> {
                         this.ritualLured = false;
-                        g.msg().send(p, "noche-ritual", "seconds", String.valueOf((int) this.set.altar().seconds()));
+                        g.msg().send(p, "noche-ritual", "seconds", String.valueOf((int) Math.ceil(secs)));
                     }
                     case COOLDOWN -> g.msg().send(p, "noche-caldero-espera", "seconds",
                             String.valueOf((int) Math.ceil(this.ritual.cooldownLeft(now))));
@@ -239,6 +319,10 @@ public final class NightPhase implements PhaseHooks {
                     }
                 }
             }
+            return true;
+        }
+        if (this.chests.contains(at)) {
+            this.openChest(g, p, b, at);
             return true;
         }
         if (at.equals(this.brazier) && b.getBlockData() instanceof Lightable l && !l.isLit()) {
@@ -306,6 +390,10 @@ public final class NightPhase implements PhaseHooks {
         if (this.powers != null) {
             this.powers.cleanup(g);
         }
+        if (this.effects != null) {
+            this.effects.cleanup(g);
+        }
+        this.chests.clear();
     }
 
     @Override
@@ -316,6 +404,85 @@ public final class NightPhase implements PhaseHooks {
             this.missionFailedNow = MissionRules.endPhase(this.state);
         }
         this.onDone.accept(this, r);
+    }
+
+    // ------------------------------------------------------------------ casas y objetos
+
+    /** Al empezar: cargas del kit, objetos en la barra, poder del grupo y baúles (spec B §7). */
+    private void startItems(Game g, World w) {
+        dev.two.slender.night.items.ItemSettings is = this.items();
+        int kitBonus = this.bonus == dev.two.slender.night.items.GroupBonus.KIT_CHARGE ? 1 : 0;
+        List<dev.two.slender.night.items.Loadout> inPhase = new java.util.ArrayList<>();
+        for (UUID id : g.participantIds()) {
+            dev.two.slender.night.items.Loadout l = this.loadout(id);
+            if (l == null) {
+                continue;
+            }
+            inPhase.add(l);
+            l.recharge(kitBonus);
+            Player p = Bukkit.getPlayer(id);
+            if (p != null && !this.spectators.contains(id)) {
+                dev.two.slender.night.items.NightItems.layout(p, l, g.msg(), true);
+            }
+        }
+        this.powerSteps = dev.two.slender.night.items.GroupPower.steps(inPhase, is.levelsPerStep());
+        int n = is.chests() + (this.bonus == dev.two.slender.night.items.GroupBonus.EXTRA_CHEST ? 1 : 0);
+        List<BlockPos> candidates = new java.util.ArrayList<>();
+        for (int i = 0; i < 400 && this.section.floorCount() > 0; i++) {
+            BlockPos c = this.section.floorWorld(this.random.nextInt(this.section.floorCount()));
+            if (this.clearCell(w, c)) {
+                candidates.add(c);
+            }
+        }
+        for (BlockPos c : dev.two.slender.night.items.ChestSpots.pick(n, candidates, 20, this.section.spawnCellsWorld(), 15,
+                this.random)) {
+            this.place(w, c, "minecraft:chest[facing=" + new String[]{"north", "south", "east", "west"}[this.random.nextInt(4)] + "]");
+            this.chests.add(c);
+        }
+    }
+
+    private boolean clearCell(World w, BlockPos c) {
+        return w.getBlockAt(c.x(), c.y(), c.z()).getType().isAir() && w.getBlockAt(c.x(), c.y() + 1, c.z()).getType().isAir()
+                && w.getBlockAt(c.x(), c.y() - 1, c.z()).getType().isSolid();
+    }
+
+    private void openChest(Game g, Player p, Block b, BlockPos at) {
+        dev.two.slender.night.items.Loadout l = this.loadout(p.getUniqueId());
+        if (l == null || !this.heads.alive(p.getUniqueId())) {
+            return;
+        }
+        if (l.found().size() >= dev.two.slender.night.items.Loadout.MAX_FOUND) {
+            g.msg().send(p, "objeto-lleno");
+            return;
+        }
+        dev.two.slender.night.items.FoundItem f = dev.two.slender.night.items.ChestLoot.roll(l.house(), this.items().chestRare(),
+                this.random);
+        l.addFound(f);
+        this.chests.remove(at);
+        b.setType(Material.AIR, false);
+        Location c = b.getLocation().add(0.5, 0.5, 0.5);
+        b.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, c, 15, 0.4, 0.4, 0.4, 0);
+        b.getWorld().playSound(c, Sound.BLOCK_CHEST_OPEN, SoundCategory.BLOCKS, 1F, 1F);
+        g.msg().send(p, "objeto-baul", "item", g.msg().raw("objeto-" + f.type().key()), "level", String.valueOf(f.level()));
+        dev.two.slender.night.items.NightItems.layout(p, l, g.msg(), true);
+    }
+
+    /** Chispas en las páginas cercanas, solo para quien las ve (Ravenclaw o el voto de grupo). */
+    private void sparkles(Game g) {
+        boolean group = this.bonus == dev.two.slender.night.items.GroupBonus.SPARKLES;
+        List<BlockPos> spots = g.remainingPageSpots();
+        for (Player p : g.aliveSurvivors()) {
+            double range = dev.two.slender.night.items.Passives.sparkles(this.loadout(p.getUniqueId()), this.items(), group);
+            if (range <= 0) {
+                continue;
+            }
+            Location at = p.getLocation();
+            for (BlockPos b : spots) {
+                if (Math.hypot(b.x() + 0.5 - at.getX(), b.z() + 0.5 - at.getZ()) <= range && Math.abs(b.y() - at.getY()) <= range) {
+                    p.spawnParticle(Particle.END_ROD, b.x() + 0.5, b.y() + 0.5, b.z() + 0.5, 6, 0.25, 0.25, 0.25, 0.005);
+                }
+            }
+        }
     }
 
     // ------------------------------------------------------------------ cabezas y caldero
@@ -382,7 +549,13 @@ public final class NightPhase implements PhaseHooks {
                 }
                 removeHeads(carrier, List.of(owner));
                 this.heads.revived(owner);
-                g.revive(owner, this.besideAltar(), this.set.altar().battery());
+                g.revive(owner, this.besideAltar(), dev.two.slender.night.items.Passives.reviveBattery(
+                        this.loadout(carrier.getUniqueId()), this.set.altar().battery(), this.items()));
+                Player back = Bukkit.getPlayer(owner);
+                dev.two.slender.night.items.Loadout bl = this.loadout(owner);
+                if (back != null && bl != null) {
+                    dev.two.slender.night.items.NightItems.layout(back, bl, g.msg(), true);
+                }
                 for (Player p : g.online()) {
                     g.msg().send(p, "noche-revivido", "player", this.nameOf(owner));
                 }

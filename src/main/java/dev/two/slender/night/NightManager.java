@@ -528,6 +528,7 @@ public final class NightManager {
                 r.winner() == Game.Winner.SURVIVORS, phase.rescued(), phase.lostNow());
         switch (NightRules.afterPhase(s, o, this.set.candlesMax())) {
             case NEXT_PHASE -> {
+                s.nextBonus = null; // el bono de grupo valía para esta fase
                 this.store.save(s);
                 for (Player p : online) {
                     this.msg.send(p, "noche-fase-ganada");
@@ -539,6 +540,7 @@ public final class NightManager {
                 }
             }
             case REPEAT -> {
+                s.nextBonus = null;
                 this.store.save(s);
                 for (Player p : online) {
                     this.msg.send(p, "noche-fase-perdida", "candles", String.valueOf(s.candles));
