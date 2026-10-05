@@ -182,12 +182,14 @@ y te marca como objetivo.
 
 ## 9. Guardado
 
-En el `NightState`, por miembro (claves planas en `NightCodec`, como el resto):
+En el `NightState`, por miembro, como listas (las claves del `NightCodec` no llevan puntos):
 
-- `casa.<uuid>`, `nivel-objeto.<uuid>`, `nivel-pasiva.<uuid>`, `encontrados.<uuid>` (lista `TIPO:nivel`),
-  `cartas.<uuid>` (las 3 cartas ofrecidas si aún no ha elegido; vacía si ya eligió);
-- `cargas-extra.<uuid>` (cargas de más del kit para la fase siguiente, de "Ranas de chocolate");
-- de la noche: `voto-opciones`, `voto-ganador` (bono para la fase siguiente).
+- `casas`: `uuid;CASA`;
+- `niveles`: `uuid;nivel_objeto;nivel_pasiva;cargas_extra` (cargas de más del kit para la fase siguiente, de
+  "Ranas de chocolate");
+- `encontrados`: `uuid;TIPO:nivel` (una línea por objeto);
+- `cartas`: `uuid;CARTA,CARTA,CARTA` (las 3 ofrecidas si aún no ha elegido);
+- de la noche: `voto-opciones` (lista) y `voto-ganador` (bono para la fase siguiente, o vacío).
 
 Las cargas del kit no se guardan (se recargan al empezar cada fase). Los votos emitidos no se guardan: si el servidor
 se reinicia en la sala, se vuelve a votar con las mismas opciones.
@@ -238,6 +240,7 @@ avisos de uso y de contras, menú de recompensa y resultado del voto.
 - **`NightManager`:** Sombrero al entrar en la sala, menú de recompensa tras `NEXT_PHASE`, voto y cartas
   pendientes al empezar la fase, guardado.
 - **`NightState` / `NightCodec`:** los campos de §9.
+- **`NightManager`:** si el atril del Sombrero no está (sala construida con la 1.9), lo pone al activar la noche.
 - **`GameListener`:** clic derecho con un objeto de la noche → `ItemEffects`; no tirar ni mover objetos de la noche.
 - **Admin:** `/slender noche dar <jugador> <objeto> [nivel]` (pone un encontrado, para probar) y `estado` muestra
   casas y niveles.
