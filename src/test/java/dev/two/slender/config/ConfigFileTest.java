@@ -29,6 +29,16 @@ class ConfigFileTest {
         assertEquals(2000, c.buildMaxBlocksPerTick);
         assertEquals(15, c.buildMaxMsPerTick);
         assertTrue(c.pagePhrases.size() >= 8);
+        assertTrue(c.escapeHint, "pista de la salida en la huida, puesta por defecto");
+    }
+
+    @Test
+    void escapeHintCanBeTurnedOff() {
+        YamlConfiguration y = load();
+        y.set("game.escape-hint", false);
+        assertFalse(new SlenderConfig(y).escapeHint);
+        y.set("game.escape-hint", null);
+        assertTrue(new SlenderConfig(y).escapeHint, "sin la clave: puesta");
     }
 
     @Test

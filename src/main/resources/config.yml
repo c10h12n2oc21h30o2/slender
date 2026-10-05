@@ -11,6 +11,7 @@ game:
   countdown-seconds: 20
   full-countdown-seconds: 5
   escape-seconds: 60          # mínimo; si la salida queda lejos de las páginas (instituto) se alarga solo
+  escape-hint: true           # en la huida: campana que suena desde la salida y chispas de alma en la reja
   end-seconds: 10
   batteries-per-game: 6
   coop:

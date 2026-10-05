@@ -57,6 +57,8 @@ public final class SlenderConfig {
     public final int hubFog;
     public final dev.two.slender.night.NightSettings night;
     public final boolean hubMist;
+    /** Campana y chispas en la salida durante la huida (1.11). */
+    public final boolean escapeHint;
 
     public SlenderConfig(FileConfiguration var1) {
         this.world = var1.getString("world", "slender");
@@ -111,6 +113,7 @@ public final class SlenderConfig {
         this.hubFog = var1.getInt("vestibulo.niebla", 2);
         this.night = dev.two.slender.night.NightSettings.from(var1.getConfigurationSection("noche"));
         this.hubMist = var1.getBoolean("vestibulo.bruma", true);
+        this.escapeHint = var1.getBoolean("game.escape-hint", true);
         List var2 = var1.getStringList("page-phrases");
         this.pagePhrases = var2.isEmpty() ? List.of("SIEMPRE MIRA") : List.copyOf(var2);
     }

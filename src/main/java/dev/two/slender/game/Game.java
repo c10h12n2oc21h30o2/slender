@@ -93,6 +93,8 @@ public final class Game {
     /** Terrenos: zona del lago y orilla; fuera, la corriente devuelve a los jugadores (null en el resto). */
     private dev.two.slender.map.LakeBounds lake;
     private final LakeCurrent lakeCurrent = new LakeCurrent(4, 6, 3);
+    /** Pista de la salida durante la huida (null fuera de ella o si está quitada en el config). */
+    private EscapeBeacon beacon;
     /** Durante stop(): la fase de la noche que acabe ahora no cuenta. */
     private boolean stopping;
 
@@ -401,6 +403,7 @@ public final class Game {
         } else {
             this.state = GameState.PLAYING;
             this.escapes.clear();
+            this.beacon = null;
             this.holdChunks(true);
             this.startTick = this.tick;
             this.lastPageTick = this.tick;
@@ -496,6 +499,10 @@ public final class Game {
             this.ambience.lights(this.tick, this.random);
         }
 
+        if (var3 && this.beacon != null) {
+            this.beaconStep();
+        }
+
         boolean var6 = this.body != null && this.body.alive();
         Iterator var7 = var2.iterator();
 
@@ -580,7 +587,7 @@ public final class Game {
                         } else {
                             var8.teleport(this.toLocation((Loc)this.map.spawns().get(this.random.nextInt(this.map.spawns().size()))));
                         }
-                    } else if (this.lake != null && this.tick % 5L == 0L) {
+                    } else if (this.lake != null && LakeCurrent.due(this.tick)) {
                         this.lakeStep(var8, var13);
                     }
                 }
@@ -593,11 +600,11 @@ public final class Game {
         this.lake = lake;
     }
 
-    /** La corriente del lago (cada 0,25 s): fuera de la zona avisa y empuja; si insiste, a la orilla. */
+    /** La corriente del lago (cada 0,2 s): fuera de la zona avisa y empuja; si insiste, a la orilla. */
     private void lakeStep(Player p, Location at) {
         boolean out = !this.lake.zone().contains(at.getX(), at.getZ());
         double d = out ? this.lake.zone().distanceOutside(at.getX(), at.getZ(), 16) : 0;
-        switch (this.lakeCurrent.step(p.getUniqueId(), out, d, 0.25)) {
+        switch (this.lakeCurrent.step(p.getUniqueId(), out, d, LakeCurrent.DT)) {
             case WARN_PUSH -> {
                 Hud.title(p, Component.empty(), this.msg.get("lago-aviso"), 5, 30, 10);
                 this.lakePush(p, at);
@@ -784,6 +791,7 @@ public final class Game {
 
         this.broadcast("escape-start", "seconds", String.valueOf(this.escapeTotal));
         this.atmosphere.escapeHorn(this.online());
+        this.beacon = this.cfg.escapeHint ? new EscapeBeacon(this.tick) : null;
         var1 = this.aliveSurvivors().iterator();
 
         while(var1.hasNext()) {
@@ -791,6 +799,28 @@ public final class Game {
             this.atmosphere.applyFog(var3, this.pagesCollected, true);
         }
 
+    }
+
+    /** Chispas de alma en la reja y en una columna sobre la salida; campana desde la salida para los que siguen dentro. */
+    private void beaconStep() {
+        double[] c = EscapeBeacon.center(this.map.exitMin(), this.map.exitMax());
+        if (this.beacon.sparks(this.tick)) {
+            for (BlockPos g : this.map.gate()) {
+                this.world.spawnParticle(org.bukkit.Particle.SOUL_FIRE_FLAME, new Location(this.world, g.x() + 0.5, g.y() + 0.5, g.z() + 0.5),
+                        3, 0.3, 0.4, 0.3, 0.01, null, true);
+            }
+            int surface = this.world.getHighestBlockYAt((int) Math.floor(c[0]), (int) Math.floor(c[2]));
+            for (double y : EscapeBeacon.column(c[1], surface, 1.5)) {
+                this.world.spawnParticle(org.bukkit.Particle.SOUL_FIRE_FLAME, new Location(this.world, c[0], y, c[2]),
+                        1, 0.08, 0.3, 0.08, 0.01, null, true);
+            }
+        }
+        if (this.beacon.bell(this.tick)) {
+            Location at = new Location(this.world, c[0], c[1] + 1, c[2]);
+            for (Player p : this.aliveSurvivors()) {
+                p.playSound(at, Sound.BLOCK_BELL_USE, SoundCategory.MASTER, EscapeBeacon.BELL_VOLUME, 0.6F);
+            }
+        }
     }
 
     private void escape(Player var1) {
@@ -984,6 +1014,7 @@ public final class Game {
         this.state = GameState.WAITING;
         this.mode = null;
         this.escapes.clear();
+        this.beacon = null;
         this.pagesCollected = 0;
         this.totalPages = 0;
         if (h != null) {

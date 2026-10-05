@@ -9,6 +9,26 @@ import org.junit.jupiter.api.Test;
 class LakeCurrentTest {
     private final UUID a = UUID.randomUUID();
 
+    /** Game avanza de 2 en 2 ticks: el paso de la corriente tiene que contar el tiempo de verdad (1.10.1 iba a la mitad). */
+    @Test
+    void cadenceCountsRealTimeWithTheGameStep() {
+        double sum = 0;
+        for (long t = 2; t <= 200; t += 2) {
+            if (LakeCurrent.due(t)) {
+                sum += LakeCurrent.DT;
+            }
+        }
+        assertEquals(10.0, sum, 1e-9, "10 s de partida");
+        LakeCurrent c = new LakeCurrent(4, 6, 3);
+        long returned = -1;
+        for (long t = 2; t <= 400 && returned < 0; t += 2) {
+            if (LakeCurrent.due(t) && c.step(this.a, true, 1, LakeCurrent.DT) == LakeCurrent.Action.RETURN) {
+                returned = t;
+            }
+        }
+        assertEquals(4.0, returned / 20.0, 0.25, "a la orilla a los 4 s fuera");
+    }
+
     @Test
     void warnsOnceThenPushesThenReturns() {
         LakeCurrent c = new LakeCurrent(4, 6, 3);

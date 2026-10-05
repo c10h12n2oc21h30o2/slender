@@ -11,6 +11,14 @@ import java.util.UUID;
 public final class LakeCurrent {
     public enum Action { NONE, PUSH, WARN_PUSH, RETURN }
 
+    /** Cada cuántos ticks de partida va la corriente (Game avanza de 2 en 2) y los segundos que cuenta cada paso. */
+    public static final long EVERY_TICKS = 4;
+    public static final double DT = EVERY_TICKS / 20.0;
+
+    public static boolean due(long tick) {
+        return tick % EVERY_TICKS == 0;
+    }
+
     private final double returnSeconds;
     private final double returnDistance;
     private final double warnEvery;
