@@ -74,6 +74,10 @@ public final class NightManager {
     private boolean pending;
     private List<String> lastBoard = List.of();
     private boolean worksChecked;
+    // casas y objetos (1.10)
+    private dev.two.slender.night.items.GroupVote vote;
+    private final Set<UUID> rewardShown = new HashSet<>();
+    private org.bukkit.entity.ItemDisplay hat;
 
     public NightManager(SlenderPlugin plugin, NightStore store) {
         this.plugin = plugin;
@@ -204,6 +208,9 @@ public final class NightManager {
         this.current = null;
         this.resetTimers();
         this.lastBoard = List.of();
+        this.vote = null;
+        this.rewardShown.clear();
+        this.ensureHat();
     }
 
     private boolean hogwartsBuilt() {
@@ -227,6 +234,11 @@ public final class NightManager {
             this.release();
             return;
         }
+        if (this.step % 20 == 0) {
+            this.ensureHat();
+        }
+        this.sortHats(present);
+        this.rewardItems(present);
         this.shrine(present);
         if (this.pending) {
             if (this.step % 2 == 0) {
@@ -399,9 +411,243 @@ public final class NightManager {
         }
         this.active = null;
         this.current = null;
+        this.vote = null;
         this.resetTimers();
         this.writeBoard(java.util.Collections.nCopies(32, ""));
         this.lastBoard = List.of();
+    }
+
+    // ------------------------------------------------------------------ casas y objetos (1.10)
+
+    private Location hatLocation() {
+        World w = this.hubWorld();
+        if (w == null) {
+            return null;
+        }
+        BlockPos h = Sala.hatStand();
+        BlockPos o = HubBuilder.ORIGIN;
+        return new Location(w, o.x() + h.x(), o.y() + h.y(), o.z() + h.z());
+    }
+
+    /** El atril y el sombrero: si la sala es de la 1.9 y no tiene atril, se pone. */
+    private void ensureHat() {
+        Location at = this.hatLocation();
+        if (at == null || !at.getWorld().isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4)) {
+            return;
+        }
+        Block b = at.getBlock();
+        if (b.getType() != Material.LECTERN) {
+            b.setBlockData(Bukkit.createBlockData("minecraft:lectern[facing=west]"), false);
+        }
+        if (this.hat == null || !this.hat.isValid()) {
+            // tras un /slender reload puede quedar el de antes (no se guarda, pero sigue ahí hasta reiniciar)
+            for (org.bukkit.entity.Entity e : at.getWorld().getNearbyEntities(at.clone().add(0.5, 1, 0.5), 2, 2, 2)) {
+                if (e.getScoreboardTags().contains("slender_hat")) {
+                    e.remove();
+                }
+            }
+            ItemStack helmet = new ItemStack(Material.LEATHER_HELMET);
+            helmet.editMeta(m -> {
+                if (m instanceof org.bukkit.inventory.meta.LeatherArmorMeta lm) {
+                    lm.setColor(org.bukkit.Color.fromRGB(0x5A3A1E));
+                }
+            });
+            this.hat = at.getWorld().spawn(at.clone().add(0.5, 1.25, 0.5), org.bukkit.entity.ItemDisplay.class, d -> {
+                d.setItemStack(helmet);
+                d.setPersistent(false);
+                d.getScoreboardTags().add("slender_hat");
+            });
+        }
+    }
+
+    /** Quien está en la sala sin casa recibe una del Sombrero (al azar, sin repetir mientras queden libres). */
+    private void sortHats(List<Player> present) {
+        NightState s = this.active;
+        boolean changed = false;
+        for (Player p : present) {
+            if (s.loadouts.containsKey(p.getUniqueId())) {
+                continue;
+            }
+            this.ensureHat();
+            this.assignHouse(s, p);
+            changed = true;
+        }
+        if (changed) {
+            this.store.save(s);
+        }
+    }
+
+    private dev.two.slender.night.items.Loadout assignHouse(NightState s, Player p) {
+        dev.two.slender.night.items.House h = dev.two.slender.night.items.SortingHat.assign(
+                s.loadouts.values().stream().map(dev.two.slender.night.items.Loadout::house).toList(), this.random);
+        dev.two.slender.night.items.Loadout l = new dev.two.slender.night.items.Loadout(h);
+        s.loadouts.put(p.getUniqueId(), l);
+        String name = this.msg.raw("objeto-casa-" + h.key());
+        p.showTitle(Title.title(this.msg.get("objeto-sombrero", "color", h.color(), "house", name.toUpperCase(Locale.ROOT)),
+                Component.empty(), Title.Times.times(Duration.ofMillis(300), Duration.ofSeconds(3), Duration.ofSeconds(1))));
+        p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, SoundCategory.MASTER, 1F, 0.8F);
+        this.msg.send(p, "objeto-casa", "color", h.color(), "house", name);
+        this.msg.send(p, "objeto-pasiva-" + h.key());
+        return l;
+    }
+
+    /** Tras ganar una fase: 3 cartas para cada uno y 2 opciones para el voto de grupo. */
+    private void offerRewards(NightState s) {
+        for (dev.two.slender.night.items.Loadout l : s.loadouts.values()) {
+            l.offer(dev.two.slender.night.items.RewardCards.draw(l));
+        }
+        s.voteOptions.clear();
+        s.voteOptions.addAll(dev.two.slender.night.items.GroupVote.options(this.random));
+        this.vote = new dev.two.slender.night.items.GroupVote(s.voteOptions);
+        this.rewardShown.clear();
+    }
+
+    private dev.two.slender.night.items.GroupVote vote() {
+        if (this.vote == null && this.active != null && !this.active.voteOptions.isEmpty()) {
+            this.vote = new dev.two.slender.night.items.GroupVote(this.active.voteOptions);
+        }
+        return this.vote;
+    }
+
+    private boolean pendingFor(UUID id) {
+        dev.two.slender.night.items.Loadout l = this.active.loadouts.get(id);
+        dev.two.slender.night.items.GroupVote v = this.vote();
+        return l != null && !l.pendingCards().isEmpty() || v != null && !v.voted(id);
+    }
+
+    /** Objeto "Recompensa" en el hueco 7 mientras quede algo por elegir; el menú se abre solo la primera vez. */
+    private void rewardItems(List<Player> present) {
+        for (Player p : present) {
+            UUID id = p.getUniqueId();
+            ItemStack cur = p.getInventory().getItem(dev.two.slender.night.items.Hotbar.REWARD);
+            if (this.pendingFor(id)) {
+                if (!dev.two.slender.night.items.NightItems.isReward(cur)) {
+                    p.getInventory().setItem(dev.two.slender.night.items.Hotbar.REWARD,
+                            dev.two.slender.night.items.NightItems.reward(this.msg));
+                }
+                if (this.rewardShown.add(id)) {
+                    this.openReward(p);
+                }
+            } else if (dev.two.slender.night.items.NightItems.isReward(cur)) {
+                p.getInventory().setItem(dev.two.slender.night.items.Hotbar.REWARD, null);
+            }
+        }
+    }
+
+    public void openReward(Player p) {
+        if (this.active == null || this.current != null) {
+            return;
+        }
+        dev.two.slender.night.items.Loadout l = this.active.loadouts.get(p.getUniqueId());
+        MenuHolder h = new MenuHolder(MenuHolder.Type.REWARD, null);
+        Inventory inv = Bukkit.createInventory(h, 27, this.msg.get("objeto-recompensa-titulo"));
+        h.setInventory(inv);
+        int[] cs = dev.two.slender.night.items.RewardMenu.cardSlots();
+        List<dev.two.slender.night.items.RewardCard> cards = l == null ? List.of() : l.pendingCards();
+        for (int i = 0; i < cards.size() && i < cs.length; i++) {
+            dev.two.slender.night.items.RewardCard c = cards.get(i);
+            Material icon = switch (c) {
+                case UPGRADE_ITEM -> Material.EXPERIENCE_BOTTLE;
+                case UPGRADE_PASSIVE -> Material.ENCHANTED_BOOK;
+                case RARE -> Material.AMETHYST_SHARD;
+                case OTHER_ITEM -> Material.CHEST;
+                case FROGS -> Material.SLIME_BALL;
+            };
+            Component name = this.msg.get("objeto-carta-" + c.key(), "item",
+                    this.msg.raw("objeto-" + l.house().kit().key()));
+            inv.setItem(cs[i], icon(icon, name));
+        }
+        dev.two.slender.night.items.GroupVote v = this.vote();
+        if (v != null) {
+            int[] vs = dev.two.slender.night.items.RewardMenu.voteSlots();
+            for (int i = 0; i < v.options().size() && i < vs.length; i++) {
+                inv.setItem(vs[i], icon(v.voted(p.getUniqueId()) ? Material.GRAY_DYE : Material.BEACON,
+                        this.msg.get("objeto-voto-" + v.options().get(i).key())));
+            }
+        }
+        p.openInventory(inv);
+    }
+
+    private static ItemStack icon(Material m, Component name) {
+        ItemStack it = new ItemStack(m);
+        it.editMeta(meta -> meta.displayName(name.decoration(TextDecoration.ITALIC, false)));
+        return it;
+    }
+
+    public void rewardClick(Player p, int slot) {
+        if (this.active == null || this.current != null) {
+            return;
+        }
+        UUID id = p.getUniqueId();
+        dev.two.slender.night.items.Loadout l = this.active.loadouts.get(id);
+        Optional<Integer> card = dev.two.slender.night.items.RewardMenu.cardAt(slot);
+        Optional<Integer> opt = dev.two.slender.night.items.RewardMenu.voteAt(slot);
+        boolean changed = false;
+        if (card.isPresent() && l != null && card.get() < l.pendingCards().size()) {
+            dev.two.slender.night.items.RewardCard c = l.pendingCards().get(card.get());
+            dev.two.slender.night.items.RewardCards.apply(l, c, this.random);
+            this.msg.send(p, "objeto-elegido", "card", this.msg.raw("objeto-carta-" + c.key())
+                    .replace("{item}", this.msg.raw("objeto-" + l.house().kit().key())));
+            this.store.save(this.active);
+            changed = true;
+        }
+        dev.two.slender.night.items.GroupVote v = this.vote();
+        if (opt.isPresent() && v != null && v.vote(id, opt.get())) {
+            this.msg.send(p, "objeto-votado", "bonus", this.msg.raw("objeto-voto-" + v.options().get(opt.get()).key()));
+            changed = true;
+        }
+        if (changed) {
+            Bukkit.getScheduler().runTask(this.plugin, () -> {
+                if (this.pendingFor(id)) {
+                    this.openReward(p);
+                } else {
+                    p.closeInventory();
+                }
+            });
+        }
+    }
+
+    /** Al empezar la fase: cartas pendientes al azar, casas que falten y el resultado del voto. */
+    private void settleRewards(List<Player> players) {
+        NightState s = this.active;
+        for (Player p : players) {
+            if (!s.loadouts.containsKey(p.getUniqueId())) {
+                this.assignHouse(s, p);
+            }
+        }
+        for (dev.two.slender.night.items.Loadout l : s.loadouts.values()) {
+            List<dev.two.slender.night.items.RewardCard> cards = l.pendingCards();
+            if (!cards.isEmpty()) {
+                dev.two.slender.night.items.RewardCards.apply(l, cards.get(this.random.nextInt(cards.size())), this.random);
+            }
+        }
+        dev.two.slender.night.items.GroupVote v = this.vote();
+        if (v != null) {
+            s.nextBonus = v.winner(this.random);
+            String bonus = this.msg.raw("objeto-voto-" + s.nextBonus.key());
+            players.forEach(p -> this.msg.send(p, "objeto-voto", "bonus", bonus));
+        }
+        s.voteOptions.clear();
+        this.vote = null;
+        this.rewardShown.clear();
+    }
+
+    /** Clic en el atril del Sombrero: la ficha de tu casa. */
+    public boolean hatClick(Player p, Block b) {
+        Location at = this.hatLocation();
+        if (at == null || !b.getLocation().equals(at.getBlock().getLocation())) {
+            return false;
+        }
+        dev.two.slender.night.items.Loadout l = this.active == null ? null : this.active.loadouts.get(p.getUniqueId());
+        if (l == null) {
+            return true;
+        }
+        String found = l.found().isEmpty() ? "-" : String.join(", ", l.found().stream()
+                .map(f -> this.msg.raw("objeto-" + f.type().key()) + " " + f.level()).toList());
+        this.msg.send(p, "objeto-ficha", "color", l.house().color(), "house", this.msg.raw("objeto-casa-" + l.house().key()),
+                "item", this.msg.raw("objeto-" + l.house().kit().key()), "level", String.valueOf(l.itemLevel()),
+                "passive", String.valueOf(l.passiveLevel()), "found", found);
+        return true;
     }
 
     private void resetTimers() {
@@ -468,6 +714,7 @@ public final class NightManager {
             spectators.forEach(s.lost::remove);
             spectators.clear();
         }
+        this.settleRewards(players);
         this.store.save(s);
         NightPhase phase = new NightPhase(this::phaseFinished, s, this.plan, this.set, this.plugin.cfg(), hb, spectators,
                 players.size() - spectators.size());
@@ -529,6 +776,7 @@ public final class NightManager {
         switch (NightRules.afterPhase(s, o, this.set.candlesMax())) {
             case NEXT_PHASE -> {
                 s.nextBonus = null; // el bono de grupo valía para esta fase
+                this.offerRewards(s);
                 this.store.save(s);
                 for (Player p : online) {
                     this.msg.send(p, "noche-fase-ganada");

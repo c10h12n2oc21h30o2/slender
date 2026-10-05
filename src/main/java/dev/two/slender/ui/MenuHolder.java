@@ -32,6 +32,7 @@ public final class MenuHolder implements InventoryHolder {
     public static enum Type {
         MAPS,
         MODES,
-        NIGHT;
+        NIGHT,
+        REWARD;
     }
 }

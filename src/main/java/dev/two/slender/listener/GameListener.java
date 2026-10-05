@@ -81,6 +81,20 @@ public final class GameListener implements Listener {
                 return;
             }
         }
+        // sala de la noche: el objeto "Recompensa" reabre el menú y el atril del Sombrero da la ficha
+        if (var1.getHand() == EquipmentSlot.HAND
+                && (var1.getAction() == Action.RIGHT_CLICK_AIR || var1.getAction() == Action.RIGHT_CLICK_BLOCK)
+                && dev.two.slender.night.items.NightItems.isReward(var1.getItem())) {
+            var1.setCancelled(true);
+            Bukkit.getScheduler().runTask(this.plugin, () -> this.plugin.night().openReward(var1.getPlayer()));
+            return;
+        }
+        if (var1.getHand() == EquipmentSlot.HAND && var1.getAction() == Action.RIGHT_CLICK_BLOCK
+                && var1.getClickedBlock() != null && var1.getClickedBlock().getType() == org.bukkit.Material.LECTERN
+                && this.inHub(var1.getPlayer()) && this.plugin.night().hatClick(var1.getPlayer(), var1.getClickedBlock())) {
+            var1.setCancelled(true);
+            return;
+        }
         // objetos de LA NOCHE ENTERA (kit y encontrados): clic derecho con el objeto en la mano
         if (var1.getHand() == EquipmentSlot.HAND
                 && (var1.getAction() == Action.RIGHT_CLICK_AIR || var1.getAction() == Action.RIGHT_CLICK_BLOCK)

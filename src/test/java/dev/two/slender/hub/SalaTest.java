@@ -90,4 +90,18 @@ class SalaTest {
     void nocheIsReserved() {
         assertFalse(MapIds.valid("noche"));
     }
+
+    /** El atril del Sombrero (1.10): dentro de la sala, fuera de las zonas, sin pisar el tablón ni el spawn. */
+    @Test
+    void hatStandInside() {
+        BlockPos h = Sala.hatStand();
+        Zone interior = Zone.of(new BlockPos(-6, 1, 25), new BlockPos(6, 6, 36));
+        assertTrue(interior.contains(h.x(), h.y(), h.z()), "fuera: " + h);
+        for (Zone z : List.of(Sala.readyCircle(), Sala.candleShrine(), Sala.exitDoor())) {
+            assertFalse(z.contains(h.x() + 0.5, h.y(), h.z() + 0.5), "pisa " + z);
+        }
+        assertFalse(Sala.boardSigns().contains(h));
+        Loc s = Sala.spawn(new BlockPos(0, 0, 0));
+        assertFalse(h.x() == (int) Math.floor(s.x()) && h.z() == (int) Math.floor(s.z()), "pisa el spawn");
+    }
 }

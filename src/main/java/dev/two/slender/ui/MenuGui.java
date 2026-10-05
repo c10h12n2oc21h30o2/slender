@@ -85,6 +85,10 @@ public final class MenuGui {
             this.plugin.night().click(var1, var3);
             return;
         }
+        if (var2.type() == MenuHolder.Type.REWARD) {
+            this.plugin.night().rewardClick(var1, var3);
+            return;
+        }
         if (var2.type() != MenuHolder.Type.MAPS) {
             String var8 = var3 == 11 ? "coop" : (var3 == 15 ? "asim" : null);
             if (var8 != null) {

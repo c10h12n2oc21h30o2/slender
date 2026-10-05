@@ -64,6 +64,11 @@ public final class Sala {
         return out;
     }
 
+    /** El atril del Sombrero Seleccionador (1.10), junto al tablón. */
+    public static BlockPos hatStand() {
+        return new BlockPos(4, 1, Z1 + 2);
+    }
+
     /** Una zona relativa de la sala, en coordenadas del mundo. */
     public static Zone absolute(Zone rel) {
         BlockPos o = HubBuilder.ORIGIN;
@@ -79,6 +84,10 @@ public final class Sala {
         fireplace(b);
         exit(b);
         candles(b);
+        BlockPos h = hatStand();
+        b.set(h.x(), h.y(), h.z(), "lectern[facing=west]");
+        // cartel en la pared este, junto al atril
+        b.sign(X, h.y() + 2, h.z(), "west", DyeColor.YELLOW, "EL SOMBRERO", "SELECCIONADOR", "", "");
     }
 
     /** Suelo de madera oscura y andesita, paredes de ladrillo con estanterías y techo de losas. */
