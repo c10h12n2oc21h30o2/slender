@@ -30,6 +30,29 @@ Para LA NOCHE ENTERA:
 1. Cambia `Slender.jar` y reinicia el servidor. `/version Slender` debe decir **1.10.0**.
 2. No hace falta reconstruir nada. El atril del Sombrero se pone solo en la sala.
 
+## Arreglado en la revisión final
+
+- Lumos Máxima fallaba siempre: la partícula del fogonazo pide un color en Paper 26.3.
+- El poder del grupo ya sube también la estática, no solo la agresividad.
+- Con un objeto en la mano, las puertas y trampillas se abren normal y no gastan el objeto.
+- Con la Capa o la Poción activas, usar otra avisa y no se gasta. Antes la primera Poción dejaba un muñeco de Slender suelto.
+- `/slender noche dar` a mitad de fase ya no guarda la noche entera, solo ese objeto.
+
+## Pendientes menores
+
+- Si la noche se libera justo después de pulsar en el menú, puede salir un error en la consola.
+- Si Slender acaba de ser echado con Lumos, suplantar puede dejarlo quieto y a la vista unos segundos.
+- Si alguien lleva los huecos 4 a 8 llenos de cabezas, las que sobran caen al suelo y ya no se pueden coger.
+- Un baúl podría caer justo donde aparece el revivido (es muy raro).
+- La carta de objeto raro o de otra casa no dice qué objeto has conseguido hasta la fase siguiente.
+- El menú de recompensa no se cierra solo al empezar la fase.
+- Durante los 10 s de la pantalla final, la Poción y el mapa se quedan congelados.
+- `/slender noche dar`:
+  - da el mismo aviso para cualquier fallo;
+  - también funciona con alguien que esté en una partida normal.
+- El atril no dice nada si aún no tienes casa.
+- Una nube de polvo dura hasta 12 s después de que se vaya su dueño.
+
 ## Lista de comprobación en el servidor
 
 - [ ] El Sombrero reparte 2–4 casas distintas y no cambian al salir y volver.
