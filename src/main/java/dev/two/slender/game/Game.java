@@ -936,6 +936,11 @@ public final class Game {
         }
     }
 
+    /** Sitios de las páginas que quedan por coger (Mapa del Merodeador). */
+    public List<dev.two.slender.map.BlockPos> remainingPageSpots() {
+        return this.pages.activeSpots().stream().map(dev.two.slender.map.PageSpot::pos).toList();
+    }
+
     /** Vivos que Slender puede elegir y atrapar (en la noche, sin Capa, Poción ni nube). */
     public List<Player> targetableSurvivors() {
         List<Player> alive = this.aliveSurvivors();
