@@ -22,6 +22,120 @@ def test_fmt_helpers():
     assert content.pos([1, 2, 3]) == '1,2,3'
     assert content.loc([1, 2, 3, 90]) == '1.5,2.0,3.5,90.0'
 
+
+# ---------------------------------------------------------------- caminos de farolillos (1.11)
+
+def _ground(width, length, height=8):
+    vol = Volume.empty(width, height, length)
+    for x in range(width):
+        for z in range(length):
+            vol.set(x, 0, z, 'minecraft:stone')
+    return vol
+
+
+def test_safe_path_and_lanterns_on_a_strip():
+    vol = _ground(24, 5)
+    ctx = sections.Context(vol)
+    reached = walk.flood(vol, ctx.st, [(1, 1, 2)])
+    path = content.safe_path(vol, ctx, reached, (1, 1, 2), (22, 1, 2))
+    assert path[0] == (1, 1, 2) and path[-1] == (22, 1, 2)
+    assert len(path) == 22
+    lan = content.lanterns_along(vol, ctx, reached, [path], busy=[], every=6, gap=4)
+    assert lan and not {l[:3] for l in lan} & set(path)
+    for x, y, z, state in lan:
+        assert y == 1 and abs(z - 2) == 1, (x, y, z)    # a un lado del camino, nunca encima
+        assert state == content.LANTERN
+    xs = sorted(l[0] for l in lan)
+    assert all(b - a >= 4 for a, b in zip(xs, xs[1:])), xs
+    assert xs[0] <= 4 and xs[-1] >= 18, xs              # empieza cerca del spawn y marca el final
+
+
+def test_safe_path_avoids_big_falls():
+    """Una repisa a 5 bloques que solo baja de un salto: flood llega, el camino seguro no."""
+    vol = _ground(12, 3, 10)
+    for x in range(4):
+        for z in range(3):
+            for y in range(1, 6):
+                vol.set(x, y, z, 'minecraft:stone')
+    ctx = sections.Context(vol)
+    reached = walk.flood(vol, ctx.st, [(1, 6, 1)])
+    assert reached[1, 1, 8]
+    assert content.safe_path(vol, ctx, reached, (1, 6, 1), (8, 1, 1)) is None
+
+
+def test_safe_path_prefers_dry_ground():
+    """Un charco en línea recta y un rodeo seco un poco más largo: va por lo seco."""
+    vol = _ground(16, 7)
+    for x in range(4, 12):
+        for z in range(0, 5):
+            vol.set(x, 0, z, 'minecraft:stone')
+            vol.set(x, 1, z, 'minecraft:water[level=0]')
+    ctx = sections.Context(vol)
+    reached = walk.flood(vol, ctx.st, [(1, 1, 2)])
+    path = content.safe_path(vol, ctx, reached, (1, 1, 2), (14, 1, 2))
+    assert path and not any('water' in vol.get(*p) for p in path), path
+
+
+def test_lanterns_floor_must_be_whole():
+    """Encima de una losa de abajo el farolillo flotaría: ahí no."""
+    vol = _ground(24, 5)
+    for x in range(24):
+        for z in range(5):
+            if z != 2 or x in (0, 23):
+                vol.set(x, 0, z, 'minecraft:stone_slab[type=bottom,waterlogged=false]')
+    ctx = sections.Context(vol)
+    reached = walk.flood(vol, ctx.st, [(1, 1, 2)])
+    path = content.safe_path(vol, ctx, reached, (1, 1, 2), (22, 1, 2))
+    assert content.lanterns_along(vol, ctx, reached, [path], busy=[], every=6, gap=4) == []
+
+
+def test_flooded_end_gets_a_waterlogged_lantern():
+    """La boca de la cueva está anegada: sin sitio seco cerca, el último farolillo va en agua quieta."""
+    vol = _ground(24, 5)
+    for x in range(15, 24):
+        for z in range(5):
+            vol.set(x, 1, z, 'minecraft:water[level=0]')
+    ctx = sections.Context(vol)
+    reached = walk.flood(vol, ctx.st, [(1, 1, 2)])
+    path = content.safe_path(vol, ctx, reached, (1, 1, 2), (22, 1, 2))
+    lan = content.lanterns_along(vol, ctx, reached, [path], busy=[], every=6, gap=4)
+    dry = [l for l in lan if l[3] == content.LANTERN]
+    wet = [l for l in lan if l[3] == content.LANTERN_WET]
+    assert dry and all(l[0] < 15 for l in dry)
+    assert wet and max(l[0] for l in wet) >= 18, lan
+    assert all(vol.get(*l[:3]) == 'minecraft:water[level=0]' for l in wet)
+
+
+def test_lanterns_on_a_hillside():
+    """Camino por una ladera: a su altura hay roca (arriba) o vacío (abajo); el farolillo va un bloque más arriba."""
+    vol = Volume.empty(24, 8, 5)
+    for x in range(24):
+        vol.set(x, 0, 0, 'minecraft:stone')
+        vol.set(x, 0, 1, 'minecraft:stone')
+        for y in range(2):
+            vol.set(x, y, 2, 'minecraft:stone')
+        for z in (3, 4):
+            for y in range(3):
+                vol.set(x, y, z, 'minecraft:stone')
+    ctx = sections.Context(vol)
+    reached = walk.flood(vol, ctx.st, [(1, 2, 2)])
+    path = content.safe_path(vol, ctx, reached, (1, 2, 2), (22, 2, 2))
+    assert all(p[1:] == (2, 2) for p in path), path
+    lan = content.lanterns_along(vol, ctx, reached, [path], busy=[], every=6, gap=4)
+    assert len(lan) >= 3, lan
+    assert all(l[1:3] == (3, 3) for l in lan), lan
+
+
+def test_lanterns_keep_off_busy_cells():
+    vol = _ground(24, 5)
+    ctx = sections.Context(vol)
+    reached = walk.flood(vol, ctx.st, [(1, 1, 2)])
+    path = content.safe_path(vol, ctx, reached, (1, 1, 2), (22, 1, 2))
+    busy = [(x, 1, z) for x in range(0, 12) for z in (1, 3)]
+    lan = content.lanterns_along(vol, ctx, reached, [path], busy=busy, every=6, gap=4)
+    for x, y, z, _ in lan:
+        assert all(max(abs(bx - x), abs(by - y), abs(bz - z)) > 1 for bx, by, bz in busy), (x, y, z)
+
 @pytest.fixture(scope='module')
 def built():
     if not os.path.isdir(REGION):
@@ -302,6 +416,7 @@ def test_sections_json_matches_content():
         c = content.load_content(s['id'])
         assert s['spawns'] == [content.loc(content.conv(p)) for p in c['spawns']], s['id']
         assert ('zone' in s) == (s['id'] == 'hw_terrenos'), s['id']
+        assert ('lanterns' in s) == (s['id'] == 'hw_terrenos'), s['id']
 
 
 @needs_world
@@ -323,3 +438,47 @@ def test_lake_zone(built):
     for x, z in ((0, 0), (W - 1, 0), (0, L - 1), (W - 1, L - 1), (W // 2, 0), (0, L // 2)):
         assert not inside(x, z), (x, z)
     assert 0.3 < len(zone) / (W * L) < 0.8
+
+
+@needs_world
+def test_terrenos_lanterns(built):
+    """Terrenos (1.11): farolillos de alma a un lado de los caminos del spawn a la Puerta del reloj y a la reja de la
+    salida. En aire con suelo seco, fuera de lo que se usa, separados, dentro del lago y sin que Slender aparezca encima."""
+    vol, _, data = built
+    s = S(data)
+    for sid, sec in s.items():
+        assert ('lanterns' in sec) == (sid == 'hw_terrenos'), sid
+    sec = s['hw_terrenos']
+    lan = [p3(p) for p, _ in sec['lanterns']]
+    states = [st for _, st in sec['lanterns']]
+    assert 15 <= len(lan) <= 40, len(lan)
+    H, L, W = vol.data.shape
+    floor = set(content.decode_cells(sec['floor']))
+    zone = set(content.decode_cells(sec['zone']))
+    lights = {p for p, _ in sec['lightBlocks']}
+    busy = [p3(x) for x in sec['spawns']] + [p3(b) for b in sec['batteries']] + [p3(g) for g in sec['gate']]
+    busy += [p3(sec['altar'])] + [p3(n['pos']) for n in sec['notes']]
+    for pg in sec['pages']:
+        (x, y, z), f = p3(pg), pg.split('|')[1]
+        busy.append((x + FACE[f][0], y, z + FACE[f][1]))
+    assert sum('waterlogged=true' in st for st in states) <= 3, 'casi todos en seco'
+    for i, (x, y, z) in enumerate(lan):
+        if 'waterlogged=true' in states[i]:
+            assert vol.get(x, y, z) == 'minecraft:water[level=0]', (x, y, z)
+        else:
+            assert vol.get(x, y, z).split('[')[0] in ('minecraft:air', 'minecraft:cave_air'), (x, y, z)
+        assert states[i].startswith('minecraft:soul_lantern[hanging=false')
+        below = vol.get(x, y - 1, z)
+        base = below.split('[')[0]
+        full = not any(k in base for k in NON_FULL) or 'type=top' in below or 'type=double' in below
+        assert base not in content.WET and 'waterlogged=true' not in below and not walk.is_passable(below), (x, y, z, below)
+        assert full, ('farolillo flotando', x, y, z, below)
+        assert f'{x},{y},{z}' not in lights
+        assert (x + z * W + y * W * L) not in floor, ('Slender aparecería encima', x, y, z)
+        assert (x + z * W) in zone, (x, z)
+        assert all(max(abs(bx - x), abs(by - y), abs(bz - z)) > 1 for bx, by, bz in busy), (x, y, z)
+        for ox, oy, oz in lan[i + 1:]:
+            assert (ox - x) ** 2 + (oz - z) ** 2 >= content.LANTERN_GAP ** 2 or abs(oy - y) >= 4, ((x, y, z), (ox, oy, oz))
+    goals = [content.conv(g) for g in content.load_content('hw_terrenos')['paths']] + [list(p3(sec['spawns'][0]))]
+    for gx, _, gz in goals:
+        assert min(((x - gx) ** 2 + (z - gz) ** 2) ** 0.5 for x, _, z in lan) <= 16, (gx, gz)

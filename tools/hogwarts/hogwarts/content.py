@@ -124,6 +124,178 @@ def lake_zone(vol: Volume, margin: int = LAKE_MARGIN) -> np.ndarray:
     return ndimage.distance_transform_edt(~land) <= margin
 
 
+# ---------------------------------------------------------------- caminos de farolillos (1.11)
+
+LANTERN = 'minecraft:soul_lantern[hanging=false,waterlogged=false]'
+LANTERN_WET = 'minecraft:soul_lantern[hanging=false,waterlogged=true]'
+LANTERN_EVERY = 14   # pasos entre farolillos
+LANTERN_GAP = 8      # distancia mínima entre dos farolillos (los dos caminos comparten el principio)
+SAFE_FALL = 3        # caída máxima que se admite en un camino marcado
+WET_COST = 4         # cada paso por agua cuenta como 4 en tierra
+
+
+def _snap(reached: np.ndarray, p, radius: int):
+    """La celda alcanzada más cercana a p (x, y, z) a ≤ radius, o None."""
+    x, y, z = p
+    H, L, W = reached.shape
+    if 0 <= y < H and 0 <= z < L and 0 <= x < W and reached[y, z, x]:
+        return (x, y, z)
+    y0, z0, x0 = max(0, y - radius), max(0, z - radius), max(0, x - radius)
+    box = reached[y0:y + radius + 1, z0:z + radius + 1, x0:x + radius + 1]
+    ys, zs, xs = np.nonzero(box)
+    if len(xs) == 0:
+        return None
+    ys, zs, xs = ys + y0, zs + z0, xs + x0
+    i = int(np.argmin((xs - x) ** 2 + (zs - z) ** 2 + 2 * (ys - y) ** 2))
+    return int(xs[i]), int(ys[i]), int(zs[i])
+
+
+def _moves(st, pas, climb, y, z, x, max_fall):
+    """Pasos andando desde los pies (y, z, x), como walk.flood pero sin caídas de más de max_fall."""
+    H, L, W = st.shape
+    for dz, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        nz, nx = z + dz, x + dx
+        if not (0 <= nz < L and 0 <= nx < W):
+            continue
+        if st[y, nz, nx]:
+            yield y, nz, nx
+            continue
+        if y + 2 < H and st[y + 1, nz, nx] and pas[y + 2, z, x]:
+            yield y + 1, nz, nx
+            continue
+        if y >= 1 and st[y - 1, nz, nx]:
+            yield y - 1, nz, nx
+            continue
+        if y + 1 < H and pas[y, nz, nx] and pas[y + 1, nz, nx]:
+            yy = y - 1
+            while yy >= 0 and pas[yy, nz, nx] and not st[yy, nz, nx]:
+                yy -= 1
+            if yy >= 0 and st[yy, nz, nx] and y - yy <= max_fall:
+                yield yy, nz, nx
+    if climb[y, z, x]:
+        if y + 1 < H and st[y + 1, z, x]:
+            yield y + 1, z, x
+        if y >= 1 and st[y - 1, z, x]:
+            yield y - 1, z, x
+
+
+def safe_path(vol: Volume, ctx: sections.Context, reached: np.ndarray, start, goal, max_fall: int = SAFE_FALL,
+              wet_cost: int = WET_COST, radius: int = 4):
+    """Camino andando más corto y seguro (A*) de start a goal (x, y, z), solo por celdas alcanzadas, sin caídas de más
+    de max_fall y evitando el agua. Lista de (x, y, z) o None si no hay."""
+    import heapq
+    a, b = _snap(reached, start, radius), _snap(reached, goal, radius)
+    if a is None or b is None:
+        return None
+    climb = walk.climbable(vol) & ctx.pas
+    wet = wet_mask(vol)
+    gx, gz = b[0], b[2]
+    s0, target = (a[1], a[2], a[0]), (b[1], b[2], b[0])
+    best, parent = {s0: 0}, {s0: None}
+    heap = [(abs(a[0] - gx) + abs(a[2] - gz), 0, s0)]
+    while heap:
+        _, d, c = heapq.heappop(heap)
+        if c == target:
+            break
+        if d > best[c]:
+            continue
+        for n in _moves(ctx.st, ctx.pas, climb, *c, max_fall):
+            if not reached[n]:
+                continue
+            nd = d + (wet_cost if wet[n] else 1)
+            if nd < best.get(n, 1 << 60):
+                best[n], parent[n] = nd, c
+                heapq.heappush(heap, (nd + abs(n[2] - gx) + abs(n[1] - gz), nd, n))
+    if target not in parent:
+        return None
+    out, c = [], target
+    while c is not None:
+        out.append((int(c[2]), int(c[0]), int(c[1])))
+        c = parent[c]
+    return out[::-1]
+
+
+# bloques sin la cara de arriba entera: un farolillo encima quedaría flotando
+PARTIAL = ('_slab', '_stairs', '_pane', 'iron_bars', '_fence', '_wall', '_door', '_trapdoor', '_sign', '_banner',
+           'leaves', 'chain', 'lantern', 'ladder', 'barrier', '_carpet', 'head', 'skull', 'lectern', 'cauldron', 'chest',
+           'bed', 'anvil', 'brewing_stand', 'hopper', 'campfire', 'bell', 'flower_pot', 'end_rod', 'lightning_rod',
+           'scaffolding', 'cobweb', 'candle', 'cake', 'grindstone', 'composter', 'potted_', 'dragon_egg',
+           'enchanting_table', 'daylight_detector', 'stonecutter', 'snow', 'turtle_egg', 'sea_pickle',
+           'pointed_dripstone', 'amethyst', 'decorated_pot', 'conduit', 'azalea', 'dripleaf', 'heavy_core',
+           'piston_head', 'frogspawn', 'sniffer_egg', 'beacon', 'spawner')
+
+
+def solid_top(state: str) -> bool:
+    """¿Se puede poner algo encima sin que flote? Bloque macizo, seco y con la cara de arriba entera."""
+    base = state.split('[')[0]
+    if walk.is_passable(state) or base in WET or 'waterlogged=true' in state:
+        return False
+    return not any(k in base for k in PARTIAL) or 'type=top' in state or 'type=double' in state
+
+
+def lanterns_along(vol: Volume, ctx: sections.Context, reached: np.ndarray, paths, busy, every: int = LANTERN_EVERY,
+                   gap: int = LANTERN_GAP) -> list:
+    """Farolillos a un lado de los caminos (a 1 o 2 bloques, a su altura o uno arriba o abajo): uno cada `every`
+    pasos (el primero a medio tramo del inicio y otro al final), alcanzables, con suelo entero debajo, nunca sobre un
+    camino, a > 1 bloque de `busy` y a ≥ gap entre sí.
+    Mejor en seco; si en ese tramo no hay sitio (la boca anegada de la cueva), en agua quieta y anegado.
+    Devuelve (x, y, z, estado)."""
+    on = {p for path in paths for p in path}
+    busy = [tuple(b) for b in busy]
+    out = []
+    H, L, W = reached.shape
+
+    def spot(x, y, z, wet_ok):
+        if (x, y, z) in on or not (0 <= x < W and 0 <= z < L and 1 <= y < H) or not reached[y, z, x]:
+            return None
+        here = vol.get(x, y, z)
+        if here.split('[')[0] in AIRY:
+            state = LANTERN
+        elif wet_ok and here == 'minecraft:water[level=0]':
+            state = LANTERN_WET
+        else:
+            return None
+        if not solid_top(vol.get(x, y - 1, z)):
+            return None
+        if any(max(abs(bx - x), abs(by - y), abs(bz - z)) <= 1 for bx, by, bz in busy):
+            return None
+        if any((lx - x) ** 2 + (lz - z) ** 2 < gap * gap and abs(ly - y) < 4 for lx, ly, lz, _ in out):
+            return None
+        return state
+
+    def place(path, m, wet_ok):
+        n = len(path)
+        for k in (0, 1, -1, 2, -2, 3, -3):
+            i = m + k
+            if not 0 <= i < n:
+                continue
+            x, y, z = path[i]
+            px = path[min(i + 1, n - 1)][0] - path[max(i - 1, 0)][0]
+            pz = path[min(i + 1, n - 1)][2] - path[max(i - 1, 0)][2]
+            # pegado al camino antes que a 2; los lados (perpendiculares a la marcha) antes que delante y detrás; a su
+            # altura antes que uno arriba o abajo (en una ladera a su altura hay roca o vacío)
+            cands = [(dist, dx, dy, dz) for dist in (1, 2) for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                     for dy in (0, 1, -1)]
+            cands.sort(key=lambda c: (c[0], abs(c[1] * px + c[3] * pz), abs(c[2])))
+            for dist, dx, dy, dz in cands:
+                cell = (x + dx * dist, y + dy, z + dz * dist)
+                state = spot(*cell, wet_ok)
+                if state:
+                    out.append((*cell, state))
+                    return True
+        return False
+
+    for path in paths:
+        n = len(path)
+        marks = list(range(every // 2, n, every))
+        if n >= 3 and (not marks or n - 3 - marks[-1] >= every // 2):
+            marks.append(n - 3)
+        for m in marks:
+            if not place(path, m, False):
+                place(path, m, True)
+    return out
+
+
 def compile_section(d: sections.SectionDef, c: dict, ctx: sections.Context, others) -> dict:
     gate = [tuple(conv(g)) for g in c['gate']]
     spawns = [conv(s) for s in c['spawns']]
@@ -152,6 +324,20 @@ def compile_section(d: sections.SectionDef, c: dict, ctx: sections.Context, othe
     for p in c['pages']:
         wx, wy, wz = conv(p[:3])[:3]
         busy.append((wx + FACES[p[3]][0], wy, wz + FACES[p[3]][1]))
+    # caminos marcados con farolillos de alma (1.11): del spawn a cada destino de 'paths'
+    lanterns = []
+    if c.get('paths'):
+        reach = res['reached_mask'] & res['region']
+        routes = []
+        for g in c['paths']:
+            r = safe_path(sctx.vol, sctx, reach, tuple(spawns[0][:3]), tuple(conv(g)[:3]))
+            if r is None:
+                raise ValueError(f'{d.id}: no hay camino seguro del spawn a {g}')
+            routes.append(r)
+        lanterns = lanterns_along(sctx.vol, sctx, reach, routes, busy)
+        for x, y, z, _ in lanterns:
+            floor_m[y, z, x] = False   # Slender no aparece dentro de un farolillo
+        busy += [l[:3] for l in lanterns]
     altar = pick_altar(floor_m, air_mask(sctx.vol), busy, spawns[0][:3], res['reached_mask'] & res['region'])
     return {
         'id': d.id, 'name': d.name, 'order': d.order, 'icon': d.icon, 'story': d.order,
@@ -176,6 +362,8 @@ def compile_section(d: sections.SectionDef, c: dict, ctx: sections.Context, othe
         'altar': pos(altar),
         # zona del lago (solo al aire libre): columnas x + z·W; fuera, la corriente devuelve a la orilla
         **({'zone': encode_cells(lake_zone(sctx.vol)[None])} if d.outdoor else {}),
+        # farolillos de alma de los caminos (solo si el contenido tiene 'paths')
+        **({'lanterns': [[pos(l[:3]), l[3]] for l in lanterns]} if c.get('paths') else {}),
     }
 
 

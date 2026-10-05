@@ -141,4 +141,25 @@ class HogwartsBuilderTest {
             assertTrue(lake.zone().contains(shore.x() + 0.5, shore.z() + 0.5), "orilla dentro: " + shore);
         }
     }
+
+    /** Los farolillos de alma de los caminos de Terrenos (1.11) se ponen al construir; en las demás secciones no hay. */
+    @Test
+    void lanternsOnlyInTerrenos() {
+        for (HogwartsSections.Section s : HogwartsSections.resource()) {
+            List<HogwartsBuilder.Placement> ps = new HogwartsBuilder(s).placements();
+            long n = ps.stream().filter(p -> p.state().startsWith("minecraft:soul_lantern[hanging=false")).count();
+            if (!s.id().equals("hw_terrenos")) {
+                assertTrue(s.lanterns().isEmpty(), s.id());
+                assertEquals(0, n, s.id());
+                continue;
+            }
+            assertTrue(s.lanterns().size() >= 15, "farolillos: " + s.lanterns().size());
+            assertEquals(s.lanterns().size(), n);
+            for (HogwartsSections.LightBlock l : s.lanterns()) {
+                assertTrue(ps.contains(new HogwartsBuilder.Placement(l.pos(), l.state())), "falta " + l);
+                assertTrue(!s.gate().contains(l.pos()) && s.lightBlocks().stream().noneMatch(b -> b.pos().equals(l.pos())),
+                        "pisa " + l);
+            }
+        }
+    }
 }

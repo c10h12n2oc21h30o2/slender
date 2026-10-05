@@ -119,8 +119,8 @@ public final class HogwartsBuilder implements MapBuilder {
     }
 
     /**
-     * Lo que se pone sobre el castillo pegado, en orden: derrumbes, velas y la verja cerrada (la última, que nada la
-     * pise). Game solo pone la verja al acabar una partida, así que hay que ponerla al construir.
+     * Lo que se pone sobre el castillo pegado, en orden: derrumbes, velas, farolillos y la verja cerrada (la última, que
+     * nada la pise). Game solo pone la verja al acabar una partida, así que hay que ponerla al construir.
      */
     public List<Placement> placements() {
         List<Placement> out = new ArrayList<>();
@@ -128,6 +128,9 @@ public final class HogwartsBuilder implements MapBuilder {
             out.add(new Placement(c.pos(), c.state()));
         }
         for (HogwartsSections.LightBlock l : this.s.lightBlocks()) {
+            out.add(new Placement(l.pos(), l.state()));
+        }
+        for (HogwartsSections.LightBlock l : this.s.lanterns()) {
             out.add(new Placement(l.pos(), l.state()));
         }
         for (int i = 0; i < this.s.gate().size(); i++) {

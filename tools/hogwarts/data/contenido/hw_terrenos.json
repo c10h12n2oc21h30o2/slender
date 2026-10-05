@@ -381,5 +381,17 @@
    519,
    "minecraft:candle[candles=4,lit=true,waterlogged=false]"
   ]
+ ],
+ "paths": [
+  [
+   -204,
+   80,
+   474
+  ],
+  [
+   -103,
+   28,
+   505
+  ]
  ]
 }

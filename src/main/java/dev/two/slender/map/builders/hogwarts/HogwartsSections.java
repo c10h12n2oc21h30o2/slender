@@ -46,7 +46,7 @@ public final class HogwartsSections {
                           List<PageSpot> pages, List<BlockPos> batteries, List<BlockPos> gate, String gateBlock,
                           BlockPos exitMin, BlockPos exitMax, List<Seal> seal, Board board, List<NoteData> notes,
                           List<LightBlock> lightBlocks, Ambience ambience, int story, int[] floor, List<Integer> gateWet,
-                          BlockPos altar, int[] zone) {
+                          BlockPos altar, int[] zone, List<LightBlock> lanterns) {
         /** ¿Es (x, y, z) del schem suelo alcanzable? (o la celda de encima, por las losas). Sin datos: sí. */
         public boolean isFloor(int x, int y, int z, int width, int length) {
             if (this.floor.length == 0) {
@@ -120,11 +120,7 @@ public final class HogwartsSections {
             notes.add(new NoteData(BlockPos.parse(n.get("pos").getAsString()), n.get("facing").getAsString(), strings(n, "lines"),
                     n.get("support").getAsString()));
         }
-        List<LightBlock> lightBlocks = new ArrayList<>();
-        for (JsonElement e : o.getAsJsonArray("lightBlocks")) {
-            JsonArray a = e.getAsJsonArray();
-            lightBlocks.add(new LightBlock(BlockPos.parse(a.get(0).getAsString()), a.get(1).getAsString()));
-        }
+        List<LightBlock> lightBlocks = lightList(o, "lightBlocks");
         Ambience amb = new Ambience(strings(o, "sounds").stream().map(SoundZone::parse).toList(),
                 strings(o, "lights").stream().map(MapLight::parse).toList(), strings(o, "phrases"));
         return new Section(o.get("id").getAsString(), o.get("name").getAsString(), o.get("order").getAsInt(),
@@ -134,7 +130,20 @@ public final class HogwartsSections {
                 o.has("story") ? o.get("story").getAsInt() : o.get("order").getAsInt(),
                 o.has("floor") ? decodeCells(o.get("floor").getAsString()) : new int[0], ints(o, "gateWet"),
                 o.has("altar") ? BlockPos.parse(o.get("altar").getAsString()) : null,
-                o.has("zone") ? decodeCells(o.get("zone").getAsString()) : new int[0]);
+                o.has("zone") ? decodeCells(o.get("zone").getAsString()) : new int[0],
+                lightList(o, "lanterns"));
+    }
+
+    /** [[pos, estado], …] (las velas, y los farolillos de los caminos de 1.11); sin el campo, vacía. */
+    private static List<LightBlock> lightList(JsonObject o, String key) {
+        List<LightBlock> out = new ArrayList<>();
+        if (o.has(key)) {
+            for (JsonElement e : o.getAsJsonArray(key)) {
+                JsonArray a = e.getAsJsonArray();
+                out.add(new LightBlock(BlockPos.parse(a.get(0).getAsString()), a.get(1).getAsString()));
+            }
+        }
+        return List.copyOf(out);
     }
 
     /** Índices ordenados en diferencias varint y base64 (content.encode_cells de tools/hogwarts). */
