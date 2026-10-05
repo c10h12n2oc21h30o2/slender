@@ -19,6 +19,12 @@ public final class NightState {
     public final Map<UUID, Integer> lost = new LinkedHashMap<>();
     public long created;
     public long updated;
+    /** Casas y objetos (1.10): lo de cada miembro. */
+    public final Map<UUID, dev.two.slender.night.items.Loadout> loadouts = new LinkedHashMap<>();
+    /** Opciones del voto de grupo pendiente en la sala (vacía si no hay voto). */
+    public final java.util.List<dev.two.slender.night.items.GroupBonus> voteOptions = new java.util.ArrayList<>();
+    /** Bono de grupo para la fase siguiente, o null. */
+    public dev.two.slender.night.items.GroupBonus nextBonus;
 
     public static NightState create(UUID first, String name, Random r) {
         NightState s = new NightState();

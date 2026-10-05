@@ -85,4 +85,68 @@ class NightCodecTest {
         assertTrue(store.load(newer.id).isEmpty());
         assertTrue(new File(dir.toFile(), old.id + ".yml").exists());
     }
+
+    private static NightState withItems() {
+        NightState s = full();
+        UUID a = UUID.fromString("00000000-0000-0000-0000-00000000000a");
+        UUID b = UUID.fromString("00000000-0000-0000-0000-00000000000b");
+        var la = new dev.two.slender.night.items.Loadout(dev.two.slender.night.items.House.GRYFFINDOR);
+        la.setLevels(3, 2);
+        la.addExtraCharge();
+        la.addFound(new dev.two.slender.night.items.FoundItem(dev.two.slender.night.items.ItemType.CAPA, 1));
+        la.addFound(new dev.two.slender.night.items.FoundItem(dev.two.slender.night.items.ItemType.MAPA, 2));
+        var lb = new dev.two.slender.night.items.Loadout(dev.two.slender.night.items.House.SLYTHERIN);
+        lb.setLevels(2, 1);
+        lb.offer(List.of(dev.two.slender.night.items.RewardCard.RARE, dev.two.slender.night.items.RewardCard.FROGS,
+                dev.two.slender.night.items.RewardCard.UPGRADE_PASSIVE));
+        s.loadouts.put(a, la);
+        s.loadouts.put(b, lb);
+        s.voteOptions.addAll(List.of(dev.two.slender.night.items.GroupBonus.SPARKLES, dev.two.slender.night.items.GroupBonus.EXTRA_CHEST));
+        s.nextBonus = dev.two.slender.night.items.GroupBonus.KIT_CHARGE;
+        return s;
+    }
+
+    private static void assertSameItems(NightState x, NightState y) {
+        assertEquals(x.loadouts.keySet(), y.loadouts.keySet());
+        for (UUID id : x.loadouts.keySet()) {
+            var p = x.loadouts.get(id);
+            var q = y.loadouts.get(id);
+            assertEquals(p.house(), q.house());
+            assertEquals(p.itemLevel(), q.itemLevel());
+            assertEquals(p.passiveLevel(), q.passiveLevel());
+            assertEquals(p.extraCharges(), q.extraCharges());
+            assertEquals(p.found(), q.found());
+            assertEquals(p.pendingCards(), q.pendingCards());
+        }
+        assertEquals(x.voteOptions, y.voteOptions);
+        assertEquals(x.nextBonus, y.nextBonus);
+    }
+
+    @Test
+    void itemsRoundTrip(@TempDir Path dir) {
+        NightState s = withItems();
+        assertSameItems(s, NightCodec.fromMap(NightCodec.toMap(s)));
+        NightStore store = new NightStore(dir.toFile(), Logger.getAnonymousLogger());
+        store.save(s);
+        assertSameItems(s, store.load(s.id).orElseThrow());
+    }
+
+    @Test
+    void pendingSurvivesCodec() {
+        NightState s = withItems();
+        UUID b = UUID.fromString("00000000-0000-0000-0000-00000000000b");
+        assertEquals(3, NightCodec.fromMap(NightCodec.toMap(s)).loadouts.get(b).pendingCards().size());
+    }
+
+    @Test
+    void loads19Save() {
+        Map<String, Object> m = NightCodec.toMap(full());
+        for (String k : List.of("casas", "niveles", "encontrados", "cartas", "voto-opciones", "voto-ganador")) {
+            m.remove(k);
+        }
+        NightState back = NightCodec.fromMap(m);
+        assertTrue(back.loadouts.isEmpty());
+        assertTrue(back.voteOptions.isEmpty());
+        assertEquals(null, back.nextBonus);
+    }
 }

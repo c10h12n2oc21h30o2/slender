@@ -7,6 +7,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import dev.two.slender.night.items.FoundItem;
+import dev.two.slender.night.items.GroupBonus;
+import dev.two.slender.night.items.House;
+import dev.two.slender.night.items.ItemType;
+import dev.two.slender.night.items.Loadout;
+import dev.two.slender.night.items.RewardCard;
 
 /** NightState ↔ mapa plano para yml (claves sin puntos, como MapStore). */
 public final class NightCodec {
@@ -33,6 +39,26 @@ public final class NightCodec {
         m.put("perdidos", lost);
         m.put("creada", s.created);
         m.put("actualizada", s.updated);
+        List<String> houses = new ArrayList<>();
+        List<String> levels = new ArrayList<>();
+        List<String> found = new ArrayList<>();
+        List<String> cards = new ArrayList<>();
+        s.loadouts.forEach((id, l) -> {
+            houses.add(id + ";" + l.house().name());
+            levels.add(id + ";" + l.itemLevel() + ";" + l.passiveLevel() + ";" + l.extraCharges());
+            for (FoundItem f : l.found()) {
+                found.add(id + ";" + f.type().name() + ":" + f.level());
+            }
+            if (!l.pendingCards().isEmpty()) {
+                cards.add(id + ";" + String.join(",", l.pendingCards().stream().map(Enum::name).toList()));
+            }
+        });
+        m.put("casas", houses);
+        m.put("niveles", levels);
+        m.put("encontrados", found);
+        m.put("cartas", cards);
+        m.put("voto-opciones", s.voteOptions.stream().map(Enum::name).toList());
+        m.put("voto-ganador", s.nextBonus == null ? "" : s.nextBonus.name());
         return m;
     }
 
@@ -62,7 +88,49 @@ public final class NightCodec {
         }
         s.created = num(m, "creada").longValue();
         s.updated = num(m, "actualizada").longValue();
+        for (String line : strings(m.get("casas"))) {
+            String[] p = line.split(";", 2);
+            s.loadouts.put(UUID.fromString(p[0]), new Loadout(House.valueOf(p[1])));
+        }
+        for (String line : strings(m.get("niveles"))) {
+            String[] p = line.split(";");
+            Loadout l = s.loadouts.get(UUID.fromString(p[0]));
+            if (l != null && p.length >= 4) {
+                l.setLevels(Integer.parseInt(p[1]), Integer.parseInt(p[2]));
+                l.setExtraCharges(Integer.parseInt(p[3]));
+            }
+        }
+        for (String line : strings(m.get("encontrados"))) {
+            String[] p = line.split(";", 2);
+            Loadout l = s.loadouts.get(UUID.fromString(p[0]));
+            String[] t = p[1].split(":", 2);
+            if (l != null) {
+                l.addFound(new FoundItem(ItemType.valueOf(t[0]), Integer.parseInt(t[1])));
+            }
+        }
+        for (String line : strings(m.get("cartas"))) {
+            String[] p = line.split(";", 2);
+            Loadout l = s.loadouts.get(UUID.fromString(p[0]));
+            if (l != null && p.length > 1 && !p[1].isEmpty()) {
+                l.offer(java.util.Arrays.stream(p[1].split(",")).map(RewardCard::valueOf).toList());
+            }
+        }
+        for (String o : strings(m.get("voto-opciones"))) {
+            s.voteOptions.add(GroupBonus.valueOf(o));
+        }
+        Object winner = m.get("voto-ganador");
+        s.nextBonus = winner == null || winner.toString().isEmpty() ? null : GroupBonus.valueOf(winner.toString());
         return s;
+    }
+
+    private static List<String> strings(Object o) {
+        List<String> out = new ArrayList<>();
+        if (o instanceof List<?> l) {
+            for (Object x : l) {
+                out.add(String.valueOf(x));
+            }
+        }
+        return out;
     }
 
     private static Number num(Map<String, ?> m, String k) {
