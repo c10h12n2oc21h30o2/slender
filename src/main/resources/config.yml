@@ -102,6 +102,7 @@ noche:
   paginas-max: 12
   tiempo-base: 180          # segundos de cada fase…
   tiempo-por-pagina: 60     # …más estos por página
+  escala-tiempo: {hw_terrenos: 1.8, hw_torres: 1.1}   # el tiempo por página se multiplica en las secciones grandes
   agresividad-por-fase: 0.5
   huida-por-fase: 0.3
   estatica-por-fase: 0.08

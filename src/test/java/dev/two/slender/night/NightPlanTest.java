@@ -41,8 +41,8 @@ class NightPlanTest {
 
     @Test
     void timeAndPower() {
-        assertEquals(360, plan.timeSeconds(3));
-        assertEquals(660, plan.timeSeconds(8));
+        assertEquals(360, plan.timeSeconds(2, 3));
+        assertEquals(660, plan.timeSeconds(4, 8));
         assertEquals(0.0, plan.aggression(1, 0, 3, 0, false), 1e-9);
         assertEquals(11.0, plan.aggression(7, 3, 3, 0, false), 1e-9);
         assertEquals(11.8, plan.aggression(7, 0, 8, 0, true), 1e-9);
@@ -51,6 +51,16 @@ class NightPlanTest {
         assertEquals(1.0, plan.staticFactor(1), 1e-9);
         assertTrue(plan.dormantAllowed(1));
         assertFalse(plan.dormantAllowed(2));
+    }
+
+    /** 1.11: las secciones grandes llevan más tiempo por página (Terrenos ×1,8, Torres ×1,1). */
+    @Test
+    void bigSectionsGetMoreTimePerPage() {
+        assertEquals(504, plan.timeSeconds(1, 3), "Terrenos: 180 + 3·60·1,8");
+        assertEquals(708, plan.timeSeconds(7, 8), "Torres: 180 + 8·60·1,1");
+        assertEquals(480, plan.timeSeconds(3, 5), "Mazmorras sin escala");
+        assertEquals(1.0, plan.timeScale(5), 1e-9);
+        assertEquals(1.8, plan.timeScale(1), 1e-9);
     }
 
     @Test

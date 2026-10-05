@@ -150,7 +150,7 @@ public final class NightPhase implements PhaseHooks {
 
     @Override
     public int timeSeconds(int pages) {
-        return this.plan.timeSeconds(pages);
+        return this.plan.timeSeconds(this.phase, pages);
     }
 
     @Override

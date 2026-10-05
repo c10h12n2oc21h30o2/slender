@@ -11,7 +11,7 @@ public record NightSettings(List<Integer> pagesBase, NavigableMap<Integer, Doubl
                             int timeBase, int timePerPage, double aggressionPerPhase, double escapePerPhase,
                             double staticPerPhase, int candlesStart, int candlesMax, int maxMembers, double frequencyPerPhase, Lights lights,
                             Sprint sprint, Heads heads, Flash flash, Mimic mimic, Chase chase, Altar altar, Snitch snitch,
-                            dev.two.slender.night.items.ItemSettings items) {
+                            dev.two.slender.night.items.ItemSettings items, java.util.Map<String, Double> timeScale) {
 
     public record Lights(double radius, double minSec, double maxSec, double lookDrain) {
     }
@@ -37,6 +37,9 @@ public record NightSettings(List<Integer> pagesBase, NavigableMap<Integer, Doubl
 
     public record Snitch(double everyMin, double everyMax, double duration, double speed, double flee, double catchDist) {
     }
+
+    /** Escala del tiempo por página de las secciones grandes (1.11): lo que se anda de media del spawn a una página. */
+    static final java.util.Map<String, Double> TIME_SCALE = java.util.Map.of("hw_terrenos", 1.8, "hw_torres", 1.1);
 
     public static NightSettings defaults() {
         return from(null);
@@ -85,7 +88,25 @@ public record NightSettings(List<Integer> pagesBase, NavigableMap<Integer, Doubl
                         r.d("caldero.pila", 50)),
                 new Snitch(r.d("snitch.cada-min", 120), r.d("snitch.cada-max", 240), r.d("snitch.dura", 45),
                         r.d("snitch.velocidad", 5.0), r.d("snitch.huye", 6), r.d("snitch.atrapa", 1.2)),
-                dev.two.slender.night.items.ItemSettings.from(c));
+                dev.two.slender.night.items.ItemSettings.from(c), timeScale(c));
+    }
+
+    /** La lista de escala-tiempo entera si está en el config (solo números positivos); si no, la de serie. */
+    private static java.util.Map<String, Double> timeScale(ConfigurationSection c) {
+        ConfigurationSection t = c == null ? null : c.getConfigurationSection("escala-tiempo");
+        if (t == null) {
+            return TIME_SCALE;
+        }
+        java.util.Map<String, Double> out = new java.util.HashMap<>();
+        for (String k : t.getKeys(false)) {
+            if (t.isDouble(k) || t.isInt(k)) {
+                double v = t.getDouble(k);
+                if (v > 0) {
+                    out.put(k, v);
+                }
+            }
+        }
+        return java.util.Map.copyOf(out);
     }
 
     private record Reader(ConfigurationSection c) {

@@ -33,6 +33,18 @@ class NightSettingsTest {
         assertEquals(8.0, d.altar().seconds());
         assertEquals(3.5, d.chase().speed());
         assertEquals(1.2, d.snitch().catchDist());
+        assertEquals(java.util.Map.of("hw_terrenos", 1.8, "hw_torres", 1.1), d.timeScale());
+    }
+
+    /** escala-tiempo del config: la lista entera; lo que no sea un número positivo se ignora. */
+    @Test
+    void timeScaleFromConfig() {
+        YamlConfiguration y = new YamlConfiguration();
+        y.set("escala-tiempo.hw_terrenos", 2.0);
+        y.set("escala-tiempo.hw_aulas", 1.2);
+        y.set("escala-tiempo.hw_patio", -1);
+        y.set("escala-tiempo.hw_comedor", "mucho");
+        assertEquals(java.util.Map.of("hw_terrenos", 2.0, "hw_aulas", 1.2), NightSettings.from(y).timeScale());
     }
 
     @Test

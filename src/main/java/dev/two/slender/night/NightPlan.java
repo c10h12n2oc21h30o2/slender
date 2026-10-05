@@ -29,8 +29,13 @@ public final class NightPlan {
         return Math.max(this.s.pagesMin(), Math.min(p, Math.min(this.s.pagesMax(), spots)));
     }
 
-    public int timeSeconds(int pages) {
-        return this.s.timeBase() + this.s.timePerPage() * pages;
+    /** Segundos de la fase: base más el tiempo por página, escalado en las secciones grandes. */
+    public int timeSeconds(int phase, int pages) {
+        return (int) Math.round(this.s.timeBase() + this.s.timePerPage() * pages * this.timeScale(phase));
+    }
+
+    public double timeScale(int phase) {
+        return this.s.timeScale().getOrDefault(sectionOf(phase), 1.0);
     }
 
     public double aggression(int phase, int collected, int total, double secsSincePage, boolean escape) {
