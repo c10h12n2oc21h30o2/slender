@@ -27,6 +27,14 @@ public final class ItemEffects {
     private final ItemCounters counters;
     private final Map<UUID, MapView> maps = new HashMap<>();
     private final List<Cloud> clouds = new ArrayList<>();
+    private final dev.two.slender.config.SlenderConfig cfg;
+    /** Capa activa: jugador → hasta cuándo. */
+    private final Map<UUID, Double> capes = new HashMap<>();
+    /** Poción activa: jugador → disfraz (un cuerpo de Slender que le sigue) y hasta cuándo. */
+    private final Map<UUID, Disguise> potions = new HashMap<>();
+
+    private record Disguise(SlenderBody body, double until) {
+    }
 
     private record MapView(int level, double until, double total, BossBar bar) {
     }
@@ -34,7 +42,8 @@ public final class ItemEffects {
     private record Cloud(Location center, double radius, double until, UUID owner, boolean protectsOwner) {
     }
 
-    public ItemEffects(ItemSettings s, Msg msg) {
+    public ItemEffects(ItemSettings s, Msg msg, dev.two.slender.config.SlenderConfig cfg) {
+        this.cfg = cfg;
         this.s = s;
         this.msg = msg;
         this.counters = new ItemCounters(s.lumosWard(), s.dustSeparation(), s.dustMemory());
@@ -51,7 +60,8 @@ public final class ItemEffects {
             case MAPA -> this.map(g, p, level);
             case CHOCOLATE -> this.chocolate(g, p, level);
             case POLVO -> this.dust(g, p, level);
-            default -> false;
+            case CAPA -> this.cape(g, p);
+            case POCION -> this.potion(g, p);
         };
     }
 
@@ -93,7 +103,7 @@ public final class ItemEffects {
             this.msg.send(p, "objeto-mapa-vacio");
             return false;
         }
-        this.forget(p.getUniqueId());
+        this.forgetMap(p.getUniqueId());
         double secs = this.s.mapSeconds(level);
         BossBar bar = BossBar.bossBar(Component.empty(), 1F, BossBar.Color.YELLOW, BossBar.Overlay.PROGRESS);
         p.showBossBar(bar);
@@ -175,6 +185,97 @@ public final class ItemEffects {
         return false;
     }
 
+    // ---------------------------------------------------------------- Capa de invisibilidad
+
+    private static void invisible(Player p, double seconds) {
+        p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.INVISIBILITY,
+                (int) (seconds * 20), 0, false, false, true));
+    }
+
+    private boolean cape(Game g, Player p) {
+        this.capes.put(p.getUniqueId(), now(g) + this.s.capeSeconds());
+        invisible(p, this.s.capeSeconds());
+        p.playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_ELYTRA, SoundCategory.PLAYERS, 1F, 1.2F);
+        this.msg.send(p, "objeto-capa-usada");
+        return true;
+    }
+
+    private void endCape(UUID id, boolean broken) {
+        if (this.capes.remove(id) == null) {
+            return;
+        }
+        Player p = Bukkit.getPlayer(id);
+        if (p != null) {
+            p.removePotionEffect(org.bukkit.potion.PotionEffectType.INVISIBILITY);
+            if (broken) {
+                this.msg.send(p, "objeto-capa-rota");
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- Poción multijugos
+
+    private boolean potion(Game g, Player p) {
+        SlenderBody fake = new SlenderBody(org.bukkit.plugin.java.JavaPlugin.getProvidingPlugin(ItemEffects.class), this.cfg);
+        fake.spawn(p.getLocation(), true);
+        if (fake.entity() != null) {
+            fake.entity().getScoreboardTags().add(dev.two.slender.night.NightPowers.TAG);
+            p.hideEntity(org.bukkit.plugin.java.JavaPlugin.getProvidingPlugin(ItemEffects.class), fake.entity());
+        }
+        this.potions.put(p.getUniqueId(), new Disguise(fake, now(g) + this.s.potionSeconds()));
+        invisible(p, this.s.potionSeconds());
+        p.playSound(p.getLocation(), Sound.ENTITY_WITCH_DRINK, SoundCategory.PLAYERS, 1F, 0.8F);
+        this.msg.send(p, "objeto-pocion-usada");
+        return true;
+    }
+
+    private void endPotion(Game g, UUID id, boolean smelled) {
+        Disguise d = this.potions.remove(id);
+        if (d == null) {
+            return;
+        }
+        d.body().remove();
+        Player p = Bukkit.getPlayer(id);
+        if (p != null) {
+            p.removePotionEffect(org.bukkit.potion.PotionEffectType.INVISIBILITY);
+            if (smelled) {
+                this.msg.send(p, "objeto-pocion-acaba");
+            }
+        }
+        if (smelled && g != null && g.director() != null) {
+            // al acabarse, Slender le ha olido: es su siguiente objetivo
+            g.director().lurePlayer(id, 1.0);
+        }
+    }
+
+    private void tickRares(Game g, double now) {
+        SlenderBody body = g.body();
+        boolean bodyAlive = body != null && body.alive();
+        for (var e : new ArrayList<>(this.capes.entrySet())) {
+            Player p = Bukkit.getPlayer(e.getKey());
+            if (p == null || now >= e.getValue()) {
+                this.endCape(e.getKey(), false);
+            } else if (bodyAlive && p.isSprinting() && body.location().getWorld().equals(p.getWorld())
+                    && body.location().distance(p.getLocation()) <= this.s.capeBreak()) {
+                this.endCape(e.getKey(), true);
+            }
+        }
+        for (var e : new ArrayList<>(this.potions.entrySet())) {
+            Player p = Bukkit.getPlayer(e.getKey());
+            if (p == null) {
+                this.endPotion(g, e.getKey(), false);
+                continue;
+            }
+            boolean near = bodyAlive && body.location().getWorld().equals(p.getWorld())
+                    && body.location().distance(p.getLocation()) <= this.s.potionEnd();
+            if (now >= e.getValue().until() || near) {
+                this.endPotion(g, e.getKey(), true);
+            } else if (e.getValue().body().alive()) {
+                e.getValue().body().entity().teleport(p.getLocation());
+            }
+        }
+    }
+
     // ---------------------------------------------------------------- cada tick y enganches
 
     /** Cada vez que la fase hace onTick: barra del mapa, nubes y caducidades. */
@@ -183,12 +284,13 @@ public final class ItemEffects {
         for (var e : new ArrayList<>(this.maps.entrySet())) {
             Player p = Bukkit.getPlayer(e.getKey());
             if (p == null || now >= e.getValue().until()) {
-                this.forget(e.getKey());
+                this.forgetMap(e.getKey());
             } else if (g.tick() % 4 == 0) {
                 this.tickMap(g, p, e.getValue(), now);
             }
         }
         this.clouds.removeIf(c -> c.until() <= now);
+        this.tickRares(g, now);
         if (g.tick() % 4 == 0) {
             for (Cloud c : this.clouds) {
                 c.center().getWorld().spawnParticle(Particle.LARGE_SMOKE, c.center().clone().add(0, 1, 0), 25,
@@ -199,8 +301,11 @@ public final class ItemEffects {
         }
     }
 
-    /** ¿Puede Slender elegirlo? No dentro de una nube de polvo. */
+    /** ¿Puede Slender elegirlo? No con la Capa, con la Poción ni dentro de una nube de polvo. */
     public boolean targetable(Game g, UUID id) {
+        if (this.capes.containsKey(id) || this.potions.containsKey(id)) {
+            return false;
+        }
         Player p = Bukkit.getPlayer(id);
         return p == null || !this.inCloud(p, now(g));
     }
@@ -211,6 +316,12 @@ public final class ItemEffects {
     }
 
     public void forget(UUID id) {
+        this.endCape(id, false);
+        this.endPotion(null, id, false);
+        this.forgetMap(id);
+    }
+
+    private void forgetMap(UUID id) {
         MapView v = this.maps.remove(id);
         Player p = Bukkit.getPlayer(id);
         if (v != null && p != null) {
@@ -220,7 +331,13 @@ public final class ItemEffects {
 
     public void cleanup(Game g) {
         for (UUID id : new ArrayList<>(this.maps.keySet())) {
-            this.forget(id);
+            this.forgetMap(id);
+        }
+        for (UUID id : new ArrayList<>(this.capes.keySet())) {
+            this.endCape(id, false);
+        }
+        for (UUID id : new ArrayList<>(this.potions.keySet())) {
+            this.endPotion(null, id, false);
         }
         this.clouds.clear();
         this.counters.clear();
