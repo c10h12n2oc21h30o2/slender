@@ -70,6 +70,11 @@ public final class NightItems {
         return it;
     }
 
+    /** ¿Un clic derecho con un objeto de la noche lo usa? No si es en una puerta, trampilla o similar: se abre. */
+    public static boolean usesOnClick(boolean clickedBlock, boolean openable) {
+        return !(clickedBlock && openable);
+    }
+
     public static ItemStack reward(Msg msg) {
         ItemStack it = new ItemStack(Material.NETHER_STAR);
         it.editMeta(m -> {

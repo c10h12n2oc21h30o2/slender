@@ -18,4 +18,12 @@ class NightItemsTest {
         assertEquals(Material.PHANTOM_MEMBRANE, NightItems.material(ItemType.CAPA));
         assertEquals(Material.POTION, NightItems.material(ItemType.POCION));
     }
+
+    /** Revisión final 3: con un objeto en la mano, el clic en una puerta la abre y no gasta el objeto. */
+    @Test
+    void doorsAreNotItemUses() {
+        org.junit.jupiter.api.Assertions.assertTrue(NightItems.usesOnClick(false, false));
+        org.junit.jupiter.api.Assertions.assertTrue(NightItems.usesOnClick(true, false));
+        org.junit.jupiter.api.Assertions.assertFalse(NightItems.usesOnClick(true, true));
+    }
 }

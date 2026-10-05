@@ -108,6 +108,16 @@ public final class NightStore {
         }
     }
 
+    /** Apunta un objeto guardado a un miembro en la noche guardada sin tocar nada más (dar a mitad de fase). */
+    public boolean addFound(String id, UUID member, dev.two.slender.night.items.FoundItem f) {
+        Optional<NightState> s = this.load(id);
+        if (s.isEmpty() || !s.get().loadouts.containsKey(member) || !s.get().loadouts.get(member).addFound(f)) {
+            return false;
+        }
+        this.save(s.get());
+        return true;
+    }
+
     public void delete(String id) {
         File f = new File(this.dir, id + ".yml");
         if (f.exists() && !f.delete()) {

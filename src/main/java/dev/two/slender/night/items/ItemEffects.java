@@ -53,8 +53,17 @@ public final class ItemEffects {
         return g.tick() / 20.0;
     }
 
+    /** Capa y Poción comparten la invisibilidad: con una activa, la otra (u otra igual) no se puede usar. */
+    public static boolean rareBlocked(ItemType type, boolean capeActive, boolean potionActive) {
+        return type.rare() && (capeActive || potionActive);
+    }
+
     /** Usa un objeto: true si se ha gastado; false si no ha podido (y ya ha avisado). */
     public boolean use(Game g, Player p, ItemType type, int level) {
+        if (rareBlocked(type, this.capes.containsKey(p.getUniqueId()), this.potions.containsKey(p.getUniqueId()))) {
+            this.msg.send(p, "objeto-ya-activo");
+            return false;
+        }
         return switch (type) {
             case VARITA -> this.lumos(g, p, level);
             case MAPA -> this.map(g, p, level);
@@ -81,7 +90,7 @@ public final class ItemEffects {
             return false;
         }
         Location at = body.center();
-        at.getWorld().spawnParticle(Particle.FLASH, at, 2, 0, 0, 0, 0);
+        Particles.spawn(at, Particle.FLASH, 1, 0, 0, 0, 0);
         at.getWorld().spawnParticle(Particle.END_ROD, at, 60, 0.6, 1.0, 0.6, 0.15);
         at.getWorld().playSound(p.getLocation(), Sound.ENTITY_ILLUSIONER_CAST_SPELL, SoundCategory.PLAYERS, 1.2F, 1.4F);
         if (g.director() != null) {

@@ -717,7 +717,7 @@ public final class NightManager {
         this.settleRewards(players);
         this.store.save(s);
         NightPhase phase = new NightPhase(this::phaseFinished, s, this.plan, this.set, this.plugin.cfg(), hb, spectators,
-                players.size() - spectators.size());
+                players.size() - spectators.size(), players.stream().map(Player::getUniqueId).toList());
         String worldName = this.plugin.maps().get(section).world();
         phase.journal(r -> {
             if (r.isEmpty()) {
@@ -950,6 +950,9 @@ public final class NightManager {
         }
         if (this.plugin.games().gameOf(target.getUniqueId()).isPresent()) {
             dev.two.slender.night.items.NightItems.layout(target, l, this.msg, true);
+        } else if (this.current != null) {
+            // con una fase en marcha no se guarda la noche entera (lo de la fase no cuenta si se anula)
+            this.store.addFound(this.active.id, target.getUniqueId(), f);
         } else {
             this.store.save(this.active);
         }

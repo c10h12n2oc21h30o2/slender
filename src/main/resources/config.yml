@@ -333,6 +333,7 @@ messages:
   objeto-chocolate-usado: "<yellow>Chocolate:</yellow> <gray>la estática baja.</gray>"
   objeto-polvo-usado: "<dark_gray>Una nube negra lo cubre todo.</dark_gray>"
   objeto-polvo-disperso: "<gray>El polvo no prende aquí: hay otra nube reciente.</gray>"
+  objeto-ya-activo: "<gray>Ya tienes la Capa o la Poción encima: espera a que se pase.</gray>"
   objeto-capa-usada: "<gray>Te cubres con la capa.</gray>"
   objeto-capa-rota: "<dark_red>Has corrido junto a él: la capa se ha soltado.</dark_red>"
   objeto-pocion-usada: "<dark_green>Sabe fatal. Ahora pareces Él.</dark_green>"

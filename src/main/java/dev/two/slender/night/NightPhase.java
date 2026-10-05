@@ -76,7 +76,8 @@ public final class NightPhase implements PhaseHooks {
     private Game game;
 
     public NightPhase(BiConsumer<NightPhase, PhaseResult> onDone, NightState state, NightPlan plan, NightSettings set,
-                      SlenderConfig cfg, HogwartsBuilder section, Set<UUID> spectators, int players) {
+                      SlenderConfig cfg, HogwartsBuilder section, Set<UUID> spectators, int players,
+                      java.util.Collection<UUID> participants) {
         this.onDone = onDone;
         this.state = state;
         this.plan = plan;
@@ -88,6 +89,14 @@ public final class NightPhase implements PhaseHooks {
         this.phase = state.phase;
         this.loadouts = state.loadouts;
         this.bonus = state.nextBonus;
+        // el poder del grupo tiene que saberse ya: Game fija la estática de cada uno antes de onStart
+        List<dev.two.slender.night.items.Loadout> inPhase = new java.util.ArrayList<>();
+        for (UUID id : participants) {
+            if (this.loadouts.get(id) != null) {
+                inPhase.add(this.loadouts.get(id));
+            }
+        }
+        this.powerSteps = dev.two.slender.night.items.GroupPower.steps(inPhase, set.items().levelsPerStep());
     }
 
     private dev.two.slender.night.items.ItemSettings items() {
@@ -412,20 +421,17 @@ public final class NightPhase implements PhaseHooks {
     private void startItems(Game g, World w) {
         dev.two.slender.night.items.ItemSettings is = this.items();
         int kitBonus = this.bonus == dev.two.slender.night.items.GroupBonus.KIT_CHARGE ? 1 : 0;
-        List<dev.two.slender.night.items.Loadout> inPhase = new java.util.ArrayList<>();
         for (UUID id : g.participantIds()) {
             dev.two.slender.night.items.Loadout l = this.loadout(id);
             if (l == null) {
                 continue;
             }
-            inPhase.add(l);
             l.recharge(kitBonus);
             Player p = Bukkit.getPlayer(id);
             if (p != null && !this.spectators.contains(id)) {
                 dev.two.slender.night.items.NightItems.layout(p, l, g.msg(), true);
             }
         }
-        this.powerSteps = dev.two.slender.night.items.GroupPower.steps(inPhase, is.levelsPerStep());
         int n = is.chests() + (this.bonus == dev.two.slender.night.items.GroupBonus.EXTRA_CHEST ? 1 : 0);
         List<BlockPos> candidates = new java.util.ArrayList<>();
         for (int i = 0; i < 400 && this.section.floorCount() > 0; i++) {

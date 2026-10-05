@@ -46,4 +46,22 @@ class NightStoreTest {
         store.clearWorks();
         assertTrue(store.loadWorks().isEmpty());
     }
+
+    /** Revisión final 5: dar un objeto a mitad de fase apunta solo ese objeto en disco. */
+    @Test
+    void addFoundTouchesOnlyThatMember(@TempDir Path dir) {
+        NightStore store = new NightStore(dir.toFile(), Logger.getAnonymousLogger());
+        UUID ana = UUID.randomUUID();
+        NightState s = NightState.create(ana, "Ana", new Random(4));
+        s.loadouts.put(ana, new dev.two.slender.night.items.Loadout(dev.two.slender.night.items.House.RAVENCLAW));
+        s.candles = 2;
+        store.save(s);
+        s.candles = 4;
+        var f = new dev.two.slender.night.items.FoundItem(dev.two.slender.night.items.ItemType.CAPA, 1);
+        assertTrue(store.addFound(s.id, ana, f));
+        NightState saved = store.load(s.id).orElseThrow();
+        assertEquals(java.util.List.of(f), saved.loadouts.get(ana).found());
+        assertEquals(2, saved.candles);
+        assertFalse(store.addFound(s.id, UUID.randomUUID(), f));
+    }
 }
