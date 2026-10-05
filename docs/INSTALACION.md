@@ -1,8 +1,8 @@
-# Instalar Slender (v1.10.1)
+# Instalar Slender (v1.11.0)
 
 1. Copia `Slender.jar` a la carpeta `plugins/` del servidor (desde tu PC):
    `scp C:\Users\kivi2\IdeaProjects\slender\Slender.jar USUARIO@IP:RUTA_DEL_SERVIDOR/plugins/`
-2. Reinicia el servidor (no uses /reload). `/version Slender` debe decir **1.10.1**.
+2. Reinicia el servidor (no uses /reload). `/version Slender` debe decir **1.11.0**.
 3. No hace falta importar `slender` en Multiverse: el plugin crea y carga el mundo él solo en cada arranque.
    (Si aun así lo quieres en Multiverse: `/mv import slender normal --generator Slender --skip-folder-check`,
    pero entonces Multiverse puede forzar modo supervivencia en ese mundo.)
@@ -19,6 +19,24 @@
    Sin skin, Slender es un Enderman.
 6. Genera el vestíbulo y los mapas (uno detrás de otro): `/slender build all`
    (solo el vestíbulo: `/slender build vestibulo`). Con las 7 secciones de Hogwarts, `all` tarda unos 25–35 min.
+
+## Novedades 1.11: caminos de farolillos, más tiempo en Terrenos y pista de la salida
+
+Para tenerlo: cambia el jar, reinicia y reconstruye Terrenos con `/slender build hw_terrenos` (los farolillos son
+bloques nuevos). El config se completa solo con las claves nuevas.
+
+- **Caminos de farolillos (Terrenos):** 26 farolillos de alma marcan dos caminos desde el spawn: uno a la Puerta del
+  reloj (castillo) y otro a la reja de la cueva de salida. Van a un lado del camino, cada unos 14 pasos, sin caídas
+  de más de 3 bloques. Entre farolillo y farolillo sigue oscuro. El camino a la salida baja a la orilla y cruza un
+  trozo del lago a nado: ahí hay uno en el agua, y otro junto a la reja de la cueva.
+- **Más tiempo en las secciones grandes (noche):** el tiempo por página se multiplica por `noche.escala-tiempo`
+  (Terrenos ×1,8, Torres ×1,1). Fase 1 con 3 páginas: de 6:00 a 8:24. Para quitarlo en una sección, ponla a `1`.
+- **Pista de la salida en la huida (todos los mapas):** al abrirse la reja suena una campana desde la salida cada
+  5 s (se oye a unos 160 bloques y del lado de donde viene) y salen chispas de alma en la reja y en una columna sobre
+  la salida. Con la niebla de la huida las chispas solo se ven de cerca; de lejos guía la campana. Se quita con
+  `game.escape-hint: false`.
+- **Arreglo:** la corriente del lago iba a la mitad de velocidad (te devolvía a la orilla a los 8 s en vez de 4 y
+  avisaba cada 6 s en vez de 3). Ahora va como se pensó; el empujón se nota algo más.
 
 ## Novedades 1.10.1: la corriente del lago (Terrenos)
 
