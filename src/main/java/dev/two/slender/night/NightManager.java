@@ -929,8 +929,31 @@ public final class NightManager {
         }
         String mission = s.mission.type().name().toLowerCase(Locale.ROOT) + " " + s.mission.progress() + "/" + s.mission.goal()
                 + (s.mission.failed() ? " (fallida)" : "");
+        List<String> members = new ArrayList<>();
+        s.members.forEach((id, name) -> {
+            dev.two.slender.night.items.Loadout l = s.loadouts.get(id);
+            members.add(l == null ? name : name + " (" + this.msg.raw("objeto-casa-" + l.house().key()) + " "
+                    + l.itemLevel() + "/" + l.passiveLevel() + (l.found().isEmpty() ? "" : ", " + l.found().size() + " obj.") + ")");
+        });
         return this.msg.fill("noche-estado", "phase", s.phase + (this.current != null ? " (en juego)" : ""),
-                "candles", String.valueOf(s.candles), "members", String.join(", ", s.members.values()), "mission", mission);
+                "candles", String.valueOf(s.candles), "members", String.join(", ", members), "mission", mission);
+    }
+
+    /** /slender noche dar: pone un objeto guardado a un miembro (para probar). */
+    public boolean give(Player target, dev.two.slender.night.items.FoundItem f) {
+        if (this.active == null) {
+            return false;
+        }
+        dev.two.slender.night.items.Loadout l = this.active.loadouts.get(target.getUniqueId());
+        if (l == null || !l.addFound(f)) {
+            return false;
+        }
+        if (this.plugin.games().gameOf(target.getUniqueId()).isPresent()) {
+            dev.two.slender.night.items.NightItems.layout(target, l, this.msg, true);
+        } else {
+            this.store.save(this.active);
+        }
+        return true;
     }
 
     public boolean setPhase(int n) {

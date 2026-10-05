@@ -214,6 +214,18 @@ public final class SlenderCommand implements CommandExecutor, TabCompleter {
                     this.plugin.msg().send(s, "noche-terminada");
                 }
             }
+            case "dar" -> {
+                Player target = a.length >= 3 ? Bukkit.getPlayerExact(a[2]) : null;
+                var item = dev.two.slender.night.items.GiveArgs.parse(a.length >= 4 ? a[3] : null, a.length >= 5 ? a[4] : null);
+                if (target == null || item.isEmpty()) {
+                    this.plugin.msg().send(s, "noche-uso");
+                } else if (n.give(target, item.get())) {
+                    this.plugin.msg().send(s, "objeto-dado", "player", target.getName(),
+                            "item", this.plugin.msg().raw("objeto-" + item.get().type().key()), "level", String.valueOf(item.get().level()));
+                } else {
+                    this.plugin.msg().send(s, "objeto-lleno");
+                }
+            }
             case "fase" -> {
                 int phase;
                 try {
@@ -378,11 +390,19 @@ public final class SlenderCommand implements CommandExecutor, TabCompleter {
             } else if (var4.length == 3 && var6.equals("join")) {
                 var5.addAll(List.of("coop", "asim"));
             } else if (var4.length == 2 && var6.equals("noche") && var1.hasPermission("slender.admin")) {
-                var5.addAll(List.of("estado", "terminar", "fase"));
+                var5.addAll(List.of("estado", "terminar", "fase", "dar"));
             } else if (var4.length == 3 && var6.equals("noche") && var4[1].equalsIgnoreCase("fase")) {
                 for (int i = 1; i <= 7; i++) {
                     var5.add(String.valueOf(i));
                 }
+            } else if (var4.length == 3 && var6.equals("noche") && var4[1].equalsIgnoreCase("dar")) {
+                Bukkit.getOnlinePlayers().forEach(p -> var5.add(p.getName()));
+            } else if (var4.length == 4 && var6.equals("noche") && var4[1].equalsIgnoreCase("dar")) {
+                for (dev.two.slender.night.items.ItemType t : dev.two.slender.night.items.ItemType.values()) {
+                    var5.add(t.key());
+                }
+            } else if (var4.length == 5 && var6.equals("noche") && var4[1].equalsIgnoreCase("dar")) {
+                var5.addAll(List.of("1", "2", "3"));
             }
         } else {
             var5.addAll(this.editor.complete(var4));

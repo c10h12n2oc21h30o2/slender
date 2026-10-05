@@ -355,4 +355,4 @@ messages:
   noche-ninguna: "<gray>No hay ninguna noche en marcha.</gray>"
   noche-terminada: "<gray>Noche terminada: queda guardada sin contar la fase en curso.</gray>"
   noche-fase-puesta: "<gray>La noche pasa a la fase <white>{phase}</white>.</gray>"
-  noche-uso: "<gray>Uso: <white>/slender noche estado | terminar | fase N</white> (N de 1 a 7; solo con la noche esperando en la sala)</gray>"
+  noche-uso: "<gray>Uso: <white>/slender noche estado | terminar | fase N | dar jugador objeto [nivel]</white> (fase: N de 1 a 7, con la noche esperando en la sala)</gray>"

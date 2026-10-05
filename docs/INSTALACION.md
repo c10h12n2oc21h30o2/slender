@@ -1,8 +1,8 @@
-# Instalar Slender (v1.9.0)
+# Instalar Slender (v1.10.0)
 
 1. Copia `Slender.jar` a la carpeta `plugins/` del servidor (desde tu PC):
    `scp C:\Users\kivi2\IdeaProjects\slender\Slender.jar USUARIO@IP:RUTA_DEL_SERVIDOR/plugins/`
-2. Reinicia el servidor (no uses /reload). `/version Slender` debe decir **1.9.0**.
+2. Reinicia el servidor (no uses /reload). `/version Slender` debe decir **1.10.0**.
 3. No hace falta importar `slender` en Multiverse: el plugin crea y carga el mundo él solo en cada arranque.
    (Si aun así lo quieres en Multiverse: `/mv import slender normal --generator Slender --skip-folder-check`,
    pero entonces Multiverse puede forzar modo supervivencia en ese mundo.)
@@ -19,6 +19,40 @@
    Sin skin, Slender es un Enderman.
 6. Genera el vestíbulo y los mapas (uno detrás de otro): `/slender build all`
    (solo el vestíbulo: `/slender build vestibulo`). Con las 7 secciones de Hogwarts, `all` tarda unos 25–35 min.
+
+## Novedades 1.10: casas y objetos (LA NOCHE ENTERA)
+
+Para tenerlo: cambia el jar y reinicia. No hace falta reconstruir nada: el atril del Sombrero se pone solo en la
+sala la primera vez (si reconstruyes la estación con `/slender build vestibulo`, sale con su cartel). Las noches
+guardadas con la 1.9 siguen valiendo: el Sombrero reparte casas al volver a la sala.
+
+- **Casas:** la primera vez que entras en la sala de una noche, el Sombrero Seleccionador te pone en una casa al
+  azar, sin repetir mientras queden libres. La casa no cambia en toda la noche. Clic en el atril: tu ficha.
+
+  | Casa | Kit (1 carga por fase) | Pasiva |
+  |---|---|---|
+  | Gryffindor | **Varita · Lumos Máxima**: con Slender a la vista y cerca, se va un rato | La estática te sube más despacio |
+  | Ravenclaw | **Mapa del Merodeador**: flecha y distancia a la página más cercana | Chispas en las páginas cercanas, solo para ti |
+  | Hufflepuff | **Chocolate**: baja la estática tuya y de los de al lado | Ritual del caldero más corto y más pila al revivir |
+  | Slytherin | **Polvo peruano**: nube negra; dentro, Slender no os elige | Puedes correr más rato sin que te oiga |
+
+- **Objetos raros** (un solo uso): **Capa de invisibilidad** (20 s sin que te vea ni te atrape) y **Poción
+  multijugos** (15 s: los demás te ven como Slender y él no te persigue).
+- **Barra:** 0 linterna, 1 kit (las cargas son la cantidad), 2 y 3 objetos guardados (como mucho 2). Clic derecho
+  para usar. Si un objeto no puede usarse (Slender lejos, sin páginas…), avisa y no gasta.
+- **Baúles:** 3 por fase, escondidos. Dan un objeto de otra casa (nivel 2) o, a veces, uno raro. Se guardan entre
+  fases.
+- **Al ganar una fase,** en la sala se abre un menú (y queda la estrella "Recompensa" para reabrirlo):
+  - **tu carta**, 1 de 3: subir tu objeto (hasta nivel 3), subir tu pasiva (hasta 2), un raro, un objeto de otra
+    casa o "Ranas de chocolate" (+1 carga);
+  - **el voto del grupo**, 1 de 2: un baúl más, Slender más lento, +1 carga de kits o chispas para todos. Vale
+    para la fase siguiente; con empate, al azar. Si no eliges carta antes de empezar, sale una al azar.
+- **Slender se adapta:** cuantos más niveles de más tenga el grupo, más agresivo; y cada objeto tiene su contra
+  (Lumos no funciona dos veces en 30 s, el mapa abierto sube la estática, la nube no repite sitio, la capa se rompe
+  si corres a su lado, la poción se acaba cerca de él y te marca).
+- **Admin:** `/slender noche dar <jugador> <objeto> [nivel]` (varita, mapa, chocolate, polvo, capa, pocion) para
+  probar, y `/slender noche estado` muestra casa y niveles de cada uno.
+- **Ajustes:** `noche.objetos` y `noche.poder` en el `config.yml`.
 
 ## Novedades 1.9: LA NOCHE ENTERA
 
