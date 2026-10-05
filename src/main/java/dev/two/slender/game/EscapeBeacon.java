@@ -24,6 +24,17 @@ public final class EscapeBeacon {
         this.start = startTick;
     }
 
+    /** Game avanza de STEP en STEP ticks. */
+    public static final long STEP = 2;
+
+    /**
+     * La reja se abre entre dos pasos de Game (al coger la última página), así que su tick es el del paso anterior:
+     * se empieza en el siguiente para que la campana y las chispas salgan ya, no 5 s después.
+     */
+    public static EscapeBeacon openedAfter(long lastStepTick) {
+        return new EscapeBeacon(lastStepTick + STEP);
+    }
+
     public boolean sparks(long tick) {
         return tick >= this.start && (tick - this.start) % SPARK_TICKS == 0;
     }

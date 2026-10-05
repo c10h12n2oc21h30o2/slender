@@ -27,6 +27,20 @@ class EscapeBeaconTest {
         assertEquals(4, count(b, 1234, 20, true));
     }
 
+    /**
+     * La reja se abre al coger la última página, entre dos pasos de Game: el tick que se ve es el del paso anterior.
+     * El primer paso que viene (2 ticks después) ya tiene que tocar la campana y echar chispas, no 5 s más tarde.
+     */
+    @Test
+    void firstStepAfterTheGateOpensRingsTheBell() {
+        long lastStep = 1234;
+        EscapeBeacon b = EscapeBeacon.openedAfter(lastStep);
+        assertTrue(b.bell(lastStep + 2), "campana en el primer paso");
+        assertTrue(b.sparks(lastStep + 2), "chispas en el primer paso");
+        assertEquals(4, count(b, lastStep + 2, 20, true));
+        assertFalse(b.bell(lastStep));
+    }
+
     @Test
     void sparksTwicePerSecond() {
         EscapeBeacon b = new EscapeBeacon(400);

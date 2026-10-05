@@ -791,7 +791,7 @@ public final class Game {
 
         this.broadcast("escape-start", "seconds", String.valueOf(this.escapeTotal));
         this.atmosphere.escapeHorn(this.online());
-        this.beacon = this.cfg.escapeHint ? new EscapeBeacon(this.tick) : null;
+        this.beacon = this.cfg.escapeHint ? EscapeBeacon.openedAfter(this.tick) : null;
         var1 = this.aliveSurvivors().iterator();
 
         while(var1.hasNext()) {
