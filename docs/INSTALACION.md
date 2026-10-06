@@ -1,8 +1,8 @@
-# Instalar Slender (v1.11.0)
+# Instalar Slender (v1.12.0)
 
 1. Copia `Slender.jar` a la carpeta `plugins/` del servidor (desde tu PC):
    `scp C:\Users\kivi2\IdeaProjects\slender\Slender.jar USUARIO@IP:RUTA_DEL_SERVIDOR/plugins/`
-2. Reinicia el servidor (no uses /reload). `/version Slender` debe decir **1.11.0**.
+2. Reinicia el servidor (no uses /reload). `/version Slender` debe decir **1.12.0**.
 3. No hace falta importar `slender` en Multiverse: el plugin crea y carga el mundo él solo en cada arranque.
    (Si aun así lo quieres en Multiverse: `/mv import slender normal --generator Slender --skip-folder-check`,
    pero entonces Multiverse puede forzar modo supervivencia en ese mundo.)
@@ -19,6 +19,26 @@
    Sin skin, Slender es un Enderman.
 6. Genera el vestíbulo y los mapas (uno detrás de otro): `/slender build all`
    (solo el vestíbulo: `/slender build vestibulo`). Con las 7 secciones de Hogwarts, `all` tarda unos 25–35 min.
+
+## Novedades 1.12: Terrenos más pequeño, página que susurra y vuelta al último sitio seguro
+
+Para tenerlo: cambia el jar, reinicia y reconstruye Terrenos con `/slender build hw_terrenos` (cambian páginas,
+pilas, velas, notas y farolillos). El config se pone al día solo.
+
+- **Terrenos limitado:** solo se juega a 150 pasos o menos del spawn (jardín e invernaderos, prado del noroeste,
+  patio del reloj, pie de la lechucería y punta norte), más un pasillo hasta la cueva de salida. Queda una quinta
+  parte de la tierra de antes. Las 14 páginas están ahora a 73 pasos de media del spawn (antes 280): se quitaron las
+  8 lejanas (muralla y torre oeste, contrafuerte, balcón, muro del reloj, rocas del este, playa del sureste y orilla
+  sur) y hay 8 sitios nuevos. Slender, el caldero y los baúles de la noche solo salen dentro.
+- **Muro de niebla:** al acercarte a menos de 5 bloques del límite ves niebla en el borde (solo tú). Si sigues,
+  "La niebla no te deja pasar..." y te empuja; en el agua sigue siendo el lago.
+- **Tiempo:** Terrenos ya no necesita tiempo extra en la noche (×1); Torres sigue con ×1,1. Si tenías la 1.11, el
+  ×1,8 de Terrenos se quita solo del config (si lo cambiaste a mano, se respeta).
+- **Página que susurra (todos los mapas):** si pasan 2 minutos sin que nadie coja una página, la que queda más
+  cerca de alguno de vosotros suena a papel cada 12-20 segundos al azar, y solo se oye a 18 bloques. Se calla en
+  cuanto alguien coge una. `game.page-hint-seconds` (0 = quitado).
+- **Último sitio seguro (todos los mapas):** si te sales del mapa o caes al vacío, vuelves a donde pisabas suelo
+  firme hace unos segundos, no a un spawn al azar. En Terrenos manda la niebla y la orilla.
 
 ## Novedades 1.11: caminos de farolillos, más tiempo en Terrenos y pista de la salida
 
