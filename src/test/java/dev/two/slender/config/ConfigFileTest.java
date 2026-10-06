@@ -30,6 +30,7 @@ class ConfigFileTest {
         assertEquals(15, c.buildMaxMsPerTick);
         assertTrue(c.pagePhrases.size() >= 8);
         assertTrue(c.escapeHint, "pista de la salida en la huida, puesta por defecto");
+        assertEquals(120, c.pageHintSeconds, "pista de la página perdida a los 2 min");
     }
 
     /** Avisos del límite de Terrenos: en el agua el lago, en tierra la niebla (1.12). */

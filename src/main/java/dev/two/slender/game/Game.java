@@ -93,6 +93,8 @@ public final class Game {
     /** Terrenos: zona del lago y orilla; fuera, la corriente devuelve a los jugadores (null en el resto). */
     private dev.two.slender.map.LakeBounds lake;
     private final LakeCurrent lakeCurrent = new LakeCurrent(4, 6, 3);
+    /** Pista de la página perdida (1.12); null fuera de partida. */
+    private PageWhisper whisper;
     /** Distancia al límite de la zona a la que se empieza a ver el muro de niebla. */
     private static final double MIST_RADIUS = 5.0;
     /** Pista de la salida durante la huida (null fuera de ella o si está quitada en el config). */
@@ -409,6 +411,7 @@ public final class Game {
             this.holdChunks(true);
             this.startTick = this.tick;
             this.lastPageTick = this.tick;
+            this.whisper = new PageWhisper(this.cfg.pageHintSeconds, this.tick);
             this.pagesCollected = 0;
             this.phrases = new PhraseDeck(this.map.ambience().phrasesOr(this.cfg.pagePhrases), this.random);
             int wantPages = this.hooks != null ? this.hooks.pages(this.map.pageSpots().size()) : this.cfg.pages;
@@ -503,6 +506,10 @@ public final class Game {
 
         if (var3 && this.beacon != null) {
             this.beaconStep();
+        }
+
+        if (!var3 && this.whisper != null && this.whisper.due(this.tick, this.random)) {
+            this.whisperStep();
         }
 
         boolean var6 = this.body != null && this.body.alive();
@@ -733,6 +740,9 @@ public final class Game {
                     this.pages.collect(var2);
                     ++this.pagesCollected;
                     this.lastPageTick = this.tick;
+                    if (this.whisper != null) {
+                        this.whisper.pageFound(this.tick);
+                    }
                     ++this.stateOf(var1.getUniqueId()).pages;
                     if (this.phrases == null) {
                         this.phrases = new PhraseDeck(this.map.ambience().phrasesOr(this.cfg.pagePhrases), this.random);
@@ -818,6 +828,26 @@ public final class Game {
             this.atmosphere.applyFog(var3, this.pagesCollected, true);
         }
 
+    }
+
+    /** La página que queda más cerca de algún superviviente susurra; solo la oyen los que están a ≤ 18 bloques. */
+    private void whisperStep() {
+        List<PageSpot> spots = new ArrayList<>(this.pages.activeSpots());
+        List<Player> alive = this.aliveSurvivors();
+        List<double[]> ps = spots.stream().map(s -> new double[]{s.pos().x() + 0.5, s.pos().y() + 0.5, s.pos().z() + 0.5}).toList();
+        List<double[]> qs = alive.stream().map(p -> new double[]{p.getLocation().getX(), p.getLocation().getY(),
+            p.getLocation().getZ()}).toList();
+        int i = PageWhisper.nearest(ps, qs);
+        if (i < 0) {
+            return;
+        }
+        Location at = new Location(this.world, ps.get(i)[0], ps.get(i)[1], ps.get(i)[2]);
+        for (Player p : alive) {
+            if (p.getWorld() == this.world && p.getLocation().distance(at) <= PageWhisper.RANGE) {
+                p.playSound(at, Sound.ITEM_BOOK_PAGE_TURN, SoundCategory.AMBIENT, PageWhisper.VOLUME,
+                        0.5F + this.random.nextFloat() * 0.2F);
+            }
+        }
     }
 
     /** Chispas de alma en la reja y en una columna sobre la salida; campana desde la salida para los que siguen dentro. */
@@ -1034,6 +1064,7 @@ public final class Game {
         this.mode = null;
         this.escapes.clear();
         this.beacon = null;
+        this.whisper = null;
         this.pagesCollected = 0;
         this.totalPages = 0;
         if (h != null) {

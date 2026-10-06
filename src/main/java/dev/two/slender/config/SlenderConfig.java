@@ -59,6 +59,8 @@ public final class SlenderConfig {
     public final boolean hubMist;
     /** Campana y chispas en la salida durante la huida (1.11). */
     public final boolean escapeHint;
+    /** Segundos sin páginas hasta que la más cercana empieza a susurrar (1.12); 0 = quitada. */
+    public final int pageHintSeconds;
 
     public SlenderConfig(FileConfiguration var1) {
         this.world = var1.getString("world", "slender");
@@ -114,6 +116,7 @@ public final class SlenderConfig {
         this.night = dev.two.slender.night.NightSettings.from(var1.getConfigurationSection("noche"));
         this.hubMist = var1.getBoolean("vestibulo.bruma", true);
         this.escapeHint = var1.getBoolean("game.escape-hint", true);
+        this.pageHintSeconds = var1.getInt("game.page-hint-seconds", 120);
         List var2 = var1.getStringList("page-phrases");
         this.pagePhrases = var2.isEmpty() ? List.of("SIEMPRE MIRA") : List.copyOf(var2);
     }
