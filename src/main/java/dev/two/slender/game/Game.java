@@ -93,6 +93,8 @@ public final class Game {
     /** Terrenos: zona del lago y orilla; fuera, la corriente devuelve a los jugadores (null en el resto). */
     private dev.two.slender.map.LakeBounds lake;
     private final LakeCurrent lakeCurrent = new LakeCurrent(4, 6, 3);
+    /** Último sitio seguro de cada jugador (1.12): al salirse o caer, de vuelta allí. */
+    private final SafeSpots safe = new SafeSpots();
     /** Pista de la página perdida (1.12); null fuera de partida. */
     private PageWhisper whisper;
     /** Distancia al límite de la zona a la que se empieza a ver el muro de niebla. */
@@ -412,6 +414,7 @@ public final class Game {
             this.startTick = this.tick;
             this.lastPageTick = this.tick;
             this.whisper = new PageWhisper(this.cfg.pageHintSeconds, this.tick);
+            this.safe.clear();
             this.pagesCollected = 0;
             this.phrases = new PhraseDeck(this.map.ambience().phrasesOr(this.cfg.pagePhrases), this.random);
             int wantPages = this.hooks != null ? this.hooks.pages(this.map.pageSpots().size()) : this.cfg.pages;
@@ -594,7 +597,7 @@ public final class Game {
                         if (this.lake != null) {
                             this.toShore(var8);
                         } else {
-                            var8.teleport(this.toLocation((Loc)this.map.spawns().get(this.random.nextInt(this.map.spawns().size()))));
+                            this.backToSafety(var8);
                         }
                     } else if (this.lake != null) {
                         if (LakeCurrent.due(this.tick)) {
@@ -603,6 +606,9 @@ public final class Game {
                         if (this.tick % 10L == 0L) {
                             this.mistStep(var8, var13);
                         }
+                    } else if (SafeSpots.due(this.tick)) {
+                        this.safe.record(var8.getUniqueId(), var13.getX(), var13.getY(), var13.getZ(), var13.getYaw(),
+                                var13.getPitch(), var8.isOnGround() && !var8.isInWater());
                     }
                 }
             }
@@ -641,6 +647,19 @@ public final class Game {
         double len = Math.max(0.001, Math.hypot(dx, dz));
         p.setVelocity(new org.bukkit.util.Vector(dx / len * 0.35, p.getVelocity().getY(), dz / len * 0.35));
         p.getWorld().spawnParticle(org.bukkit.Particle.CLOUD, at.clone().add(0, 1, 0), 8, 0.7, 0.5, 0.7, 0.01);
+    }
+
+    /** Fuera del mapa o al vacío: a donde estaba hace unos segundos (si no hay nada apuntado, a un spawn). */
+    private void backToSafety(Player p) {
+        java.util.Optional<double[]> b = this.safe.back(p.getUniqueId());
+        p.setFallDistance(0F);
+        if (b.isPresent()) {
+            double[] s = b.get();
+            p.setVelocity(new org.bukkit.util.Vector(0, 0, 0));
+            p.teleport(new Location(this.world, s[0], s[1], s[2], (float) s[3], (float) s[4]));
+        } else {
+            p.teleport(this.toLocation((Loc) this.map.spawns().get(this.random.nextInt(this.map.spawns().size()))));
+        }
     }
 
     /** Muro de niebla (1.12): a ≤ MIST_RADIUS del límite, niebla en las columnas del borde, solo para ese jugador. */
@@ -1065,6 +1084,7 @@ public final class Game {
         this.escapes.clear();
         this.beacon = null;
         this.whisper = null;
+        this.safe.clear();
         this.pagesCollected = 0;
         this.totalPages = 0;
         if (h != null) {
