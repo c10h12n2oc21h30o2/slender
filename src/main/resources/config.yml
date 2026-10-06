@@ -1,5 +1,5 @@
 # Slender — configuración
-config-version: 3
+config-version: 4
 world: slender
 
 build:
@@ -102,7 +102,7 @@ noche:
   paginas-max: 12
   tiempo-base: 180          # segundos de cada fase…
   tiempo-por-pagina: 60     # …más estos por página
-  escala-tiempo: {hw_terrenos: 1.8, hw_torres: 1.1}   # tiempo por página ×N en las secciones grandes (1 = sin escala)
+  escala-tiempo: {hw_torres: 1.1}   # tiempo por página ×N en las secciones grandes (1 = sin escala)
   agresividad-por-fase: 0.5
   huida-por-fase: 0.3
   estatica-por-fase: 0.08

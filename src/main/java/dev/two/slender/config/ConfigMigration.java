@@ -3,14 +3,14 @@ package dev.two.slender.config;
 import org.bukkit.configuration.ConfigurationSection;
 
 public final class ConfigMigration {
-    public static final int VERSION = 3;
+    public static final int VERSION = 4;
 
     private ConfigMigration() {
     }
 
     public static boolean migrate(ConfigurationSection var0) {
         int var1 = var0.getInt("config-version", 1);
-        if (var1 >= 3) {
+        if (var1 >= VERSION) {
             return false;
         } else {
             if (var1 < 2) {
@@ -33,7 +33,14 @@ public final class ConfigMigration {
                 }
             }
 
-            var0.set("config-version", 3);
+            if (var1 < 4) {
+                // 1.12: Terrenos limitado; la escala ×1,8 de la 1.11 sobra (si la cambió el admin, se queda)
+                if (was(var0, "noche.escala-tiempo.hw_terrenos", 1.8)) {
+                    var0.set("noche.escala-tiempo.hw_terrenos", null);
+                }
+            }
+
+            var0.set("config-version", VERSION);
             return true;
         }
     }

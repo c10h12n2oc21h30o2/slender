@@ -215,6 +215,46 @@ def safe_path(vol: Volume, ctx: sections.Context, reached: np.ndarray, start, go
     return out[::-1]
 
 
+# ---------------------------------------------------------------- zona jugable limitada (1.12)
+
+def walk_steps(vol: Volume, ctx: sections.Context, reached: np.ndarray, start) -> np.ndarray:
+    """Pasos andando (BFS, caídas de cualquier altura) desde start (x, y, z) a cada celda alcanzada; -1 si no se llega."""
+    climb = walk.climbable(vol) & ctx.pas
+    steps = np.full(reached.shape, -1, np.int32)
+    x, y, z = start
+    steps[y, z, x] = 0
+    q = deque([(y, z, x)])
+    H = reached.shape[0]
+    while q:
+        c = q.popleft()
+        d = steps[c] + 1
+        for n in _moves(ctx.st, ctx.pas, climb, *c, H):
+            if reached[n] and steps[n] < 0:
+                steps[n] = d
+                q.append(n)
+    return steps
+
+
+def play_zone(vol: Volume, ctx: sections.Context, reached: np.ndarray, start, limit: int, routes=(), corridor: int = 6,
+              margin: int = 3) -> np.ndarray:
+    """Columnas (Z, X) jugables: las que tienen celdas a ≤ limit pasos de start, más un pasillo de `corridor` bloques a
+    lo largo de cada camino de `routes`; cerradas, sin agujeros, con `margin` de holgura y de una pieza con start."""
+    from scipy import ndimage
+    steps = walk_steps(vol, ctx, reached, start)
+    cols = ((steps >= 0) & (steps <= limit)).any(axis=0)
+    cor = np.zeros_like(cols)
+    for route in routes:
+        for x, _, z in route:
+            cor[z, x] = True
+    if cor.any():
+        cor = ndimage.binary_dilation(cor, iterations=corridor)
+    zone = ndimage.binary_closing(cols | cor, iterations=4, border_value=0)
+    zone = ndimage.binary_fill_holes(zone)
+    zone = ndimage.binary_dilation(zone, iterations=margin)
+    lab, _ = ndimage.label(zone)
+    return lab == lab[start[2], start[0]]
+
+
 # bloques sin la cara de arriba entera: un farolillo encima quedaría flotando
 PARTIAL = ('_slab', '_stairs', '_pane', 'iron_bars', '_fence', '_wall', '_door', '_trapdoor', '_sign', '_banner',
            'leaves', 'chain', 'lantern', 'ladder', 'barrier', '_carpet', 'head', 'skull', 'lectern', 'cauldron', 'chest',
@@ -296,6 +336,20 @@ def lanterns_along(vol: Volume, ctx: sections.Context, reached: np.ndarray, path
     return out
 
 
+def _check_inside(sid: str, zone: np.ndarray, c: dict, spawns, gate) -> None:
+    """Todo lo que se usa tiene que quedar dentro de la zona limitada."""
+    pts = [('spawn', s[:3]) for s in spawns] + [('verja', g) for g in gate]
+    pts += [('salida', conv(c['exit'][0:3])), ('salida', conv(c['exit'][3:6]))]
+    for p in c['pages']:
+        x, y, z = conv(p[:3])[:3]
+        pts.append((f'página {p[4]}', (x + FACES[p[3]][0], y, z + FACES[p[3]][1])))
+    pts += [('pila', conv(b)) for b in c['batteries']] + [('nota', conv(n['pos'])) for n in c['notes']]
+    pts += [('vela', conv(l[:3])) for l in c['lights']] + [('sonido', conv(s[:3])) for s in c['sounds']]
+    out = [(n, p[0] - OX, p[2] - OZ) for n, p in pts if not zone[p[2], p[0]]]
+    if out:
+        raise ValueError(f'{sid}: fuera de la zona: {out}')
+
+
 def compile_section(d: sections.SectionDef, c: dict, ctx: sections.Context, others) -> dict:
     gate = [tuple(conv(g)) for g in c['gate']]
     spawns = [conv(s) for s in c['spawns']]
@@ -325,15 +379,26 @@ def compile_section(d: sections.SectionDef, c: dict, ctx: sections.Context, othe
         wx, wy, wz = conv(p[:3])[:3]
         busy.append((wx + FACES[p[3]][0], wy, wz + FACES[p[3]][1]))
     # caminos marcados con farolillos de alma (1.11): del spawn a cada destino de 'paths'
+    reach = res['reached_mask'] & res['region']
+    routes = []
+    for g in c.get('paths', []):
+        r = safe_path(sctx.vol, sctx, reach, tuple(spawns[0][:3]), tuple(conv(g)[:3]))
+        if r is None:
+            raise ValueError(f'{d.id}: no hay camino seguro del spawn a {g}')
+        routes.append(r)
+    # zona (solo al aire libre): el lago, y con 'limit' (1.12) además ≤ limit pasos del spawn más el pasillo de los caminos
+    zone = None
+    if d.outdoor:
+        zone = lake_zone(sctx.vol)
+        if c.get('limit'):
+            from scipy import ndimage
+            zone = zone & play_zone(sctx.vol, sctx, reach, tuple(spawns[0][:3]), c['limit'], routes=routes)
+            lab, _ = ndimage.label(zone)
+            zone = lab == lab[spawns[0][2], spawns[0][0]]
+            floor_m &= zone[None]   # Slender, el caldero y los baúles, solo dentro
+            _check_inside(d.id, zone, c, spawns, gate)
     lanterns = []
-    if c.get('paths'):
-        reach = res['reached_mask'] & res['region']
-        routes = []
-        for g in c['paths']:
-            r = safe_path(sctx.vol, sctx, reach, tuple(spawns[0][:3]), tuple(conv(g)[:3]))
-            if r is None:
-                raise ValueError(f'{d.id}: no hay camino seguro del spawn a {g}')
-            routes.append(r)
+    if routes:
         lanterns = lanterns_along(sctx.vol, sctx, reach, routes, busy)
         for x, y, z, _ in lanterns:
             floor_m[y, z, x] = False   # Slender no aparece dentro de un farolillo
@@ -361,7 +426,7 @@ def compile_section(d: sections.SectionDef, c: dict, ctx: sections.Context, othe
         # caldero de LA NOCHE ENTERA (celda de los pies)
         'altar': pos(altar),
         # zona del lago (solo al aire libre): columnas x + z·W; fuera, la corriente devuelve a la orilla
-        **({'zone': encode_cells(lake_zone(sctx.vol)[None])} if d.outdoor else {}),
+        **({'zone': encode_cells(zone[None])} if zone is not None else {}),
         # farolillos de alma de los caminos (solo si el contenido tiene 'paths')
         **({'lanterns': [[pos(l[:3]), l[3]] for l in lanterns]} if c.get('paths') else {}),
     }

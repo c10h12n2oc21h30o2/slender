@@ -126,6 +126,23 @@ def test_lanterns_on_a_hillside():
     assert all(l[1:3] == (3, 3) for l in lan), lan
 
 
+def test_play_zone_limit_and_corridor():
+    """Zona jugable (1.12): lo que está a ≤ limit pasos del spawn más un pasillo a lo largo de los caminos."""
+    vol = _ground(80, 31)
+    ctx = sections.Context(vol)
+    reached = walk.flood(vol, ctx.st, [(2, 1, 15)])
+    route = content.safe_path(vol, ctx, reached, (2, 1, 15), (77, 1, 15))
+    steps = content.walk_steps(vol, ctx, reached, (2, 1, 15))
+    assert steps[1, 15, 2] == 0 and steps[1, 15, 12] == 10 and steps[1, 5, 8] == 16
+    z = content.play_zone(vol, ctx, reached, (2, 1, 15), 20, routes=[route])
+    assert z.shape == (31, 80)
+    assert z[15, 2] and z[5, 8] and z[15, 18]          # dentro del límite
+    assert z[15, 60] and z[15, 77]                      # el pasillo hasta el final del camino
+    assert not z[0, 60] and not z[30, 45]               # lejos del límite y del pasillo
+    bare = content.play_zone(vol, ctx, reached, (2, 1, 15), 20)
+    assert bare[15, 2] and not bare[15, 60]
+
+
 def test_lanterns_keep_off_busy_cells():
     vol = _ground(24, 5)
     ctx = sections.Context(vol)
@@ -437,7 +454,37 @@ def test_lake_zone(built):
         assert inside(x, z), (x, z)
     for x, z in ((0, 0), (W - 1, 0), (0, L - 1), (W - 1, L - 1), (W // 2, 0), (0, L // 2)):
         assert not inside(x, z), (x, z)
-    assert 0.3 < len(zone) / (W * L) < 0.8
+    # 1.12: Terrenos se limita a ≤ 150 pasos del spawn (más el pasillo a la salida): fuera la muralla oeste y las orillas
+    for ox, _, oz in ((-247, 88, 609), (-245, 93, 565), (-111, 40, 676), (-34, 40, 561), (-75, 40, 607)):
+        x, _, z = content.conv((ox, 0, oz))
+        assert not inside(x, z), (ox, oz)
+    assert 0.05 < len(zone) / (W * L) < 0.2, len(zone) / (W * L)
+    floor = content.decode_cells(sec['floor'])
+    assert all((i % (W * L)) in zone for i in floor), 'Slender y los baúles solo dentro del límite'
+    for n in sec['notes']:
+        x, _, z = p3(n['pos'])
+        assert inside(x, z), n['pos']
+    for l, _ in sec['lightBlocks']:
+        x, _, z = p3(l)
+        assert inside(x, z), l
+    for snd in sec['sounds']:
+        x, _, z = p3(snd)
+        assert inside(x, z), snd
+
+
+@needs_world
+def test_terrenos_pages_within_limit(built):
+    """1.12: todas las páginas de Terrenos a ≤ 150 pasos andando del spawn, y 12-14 sitios."""
+    vol, ctx, data = built
+    sec = S(data)['hw_terrenos']
+    res = content.CHECKS['hw_terrenos']
+    steps = content.walk_steps(vol, ctx, res['reached_mask'] & res['region'], p3(sec['spawns'][0]))
+    assert 12 <= len(sec['pages']) <= 14
+    for pg in sec['pages']:
+        (x, y, z), f = p3(pg), pg.split('|')[1]
+        fx, fz = x + FACE[f][0], z + FACE[f][1]
+        box = steps[max(0, y - 3):y + 2, fz - 2:fz + 3, fx - 2:fx + 3]
+        assert box.max() >= 0 and box[box >= 0].min() <= 150, (pg, box[box >= 0].min() if box.max() >= 0 else None)
 
 
 @needs_world

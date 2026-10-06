@@ -53,14 +53,14 @@ class NightPlanTest {
         assertFalse(plan.dormantAllowed(2));
     }
 
-    /** 1.11: las secciones grandes llevan más tiempo por página (Terrenos ×1,8, Torres ×1,1). */
+    /** 1.11: las secciones grandes llevan más tiempo por página (Torres ×1,1). 1.12: Terrenos ya no (limitado). */
     @Test
     void bigSectionsGetMoreTimePerPage() {
-        assertEquals(504, plan.timeSeconds(1, 3), "Terrenos: 180 + 3·60·1,8");
+        assertEquals(360, plan.timeSeconds(1, 3), "Terrenos limitado: sin escala");
         assertEquals(708, plan.timeSeconds(7, 8), "Torres: 180 + 8·60·1,1");
         assertEquals(480, plan.timeSeconds(3, 5), "Mazmorras sin escala");
         assertEquals(1.0, plan.timeScale(5), 1e-9);
-        assertEquals(1.8, plan.timeScale(1), 1e-9);
+        assertEquals(1.0, plan.timeScale(1), 1e-9);
     }
 
     @Test

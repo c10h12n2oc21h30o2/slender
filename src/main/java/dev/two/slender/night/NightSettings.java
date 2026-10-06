@@ -38,8 +38,11 @@ public record NightSettings(List<Integer> pagesBase, NavigableMap<Integer, Doubl
     public record Snitch(double everyMin, double everyMax, double duration, double speed, double flee, double catchDist) {
     }
 
-    /** Escala del tiempo por página de las secciones grandes (1.11): lo que se anda de media del spawn a una página. */
-    static final java.util.Map<String, Double> TIME_SCALE = java.util.Map.of("hw_terrenos", 1.8, "hw_torres", 1.1);
+    /**
+     * Escala del tiempo por página de las secciones grandes (1.11): lo que se anda de media del spawn a una página.
+     * Terrenos, limitado en 1.12 (≈73 pasos de media), ya no la necesita.
+     */
+    static final java.util.Map<String, Double> TIME_SCALE = java.util.Map.of("hw_torres", 1.1);
 
     public static NightSettings defaults() {
         return from(null);

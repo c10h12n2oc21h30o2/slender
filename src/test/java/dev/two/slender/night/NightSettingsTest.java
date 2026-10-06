@@ -33,7 +33,7 @@ class NightSettingsTest {
         assertEquals(8.0, d.altar().seconds());
         assertEquals(3.5, d.chase().speed());
         assertEquals(1.2, d.snitch().catchDist());
-        assertEquals(java.util.Map.of("hw_terrenos", 1.8, "hw_torres", 1.1), d.timeScale());
+        assertEquals(java.util.Map.of("hw_torres", 1.1), d.timeScale());
     }
 
     /** escala-tiempo del config: la lista entera; lo que no sea un número positivo se ignora. */

@@ -34,13 +34,6 @@
    "Invernadero"
   ],
   [
-   -247,
-   88,
-   609,
-   "WEST",
-   "Muralla oeste"
-  ],
-  [
    -157,
    87,
    451,
@@ -55,32 +48,11 @@
    "Patio norte"
   ],
   [
-   -246,
-   70,
-   466,
-   "WEST",
-   "Muro del reloj"
-  ],
-  [
-   -245,
-   93,
-   565,
-   "WEST",
-   "Torre oeste"
-  ],
-  [
    -204,
    80,
    474,
    "WEST",
    "Puerta del reloj"
-  ],
-  [
-   -250,
-   84,
-   580,
-   "NORTH",
-   "Contrafuerte oeste"
   ],
   [
    -218,
@@ -90,13 +62,6 @@
    "Invernadero 2"
   ],
   [
-   -247,
-   90,
-   570,
-   "WEST",
-   "Balcón oeste"
-  ],
-  [
    -200,
    60,
    430,
@@ -104,43 +69,63 @@
    "Cobertizo del jardín"
   ],
   [
-   -34,
-   40,
-   561,
-   "EAST",
-   "Rocas del este"
+   -150,
+   51,
+   358,
+   "NORTH",
+   "Punta norte"
   ],
   [
-   -111,
-   40,
-   676,
-   "EAST",
-   "Orilla sur"
+   -210,
+   54,
+   385,
+   "WEST",
+   "Acantilado del noroeste"
   ],
   [
-   -75,
-   40,
-   607,
+   -281,
+   37,
+   410,
    "SOUTH",
-   "Playa del sureste"
+   "Roble del prado"
+  ],
+  [
+   -216,
+   43,
+   464,
+   "NORTH",
+   "Rocas bajo el reloj"
+  ],
+  [
+   -120,
+   31,
+   404,
+   "EAST",
+   "Playa de la lechucería"
+  ],
+  [
+   -92,
+   43,
+   420,
+   "NORTH",
+   "Peñas del bosquecillo"
+  ],
+  [
+   -165,
+   70,
+   418,
+   "EAST",
+   "Peñas del jardín"
+  ],
+  [
+   -231,
+   57,
+   421,
+   "WEST",
+   "Talud de los invernaderos"
   ]
  ],
  "batteries": [
-  [
-   -121,
-   59,
-   672
-  ],
-  [
-   -35,
-   30,
-   490
-  ],
-  [
-   -357,
-   30,
-   505
-  ],
   [
    -144,
    30,
@@ -152,29 +137,44 @@
    439
   ],
   [
-   -254,
-   30,
-   698
-  ],
-  [
    -233,
    30,
    455
   ],
   [
-   -59,
-   30,
-   599
+   -64,
+   45,
+   497
   ],
   [
-   -287,
-   30,
-   591
+   -206,
+   51,
+   386
   ],
   [
-   -253,
-   83,
-   591
+   -85,
+   30,
+   420
+  ],
+  [
+   -141,
+   47,
+   454
+  ],
+  [
+   -267,
+   67,
+   450
+  ],
+  [
+   -202,
+   59,
+   469
+  ],
+  [
+   -157,
+   33,
+   416
   ]
  ],
  "gate": [
@@ -227,26 +227,26 @@
  "notes": [
   {
    "pos": [
-    -252,
-    32,
-    699
+    -167,
+    57,
+    392
    ],
-   "facing": "SOUTH",
+   "facing": "NORTH",
    "lines": [
     "Si lees esto:",
     "no mires al",
     "hombre sin",
     "cara."
    ],
-   "support": "minecraft:grass_block[snowy=false]"
+   "support": "minecraft:andesite"
   },
   {
    "pos": [
-    -355,
+    -141,
     31,
-    515
+    353
    ],
-   "facing": "WEST",
+   "facing": "EAST",
    "lines": [
     "Voy al lago.",
     "La barca sigue",
@@ -270,26 +270,6 @@
  ],
  "sounds": [
   [
-   -111,
-   40,
-   676,
-   60,
-   "BLOCK_WATER_AMBIENT",
-   0.5,
-   0.7,
-   0.08
-  ],
-  [
-   -75,
-   40,
-   607,
-   60,
-   "ENTITY_FROG_AMBIENT",
-   0.5,
-   0.6,
-   0.08
-  ],
-  [
    -206,
    60,
    436,
@@ -310,10 +290,30 @@
    0.03
   ],
   [
-   -245,
-   93,
-   565,
-   60,
+   -120,
+   31,
+   404,
+   40,
+   "BLOCK_WATER_AMBIENT",
+   0.5,
+   0.7,
+   0.08
+  ],
+  [
+   -225,
+   31,
+   398,
+   40,
+   "ENTITY_FROG_AMBIENT",
+   0.5,
+   0.6,
+   0.08
+  ],
+  [
+   -98,
+   30,
+   500,
+   30,
    "AMBIENT_CAVE",
    0.3,
    0.7,
@@ -322,45 +322,9 @@
  ],
  "lights": [
   [
-   -60,
-   30,
-   599,
-   "minecraft:candle[candles=4,lit=true,waterlogged=false]"
-  ],
-  [
-   -240,
-   30,
-   713,
-   "minecraft:candle[candles=4,lit=true,waterlogged=false]"
-  ],
-  [
    -301,
    30,
    446,
-   "minecraft:candle[candles=4,lit=true,waterlogged=false]"
-  ],
-  [
-   -253,
-   94,
-   553,
-   "minecraft:candle[candles=4,lit=true,waterlogged=false]"
-  ],
-  [
-   -329,
-   30,
-   593,
-   "minecraft:candle[candles=4,lit=true,waterlogged=false]"
-  ],
-  [
-   -56,
-   30,
-   450,
-   "minecraft:candle[candles=4,lit=true,waterlogged=false]"
-  ],
-  [
-   -144,
-   71,
-   663,
    "minecraft:candle[candles=4,lit=true,waterlogged=false]"
   ],
   [
@@ -376,9 +340,45 @@
    "minecraft:candle[candles=4,lit=true,waterlogged=false]"
   ],
   [
-   -228,
+   -234,
+   56,
+   426,
+   "minecraft:candle[candles=4,lit=true,waterlogged=false]"
+  ],
+  [
+   -86,
+   56,
+   459,
+   "minecraft:candle[candles=4,lit=true,waterlogged=false]"
+  ],
+  [
+   -187,
+   78,
+   490,
+   "minecraft:candle[candles=4,lit=true,waterlogged=false]"
+  ],
+  [
+   -280,
    45,
-   519,
+   466,
+   "minecraft:candle[candles=4,lit=true,waterlogged=false]"
+  ],
+  [
+   -226,
+   33,
+   399,
+   "minecraft:candle[candles=4,lit=true,waterlogged=false]"
+  ],
+  [
+   -277,
+   35,
+   412,
+   "minecraft:candle[candles=4,lit=true,waterlogged=false]"
+  ],
+  [
+   -188,
+   66,
+   427,
    "minecraft:candle[candles=4,lit=true,waterlogged=false]"
   ]
  ],
@@ -393,5 +393,6 @@
    28,
    505
   ]
- ]
+ ],
+ "limit": 150
 }
