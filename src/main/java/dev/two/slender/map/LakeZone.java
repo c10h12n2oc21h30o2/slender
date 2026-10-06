@@ -64,6 +64,31 @@ public final class LakeZone {
         return Optional.ofNullable(best);
     }
 
+    /**
+     * Columnas del mundo {x, z} del borde (dentro de la zona, con alguna vecina fuera) a ≤ radius de (wx, wz): ahí se
+     * pinta el muro de niebla (1.12).
+     */
+    public java.util.List<int[]> edgeNear(double wx, double wz, double radius) {
+        java.util.List<int[]> out = new java.util.ArrayList<>();
+        int r = (int) Math.ceil(radius);
+        int cx = (int) Math.floor(wx);
+        int cz = (int) Math.floor(wz);
+        for (int z = cz - r; z <= cz + r; z++) {
+            for (int x = cx - r; x <= cx + r; x++) {
+                if (Math.hypot(x + 0.5 - wx, z + 0.5 - wz) > radius) {
+                    continue;
+                }
+                int sx = x - this.originX;
+                int sz = z - this.originZ;
+                if (this.cell(sx, sz) && (!this.cell(sx + 1, sz) || !this.cell(sx - 1, sz) || !this.cell(sx, sz + 1)
+                        || !this.cell(sx, sz - 1))) {
+                    out.add(new int[]{x, z});
+                }
+            }
+        }
+        return out;
+    }
+
     /** 0 dentro; si no, distancia al centro de la columna de dentro más cercana (maxRadius + 1 si no hay). */
     public double distanceOutside(double wx, double wz, int maxRadius) {
         if (this.contains(wx, wz)) {

@@ -32,6 +32,15 @@ class ConfigFileTest {
         assertTrue(c.escapeHint, "pista de la salida en la huida, puesta por defecto");
     }
 
+    /** Avisos del límite de Terrenos: en el agua el lago, en tierra la niebla (1.12). */
+    @Test
+    void limitMessagesExist() {
+        YamlConfiguration y = load();
+        for (String k : List.of("lago-aviso", "lago-orilla", "niebla-aviso", "niebla-vuelta")) {
+            assertNotNull(y.getString("messages." + k), "falta messages." + k);
+        }
+    }
+
     @Test
     void escapeHintCanBeTurnedOff() {
         YamlConfiguration y = load();

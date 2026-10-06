@@ -93,6 +93,8 @@ public final class Game {
     /** Terrenos: zona del lago y orilla; fuera, la corriente devuelve a los jugadores (null en el resto). */
     private dev.two.slender.map.LakeBounds lake;
     private final LakeCurrent lakeCurrent = new LakeCurrent(4, 6, 3);
+    /** Distancia al límite de la zona a la que se empieza a ver el muro de niebla. */
+    private static final double MIST_RADIUS = 5.0;
     /** Pista de la salida durante la huida (null fuera de ella o si está quitada en el config). */
     private EscapeBeacon beacon;
     /** Durante stop(): la fase de la noche que acabe ahora no cuenta. */
@@ -587,8 +589,13 @@ public final class Game {
                         } else {
                             var8.teleport(this.toLocation((Loc)this.map.spawns().get(this.random.nextInt(this.map.spawns().size()))));
                         }
-                    } else if (this.lake != null && LakeCurrent.due(this.tick)) {
-                        this.lakeStep(var8, var13);
+                    } else if (this.lake != null) {
+                        if (LakeCurrent.due(this.tick)) {
+                            this.lakeStep(var8, var13);
+                        }
+                        if (this.tick % 10L == 0L) {
+                            this.mistStep(var8, var13);
+                        }
                     }
                 }
             }
@@ -606,7 +613,7 @@ public final class Game {
         double d = out ? this.lake.zone().distanceOutside(at.getX(), at.getZ(), 16) : 0;
         switch (this.lakeCurrent.step(p.getUniqueId(), out, d, LakeCurrent.DT)) {
             case WARN_PUSH -> {
-                Hud.title(p, Component.empty(), this.msg.get("lago-aviso"), 5, 30, 10);
+                Hud.title(p, Component.empty(), this.msg.get(p.isInWater() ? "lago-aviso" : "niebla-aviso"), 5, 30, 10);
                 this.lakePush(p, at);
             }
             case PUSH -> this.lakePush(p, at);
@@ -629,9 +636,21 @@ public final class Game {
         p.getWorld().spawnParticle(org.bukkit.Particle.CLOUD, at.clone().add(0, 1, 0), 8, 0.7, 0.5, 0.7, 0.01);
     }
 
+    /** Muro de niebla (1.12): a ≤ MIST_RADIUS del límite, niebla en las columnas del borde, solo para ese jugador. */
+    private void mistStep(Player p, Location at) {
+        if (!this.lake.zone().contains(at.getX(), at.getZ())) {
+            return;
+        }
+        for (int[] c : this.lake.zone().edgeNear(at.getX(), at.getZ(), MIST_RADIUS)) {
+            p.spawnParticle(org.bukkit.Particle.CLOUD, c[0] + 0.5, at.getY() + 0.3 + this.random.nextDouble() * 2.2, c[1] + 0.5,
+                    1, 0.25, 0.4, 0.25, 0.003);
+        }
+    }
+
     /** A la orilla más cercana (no a un spawn al azar). */
     private void toShore(Player p) {
         Location at = p.getLocation();
+        boolean water = p.isInWater();
         java.util.Optional<dev.two.slender.map.BlockPos> b = this.lake.shore(at.getX(), at.getZ());
         if (b.isEmpty()) {
             p.teleport(this.toLocation((Loc)this.map.spawns().get(this.random.nextInt(this.map.spawns().size()))));
@@ -640,7 +659,7 @@ public final class Game {
         p.setFallDistance(0F);
         p.teleport(new Location(this.world, b.get().x() + 0.5, b.get().y(), b.get().z() + 0.5, at.getYaw(), at.getPitch()));
         p.playSound(p.getLocation(), org.bukkit.Sound.ENTITY_PLAYER_SPLASH, org.bukkit.SoundCategory.PLAYERS, 0.8F, 0.8F);
-        this.msg.send(p, "lago-orilla");
+        this.msg.send(p, water ? "lago-orilla" : "niebla-vuelta");
         this.lakeCurrent.forget(p.getUniqueId());
     }
 

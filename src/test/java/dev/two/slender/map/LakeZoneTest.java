@@ -40,4 +40,19 @@ class LakeZoneTest {
         assertTrue(z.nearestInside(160, 210, 20).isEmpty(), "más allá del radio de búsqueda");
         assertEquals(21, z.distanceOutside(160, 210, 20), 1e-9);
     }
+
+    /** Muro de niebla (1.12): columnas del borde (dentro, con un vecino fuera) cerca del jugador. */
+    @Test
+    void edgeNearThePlayer() {
+        LakeZone z = square();
+        assertTrue(z.edgeNear(110, 210, 3).isEmpty(), "en el centro no hay borde cerca");
+        List<int[]> e = z.edgeNear(113.5, 210.5, 3);
+        assertFalse(e.isEmpty());
+        for (int[] c : e) {
+            assertTrue(c[0] == 114 || c[0] == 105 || c[1] == 205 || c[1] == 214, "no es borde: " + c[0] + "," + c[1]);
+            assertTrue(Math.hypot(c[0] + 0.5 - 113.5, c[1] + 0.5 - 210.5) <= 3, "lejos");
+        }
+        assertTrue(e.stream().anyMatch(c -> c[0] == 114 && c[1] == 210));
+        assertEquals(0, z.edgeNear(160, 210, 3).size(), "fuera y lejos");
+    }
 }

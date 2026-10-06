@@ -306,6 +306,8 @@ messages:
   noche-caldero-ausente: "<gray>{player} ya no está en la fase: el caldero no puede traerlo.</gray>"
   lago-aviso: "<dark_aqua><italic>El lago no te deja ir...</italic></dark_aqua>"
   lago-orilla: "<gray>La corriente te deja en la orilla.</gray>"
+  niebla-aviso: "<gray><italic>La niebla no te deja pasar...</italic></gray>"
+  niebla-vuelta: "<gray>La niebla te devuelve al camino.</gray>"
   objeto-casa-gryffindor: "Gryffindor"
   objeto-casa-ravenclaw: "Ravenclaw"
   objeto-casa-hufflepuff: "Hufflepuff"
