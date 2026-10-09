@@ -10,6 +10,11 @@ public final class Arrival {
         return toWorld.equals(slenderWorld) && !fromWorld.equals(slenderWorld);
     }
 
+    /** ¿Foto del jugador en el teletransporte (antes de que Multiverse-Inventories cambie el inventario)? */
+    public static boolean snapshotAtTeleport(String fromWorld, String toWorld, String slenderWorld, boolean hasSnapshot) {
+        return remembersReturn(fromWorld, toWorld, slenderWorld) && !hasSnapshot;
+    }
+
     /** "mundo,x,y,z,yaw,pitch", como lo guarda SnapshotStore. */
     public static String locationText(String world, double x, double y, double z, float yaw, float pitch) {
         return world + "," + x + "," + y + "," + z + "," + yaw + "," + pitch;

@@ -348,7 +348,10 @@ public final class GameListener implements Listener {
         }
     }
 
-    /** Portal o /mv tp al mundo de Slender: apunta de dónde venía para que la salida le devuelva allí (1.12.2). */
+    /**
+     * Portal o /mv tp al mundo de Slender: la foto (inventario y sitio de vuelta) se hace aquí, antes del cambio de
+     * mundo; si no, Multiverse-Inventories ya ha cambiado el inventario por el del mundo de Slender (1.12.3).
+     */
     @EventHandler(
         priority = EventPriority.MONITOR,
         ignoreCancelled = true
@@ -358,10 +361,13 @@ public final class GameListener implements Listener {
         if (e.getTo() == null || f.getWorld() == null || e.getTo().getWorld() == null) {
             return;
         }
-        if (dev.two.slender.hub.Arrival.remembersReturn(f.getWorld().getName(), e.getTo().getWorld().getName(),
-                this.plugin.cfg().world)) {
-            this.plugin.hub().rememberReturn(e.getPlayer().getUniqueId(), dev.two.slender.hub.Arrival.locationText(
-                    f.getWorld().getName(), f.getX(), f.getY(), f.getZ(), f.getYaw(), f.getPitch()));
+        org.bukkit.entity.Player p = e.getPlayer();
+        dev.two.slender.player.SnapshotStore snaps = this.plugin.snapshots();
+        if (dev.two.slender.hub.Arrival.snapshotAtTeleport(f.getWorld().getName(), e.getTo().getWorld().getName(),
+                this.plugin.cfg().world, snaps.has(p.getUniqueId()))) {
+            dev.two.slender.player.PlayerSnapshot s = snaps.capture(p);
+            snaps.save(p.getUniqueId(), s.withLocation(dev.two.slender.hub.Arrival.locationText(
+                    f.getWorld().getName(), f.getX(), f.getY(), f.getZ(), f.getYaw(), f.getPitch())));
         }
     }
 

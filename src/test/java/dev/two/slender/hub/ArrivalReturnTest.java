@@ -28,4 +28,16 @@ class ArrivalReturnTest {
         assertEquals(s.gameMode(), r.gameMode());
         assertEquals(s.viewDistance(), r.viewDistance());
     }
+
+    /**
+     * 1.12.3: con Multiverse-Inventories el inventario cambia al cambiar de mundo; la foto se hace en el teletransporte,
+     * antes del cambio (aún con lo de survival y en su sitio), y solo si no hay ya una (/slender la hace antes).
+     */
+    @Test
+    void snapshotIsTakenBeforeTheWorldChange() {
+        assertTrue(Arrival.snapshotAtTeleport("survival", "slender", "slender", false));
+        assertFalse(Arrival.snapshotAtTeleport("survival", "slender", "slender", true), "ya hay foto (/slender)");
+        assertFalse(Arrival.snapshotAtTeleport("slender", "slender", "slender", false), "dentro del mundo");
+        assertFalse(Arrival.snapshotAtTeleport("slender", "survival", "slender", false), "saliendo");
+    }
 }
