@@ -5,6 +5,16 @@ public final class Arrival {
     private Arrival() {
     }
 
+    /** ¿Hay que apuntar de dónde venía? Solo al saltar de otro mundo al de Slender (portal, /mv tp…). */
+    public static boolean remembersReturn(String fromWorld, String toWorld, String slenderWorld) {
+        return toWorld.equals(slenderWorld) && !fromWorld.equals(slenderWorld);
+    }
+
+    /** "mundo,x,y,z,yaw,pitch", como lo guarda SnapshotStore. */
+    public static String locationText(String world, double x, double y, double z, float yaw, float pitch) {
+        return world + "," + x + "," + y + "," + z + "," + yaw + "," + pitch;
+    }
+
     public static boolean toStation(String arrivedWorld, String slenderWorld, boolean insideHub, boolean inGame) {
         return arrivedWorld.equals(slenderWorld) && !insideHub && !inGame;
     }

@@ -57,6 +57,13 @@ public final class HubManager implements HubAccess {
         return this.inside.size();
     }
 
+    /** De dónde venía quien saltó al mundo de Slender por un portal (1.12.2): la salida le devuelve allí. */
+    private final java.util.Map<UUID, String> returnTo = new java.util.HashMap<>();
+
+    public void rememberReturn(UUID id, String location) {
+        this.returnTo.put(id, location);
+    }
+
     public void setHub(Hub var1) {
         this.hub = var1;
         this.store.saveHub(var1);
@@ -86,6 +93,7 @@ public final class HubManager implements HubAccess {
     public boolean enter(Player var1) {
         UUID var2 = var1.getUniqueId();
         if (this.inside.contains(var2)) {
+            this.returnTo.remove(var2);
             return true;
         } else {
             Location var3 = this.spawn();
@@ -96,7 +104,9 @@ public final class HubManager implements HubAccess {
                 SnapshotStore var4 = this.plugin.snapshots();
                 boolean var5 = !var4.has(var2);
                 if (var5) {
-                    var4.save(var2, var4.capture(var1));
+                    dev.two.slender.player.PlayerSnapshot snap = var4.capture(var1);
+                    String back = this.returnTo.remove(var2);
+                    var4.save(var2, back != null ? snap.withLocation(back) : snap);
                 }
 
                 this.inside.add(var2);

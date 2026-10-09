@@ -69,6 +69,13 @@ public record PlayerSnapshot(String itemsBase64, int level, float exp, double he
         return this.location;
     }
 
+    /** La misma foto con otro sitio de vuelta ("mundo,x,y,z,yaw,pitch"). */
+    public PlayerSnapshot withLocation(String loc) {
+        return new PlayerSnapshot(this.itemsBase64, this.level, this.exp, this.health, this.food, this.saturation,
+                this.gameMode, this.walkSpeed, this.flySpeed, this.allowFlight, this.effects, loc, this.viewDistance,
+                this.sendViewDistance);
+    }
+
     public int viewDistance() {
         return this.viewDistance;
     }

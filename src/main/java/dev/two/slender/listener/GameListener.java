@@ -348,6 +348,23 @@ public final class GameListener implements Listener {
         }
     }
 
+    /** Portal o /mv tp al mundo de Slender: apunta de dónde venía para que la salida le devuelva allí (1.12.2). */
+    @EventHandler(
+        priority = EventPriority.MONITOR,
+        ignoreCancelled = true
+    )
+    public void onTeleportIn(org.bukkit.event.player.PlayerTeleportEvent e) {
+        org.bukkit.Location f = e.getFrom();
+        if (e.getTo() == null || f.getWorld() == null || e.getTo().getWorld() == null) {
+            return;
+        }
+        if (dev.two.slender.hub.Arrival.remembersReturn(f.getWorld().getName(), e.getTo().getWorld().getName(),
+                this.plugin.cfg().world)) {
+            this.plugin.hub().rememberReturn(e.getPlayer().getUniqueId(), dev.two.slender.hub.Arrival.locationText(
+                    f.getWorld().getName(), f.getX(), f.getY(), f.getZ(), f.getYaw(), f.getPitch()));
+        }
+    }
+
     @EventHandler(
         priority = EventPriority.LOWEST
     )
