@@ -363,6 +363,17 @@ public final class GameListener implements Listener {
         priority = EventPriority.HIGHEST
     )
     public void onWorldChange(PlayerChangedWorldEvent var1) {
+        org.bukkit.entity.Player p = var1.getPlayer();
+        if (dev.two.slender.hub.Arrival.toStation(p.getWorld().getName(), this.plugin.cfg().world,
+                this.plugin.hub().inside(p.getUniqueId()), this.plugin.games().gameOf(p.getUniqueId()).isPresent())) {
+            // llegó por un portal: a la estación (guarda su inventario como /slender), un tick después del cambio
+            org.bukkit.Bukkit.getScheduler().runTask(this.plugin, () -> {
+                if (p.isOnline() && p.getWorld().getName().equals(this.plugin.cfg().world)
+                        && !this.plugin.hub().inside(p.getUniqueId())) {
+                    this.plugin.hub().enter(p);
+                }
+            });
+        }
         if (!var1.getPlayer().getWorld().getName().equals(this.plugin.cfg().world)) {
             this.plugin.games().worldChanged(var1.getPlayer());
             this.plugin.hub().leftWorld(var1.getPlayer());
