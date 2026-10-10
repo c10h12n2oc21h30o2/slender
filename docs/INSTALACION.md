@@ -1,8 +1,8 @@
-# Instalar Slender (v1.12.4)
+# Instalar Slender (v1.12.5)
 
 1. Copia `Slender.jar` a la carpeta `plugins/` del servidor (desde tu PC):
    `scp C:\Users\kivi2\IdeaProjects\slender\Slender.jar USUARIO@IP:RUTA_DEL_SERVIDOR/plugins/`
-2. Reinicia el servidor (no uses /reload). `/version Slender` debe decir **1.12.4**.
+2. Reinicia el servidor (no uses /reload). `/version Slender` debe decir **1.12.5**.
 3. No hace falta importar `slender` en Multiverse: el plugin crea y carga el mundo él solo en cada arranque.
    (Si aun así lo quieres en Multiverse: `/mv import slender normal --generator Slender --skip-folder-check`,
    pero entonces Multiverse puede forzar modo supervivencia en ese mundo.)
@@ -19,6 +19,11 @@
    Sin skin, Slender es un Enderman.
 6. Genera el vestíbulo y los mapas (uno detrás de otro): `/slender build all`
    (solo el vestíbulo: `/slender build vestibulo`). Con las 7 secciones de Hogwarts, `all` tarda unos 25–35 min.
+
+## Novedades 1.12.5: no volver a caer en el portal
+
+- Al salir de la estación vuelves unos bloques delante del portal por el que entraste, de espaldas a él (antes
+  aparecías dentro y el portal te volvía a meter).
 
 ## Novedades 1.12.4: los libros
 

@@ -366,9 +366,30 @@ public final class GameListener implements Listener {
         if (dev.two.slender.hub.Arrival.snapshotAtTeleport(f.getWorld().getName(), e.getTo().getWorld().getName(),
                 this.plugin.cfg().world, snaps.has(p.getUniqueId()))) {
             dev.two.slender.player.PlayerSnapshot s = snaps.capture(p);
+            org.bukkit.Location back = outOfPortal(f);
             snaps.save(p.getUniqueId(), s.withLocation(dev.two.slender.hub.Arrival.locationText(
-                    f.getWorld().getName(), f.getX(), f.getY(), f.getZ(), f.getYaw(), f.getPitch())));
+                    back.getWorld().getName(), back.getX(), back.getY(), back.getZ(), back.getYaw(), back.getPitch())));
         }
+    }
+
+    /**
+     * Sitio de vuelta fuera del portal (1.12.5): unos bloques atrás de donde entró, mirando hacia fuera, con suelo y
+     * sitio para estar de pie (prueba 3, 2, 4 y 5 bloques, y una altura arriba o abajo); si no hay, donde entró.
+     */
+    private static org.bukkit.Location outOfPortal(org.bukkit.Location f) {
+        for (double d : new double[]{3, 2, 4, 5}) {
+            double[] b = dev.two.slender.hub.Arrival.stepBack(f.getX(), f.getZ(), f.getYaw(), d);
+            for (int dy : new int[]{0, 1, -1}) {
+                org.bukkit.Location l = new org.bukkit.Location(f.getWorld(), b[0], Math.floor(f.getY()) + dy, b[1], (float) b[2], 0F);
+                org.bukkit.block.Block feet = l.getBlock();
+                if (feet.isPassable() && feet.getRelative(org.bukkit.block.BlockFace.UP).isPassable()
+                        && feet.getRelative(org.bukkit.block.BlockFace.DOWN).getType().isSolid()
+                        && feet.getType() != org.bukkit.Material.NETHER_PORTAL && !feet.isLiquid()) {
+                    return l;
+                }
+            }
+        }
+        return f;
     }
 
     @EventHandler(

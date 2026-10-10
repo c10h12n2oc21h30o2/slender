@@ -20,6 +20,18 @@ public final class Arrival {
         return world + "," + x + "," + y + "," + z + "," + yaw + "," + pitch;
     }
 
+    /**
+     * {x, z, yaw}: `dist` bloques hacia atrás de donde mira (yaw de Bukkit: 0 = +z, 90 = −x) y dándose la vuelta, para
+     * no volver dentro del portal que se cruzó.
+     */
+    public static double[] stepBack(double x, double z, float yaw, double dist) {
+        double r = Math.toRadians(yaw);
+        double dx = -Math.sin(r);
+        double dz = Math.cos(r);
+        float back = (yaw + 180F) % 360F;
+        return new double[]{x - dx * dist, z - dz * dist, back < 0 ? back + 360F : back};
+    }
+
     public static boolean toStation(String arrivedWorld, String slenderWorld, boolean insideHub, boolean inGame) {
         return arrivedWorld.equals(slenderWorld) && !insideHub && !inGame;
     }
