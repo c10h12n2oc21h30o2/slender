@@ -37,7 +37,8 @@ class ConfigFileTest {
     @Test
     void limitMessagesExist() {
         YamlConfiguration y = load();
-        for (String k : List.of("lago-aviso", "lago-orilla", "niebla-aviso", "niebla-vuelta")) {
+        for (String k : List.of("lago-aviso", "lago-orilla", "niebla-aviso", "niebla-vuelta", "libro-uso", "libro-dado",
+                "libro-sin-jugador")) {
             assertNotNull(y.getString("messages." + k), "falta messages." + k);
         }
     }

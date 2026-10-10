@@ -28,7 +28,7 @@ import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 
 public final class SlenderCommand implements CommandExecutor, TabCompleter {
-    private static final List<String> PLAYER_SUBS = List.of("join", "leave", "list");
+    private static final List<String> PLAYER_SUBS = List.of("join", "leave", "list", "libro");
     private static final List<String> ADMIN_SUBS = List.of("build", "start", "stop", "tp", "reload", "skin", "map", "hub", "noche");
     private static final String HUB = "vestibulo";
     private final SlenderPlugin plugin;
@@ -84,6 +84,9 @@ public final class SlenderCommand implements CommandExecutor, TabCompleter {
                         }
 
                         this.plugin.hub().join(var9, var17, var4.length >= 3 ? JoinRules.normalizeMode(var4[2]) : null);
+                        break;
+                    case "libro":
+                        this.giveBook(var1, var4);
                         break;
                     case "leave":
                         var9 = this.player(var1);
@@ -365,6 +368,49 @@ public final class SlenderCommand implements CommandExecutor, TabCompleter {
         }
     }
 
+    /** /slender libro <guia|noche> [jugador]: el libro para ti; para otro (o desde consola / un kit), admin. */
+    private void giveBook(CommandSender s, String[] a) {
+        Msg m = this.plugin.msg();
+        if (a.length < 2 || !dev.two.slender.book.BookText.IDS.contains(a[1].toLowerCase(Locale.ROOT))) {
+            m.send(s, "libro-uso");
+            return;
+        }
+        Player to;
+        if (a.length >= 3) {
+            if (!s.hasPermission("slender.admin")) {
+                m.send(s, "no-permission");
+                return;
+            }
+            to = Bukkit.getPlayerExact(a[2]);
+            if (to == null) {
+                m.send(s, "libro-sin-jugador", "player", a[2]);
+                return;
+            }
+        } else {
+            to = this.player(s);
+            if (to == null) {
+                return;
+            }
+        }
+        String id = a[1].toLowerCase(Locale.ROOT);
+        String text;
+        try (java.io.InputStream in = this.plugin.getResource("libros/" + id + ".txt")) {
+            text = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.io.IOException | NullPointerException e) {
+            this.plugin.getLogger().warning("No se pudo leer el libro " + id + ": " + e);
+            return;
+        }
+        dev.two.slender.book.BookText b = dev.two.slender.book.BookText.parse(text);
+        org.bukkit.inventory.ItemStack item = new org.bukkit.inventory.ItemStack(org.bukkit.Material.WRITTEN_BOOK);
+        org.bukkit.inventory.meta.BookMeta meta = (org.bukkit.inventory.meta.BookMeta) item.getItemMeta();
+        meta.setTitle(b.title());
+        meta.setAuthor(b.author());
+        meta.pages(b.pages().stream().map(p -> (net.kyori.adventure.text.Component) net.kyori.adventure.text.Component.text(p)).toList());
+        item.setItemMeta(meta);
+        to.getInventory().addItem(item).values().forEach(left -> to.getWorld().dropItem(to.getLocation(), left));
+        m.send(to, "libro-dado", "book", b.title());
+    }
+
     private String mapList() {
         return String.join(", ", this.plugin.catalog());
     }
@@ -387,6 +433,10 @@ public final class SlenderCommand implements CommandExecutor, TabCompleter {
                 var5.add("hogwarts");
             } else if (var4.length == 2 && List.of("join", "start", "stop", "tp").contains(var6)) {
                 var5.addAll(this.plugin.catalog());
+            } else if (var4.length == 2 && var6.equals("libro")) {
+                var5.addAll(dev.two.slender.book.BookText.IDS);
+            } else if (var4.length == 3 && var6.equals("libro") && var1.hasPermission("slender.admin")) {
+                Bukkit.getOnlinePlayers().forEach(p -> var5.add(p.getName()));
             } else if (var4.length == 3 && var6.equals("join")) {
                 var5.addAll(List.of("coop", "asim"));
             } else if (var4.length == 2 && var6.equals("noche") && var1.hasPermission("slender.admin")) {

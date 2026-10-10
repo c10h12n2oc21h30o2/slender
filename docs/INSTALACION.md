@@ -1,8 +1,8 @@
-# Instalar Slender (v1.12.3)
+# Instalar Slender (v1.12.4)
 
 1. Copia `Slender.jar` a la carpeta `plugins/` del servidor (desde tu PC):
    `scp C:\Users\kivi2\IdeaProjects\slender\Slender.jar USUARIO@IP:RUTA_DEL_SERVIDOR/plugins/`
-2. Reinicia el servidor (no uses /reload). `/version Slender` debe decir **1.12.3**.
+2. Reinicia el servidor (no uses /reload). `/version Slender` debe decir **1.12.4**.
 3. No hace falta importar `slender` en Multiverse: el plugin crea y carga el mundo él solo en cada arranque.
    (Si aun así lo quieres en Multiverse: `/mv import slender normal --generator Slender --skip-folder-check`,
    pero entonces Multiverse puede forzar modo supervivencia en ese mundo.)
@@ -19,6 +19,18 @@
    Sin skin, Slender es un Enderman.
 6. Genera el vestíbulo y los mapas (uno detrás de otro): `/slender build all`
    (solo el vestíbulo: `/slender build vestibulo`). Con las 7 secciones de Hogwarts, `all` tarda unos 25–35 min.
+
+## Novedades 1.12.4: los libros
+
+- `/slender libro guia` y `/slender libro noche` te dan los libros "Slenderman" (guía, 18 páginas) y "La Noche
+  Entera" (manual completo y notas del parche, 77 páginas). Para dárselo a otro, o desde la consola o un kit:
+  `/slender libro guia <jugador>` (admin).
+- En un kit de EssentialsX (`kits.yml`), como comandos:
+  ```
+  items:
+    - /slender libro guia {player}
+    - /slender libro noche {player}
+  ```
 
 ## Novedades 1.12.3: Multiverse-Inventories
 

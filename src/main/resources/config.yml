@@ -142,6 +142,9 @@ noche:
 
 messages:
   prefix: "<dark_gray>[<dark_red>Slender</dark_red>]</dark_gray> "
+  libro-uso: "<gray>Uso: <white>/slender libro guia|noche [jugador]</white></gray>"
+  libro-dado: "<gray>Te han dado el libro <white>{book}</white>.</gray>"
+  libro-sin-jugador: "<red>No hay nadie conectado que se llame {player}.</red>"
   usage: "<gray>Uso: <white>/slender</white> (vestíbulo) · <white>/slender join <mapa> [coop|asim] | leave | list</white></gray>"
   no-permission: "<red>No tienes permiso.</red>"
   players-only: "<red>Solo un jugador puede usar esto.</red>"
