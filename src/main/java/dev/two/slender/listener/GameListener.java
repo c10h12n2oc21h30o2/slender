@@ -333,6 +333,7 @@ public final class GameListener implements Listener {
         this.plugin.games().quit(var1.getPlayer());
         this.plugin.hub().quit(var1.getPlayer());
         this.plugin.night().left(var1.getPlayer());
+        this.plugin.cosmetics().quit(var1.getPlayer().getUniqueId());
     }
 
     @EventHandler

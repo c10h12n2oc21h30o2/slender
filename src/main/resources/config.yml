@@ -140,6 +140,15 @@ noche:
     agresividad: 0.25
     estatica: 0.02
 
+# Integración con TwoEconomy (créditos globales y cosméticos). Slender no mueve dinero: guarda lo que pasa en cada
+# partida (plugins/Slender/registro/) y pinta en la estación lo que TwoEconomy diga que llevas equipado.
+integracion:
+  registro: true              # false: no se apuntan partidas (ni estadísticas ni recompensas)
+  cosmeticos:
+    activo: true
+    particulas-por-jugador: 4   # por pasada (cada 10 ticks), de 1 a 12
+    max-jugadores: 16           # a cuántos se les pinta a la vez como mucho
+
 messages:
   prefix: "<dark_gray>[<dark_red>Slender</dark_red>]</dark_gray> "
   libro-uso: "<gray>Uso: <white>/slender libro guia|noche [jugador]</white></gray>"
@@ -367,3 +376,9 @@ messages:
   noche-terminada: "<gray>Noche terminada: queda guardada sin contar la fase en curso.</gray>"
   noche-fase-puesta: "<gray>La noche pasa a la fase <white>{phase}</white>.</gray>"
   noche-uso: "<gray>Uso: <white>/slender noche estado | terminar | fase N | dar jugador objeto [nivel]</white> (fase: N de 1 a 7, con la noche esperando en la sala)</gray>"
+  cosmetico-llegada: "<dark_gray>«<red>{title}</red>»</dark_gray> <gray>{player} entra en la estación.</gray>"
+  cosmetico-escape: "<dark_gray>«<red>{title}</red>»</dark_gray> <green>{player} ha vuelto a salir con vida.</green>"
+  stats-no-disponible: "<red>Las estadísticas aún no están disponibles.</red>"
+  stats-cabecera: "<gray>Registro de <white>{player}</white>:</gray>"
+  stats-partidas: "<gray>Partidas <white>{played}</white> · escapes <green>{escapes}</green> · muertes <dark_red>{deaths}</dark_red> · páginas <white>{pages}</white></gray>"
+  stats-extra: "<gray>Mejor escape <white>{best}</white> · victorias de Slender <white>{slender}</white> · mapas <white>{maps}</white> · noches <white>{nights}</white></gray>"

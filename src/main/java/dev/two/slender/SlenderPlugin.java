@@ -47,9 +47,15 @@ public final class SlenderPlugin extends JavaPlugin {
     private MenuGui menu;
     private HubManager hub;
     private dev.two.slender.night.NightManager night;
+    // Integración con TwoEconomy: diario de partidas, estadísticas y cosméticos. Se crean una vez (no en cada recarga).
+    private java.util.concurrent.ExecutorService journalIo;
+    private dev.two.slender.stats.MatchJournal journal;
+    private dev.two.slender.stats.MatchRecorder recorder;
+    private dev.two.slender.cosmetics.HubCosmetics cosmetics;
 
     public void onEnable() {
         this.saveDefaultConfig();
+        this.startIntegration();
         this.snapshots = new SnapshotStore(new File(this.getDataFolder(), "snapshots"), this.getLogger());
         this.mapStore = new MapStore(new File(this.getDataFolder(), "maps"), this.getLogger());
         this.loadAll();
@@ -88,6 +94,7 @@ public final class SlenderPlugin extends JavaPlugin {
         this.games = new GameManager(this, this.cfg, this.msg, this.items, this.hub, this.maps, () -> {
             return Bukkit.getWorld(this.cfg.world);
         });
+        this.games.observer(this.recorder);
         this.menu = new MenuGui(this);
         this.hub.start();
         this.night = new dev.two.slender.night.NightManager(this,
@@ -121,6 +128,101 @@ public final class SlenderPlugin extends JavaPlugin {
             this.builds.cancel();
         }
 
+        this.stopIntegration();
+    }
+
+    // ------------------------------------------------------------------ integración con TwoEconomy
+
+    private void startIntegration() {
+        this.journalIo = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "Slender-Registro");
+            t.setDaemon(true);
+            return t;
+        });
+        java.util.concurrent.Executor main = r -> {
+            if (this.isEnabled()) {
+                this.getServer().getScheduler().runTask(this, r);
+            }
+        };
+        this.journal = new dev.two.slender.stats.MatchJournal(
+                new File(this.getDataFolder(), "registro/partidas.jsonl").toPath(), this.journalIo, main, this.getLogger());
+        this.cosmetics = new dev.two.slender.cosmetics.HubCosmetics(this);
+        this.recorder = new dev.two.slender.stats.MatchRecorder(this.journal, this.getLogger(),
+                () -> this.getConfig().getBoolean("integracion.registro", true), r -> {
+                    this.getServer().getPluginManager().callEvent(new dev.two.slender.api.SlenderMatchEndEvent(
+                            dev.two.slender.api.MatchMaps.of(r, this.journal.journalId())));
+                    this.cosmetics.matchEnded(r);
+                });
+        this.journal.load(() -> this.getLogger().info("Diario de partidas listo: " + this.journal.size() + " partida(s)."));
+        this.cosmetics.start();
+    }
+
+    private void stopIntegration() {
+        if (this.cosmetics != null) {
+            this.cosmetics.shutdown();
+        }
+        if (this.journalIo != null) {
+            // Las partidas cortadas por el apagado se acaban de escribir (como anuladas) antes de salir.
+            this.journalIo.shutdown();
+            try {
+                if (!this.journalIo.awaitTermination(3, java.util.concurrent.TimeUnit.SECONDS)) {
+                    this.getLogger().warning("El diario de partidas no terminó de escribirse a tiempo.");
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+    }
+
+    public dev.two.slender.stats.MatchRecorder recorder() {
+        return this.recorder;
+    }
+
+    public dev.two.slender.cosmetics.HubCosmetics cosmetics() {
+        return this.cosmetics;
+    }
+
+    /** API pública de solo lectura, versión 1 (la misma forma que la de URSSZombies). */
+    public int progressApiVersion() {
+        return dev.two.slender.api.ProgressSnapshots.SCHEMA_VERSION;
+    }
+
+    /**
+     * Las estadísticas de un jugador, sacadas del diario de partidas terminadas (no de la partida en curso). Si el diario
+     * no está disponible falla: quien llame debe tomarlo como «desconocido», nunca como cero.
+     */
+    public java.util.concurrent.CompletableFuture<Map<String, Long>> progressSnapshot(java.util.UUID playerId) {
+        if (playerId == null) {
+            return java.util.concurrent.CompletableFuture.failedFuture(new IllegalArgumentException("playerId null"));
+        }
+        dev.two.slender.stats.MatchJournal j = this.journal;
+        if (!this.isEnabled() || j == null || !j.ready()) {
+            return java.util.concurrent.CompletableFuture.failedFuture(
+                    new java.util.concurrent.RejectedExecutionException("Diario de Slender no disponible"));
+        }
+        try {
+            List<String> maps = this.catalog();
+            return java.util.concurrent.CompletableFuture.completedFuture(
+                    j.withTotals(playerId, t -> dev.two.slender.api.ProgressSnapshots.of(t, maps)));
+        } catch (RuntimeException e) {
+            return java.util.concurrent.CompletableFuture.failedFuture(e);
+        }
+    }
+
+    public int matchApiVersion() {
+        return dev.two.slender.api.MatchMaps.SCHEMA_VERSION;
+    }
+
+    /** Las partidas del diario con secuencia mayor que {@code afterSeq}, en orden (como mucho 200 por llamada). */
+    public java.util.concurrent.CompletableFuture<List<Map<String, Object>>> finishedMatches(long afterSeq, int limit) {
+        dev.two.slender.stats.MatchJournal j = this.journal;
+        if (!this.isEnabled() || j == null || !j.ready()) {
+            return java.util.concurrent.CompletableFuture.failedFuture(
+                    new java.util.concurrent.RejectedExecutionException("Diario de Slender no disponible"));
+        }
+        String id = j.journalId();
+        return java.util.concurrent.CompletableFuture.completedFuture(j.after(Math.max(0, afterSeq), limit).stream()
+                .map(r -> dev.two.slender.api.MatchMaps.of(r, id)).toList());
     }
 
     public ChunkGenerator getDefaultWorldGenerator(String var1, String var2) {
