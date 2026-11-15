@@ -62,13 +62,28 @@ public final class HubCosmetics {
         return this.plugin.getConfig().getBoolean("integracion.cosmeticos.activo", true);
     }
 
-    /** En la estación y sin partida en marcha: el único sitio donde se ven auras y estelas. */
+    /**
+     * Dónde se ven auras y estelas: en la estación, sin partida en marcha. Dentro de una partida solo si el admin lo
+     * enciende ({@code en-partida-coop}) y solo en una partida suelta en coop, a los supervivientes vivos: en asim
+     * delatarían a quien se esconde del jugador que hace de Slender, y en LA NOCHE ENTERA romperían la suplantación y la
+     * poción multijugos (quien lleva aura no es Él).
+     */
     private boolean inLobby(Player p) {
         if (!this.plugin.hub().inside(p.getUniqueId()) || p.getGameMode() == GameMode.SPECTATOR || p.isDead()) {
             return false;
         }
         Optional<Game> g = this.plugin.games().gameOf(p.getUniqueId());
-        return g.isEmpty() || g.get().acceptingPlayers();
+        if (g.isEmpty() || g.get().acceptingPlayers()) {
+            return true;
+        }
+        return this.plugin.getConfig().getBoolean("integracion.cosmeticos.en-partida-coop", false)
+                && inMatchAllowed(g.get().running(), g.get().mode() == dev.two.slender.game.Mode.COOP,
+                        g.get().hooks() != null, g.get().isAliveSurvivor(p));
+    }
+
+    /** Auras en partida: solo en marcha, en coop, fuera de la noche y a un superviviente vivo. Puro. */
+    static boolean inMatchAllowed(boolean running, boolean coop, boolean night, boolean aliveSurvivor) {
+        return running && coop && !night && aliveSurvivor;
     }
 
     private void tick() {
@@ -138,7 +153,23 @@ public final class HubCosmetics {
         }
     }
 
-    /** Una partida acabada y ya apuntada: los que escaparon lucen su efecto y su título ante los de su partida. */
+    /** Nada más cruzar la salida: su efecto de escape, allí mismo (ya es espectador: no delata a nadie). */
+    public void escaped(UUID id) {
+        if (!enabled()) {
+            return;
+        }
+        try {
+            Player p = Bukkit.getPlayer(id);
+            String victory = p == null ? null : this.client.of(id).get("victory");
+            if (victory != null) {
+                CosmeticEffects.victory(p, victory);
+            }
+        } catch (RuntimeException e) {
+            this.plugin.getLogger().fine("Cosméticos (escape): " + e);
+        }
+    }
+
+    /** Una partida acabada y ya apuntada: el título de los que escaparon, ante los de su partida. */
     public void matchEnded(MatchRecord r) {
         if (!enabled() || r.aborted() || MatchRecord.NIGHT_WON.equals(r.kind())) {
             return;
@@ -156,12 +187,7 @@ public final class HubCosmetics {
                 if (p == null || !pr.escaped()) {
                     continue;
                 }
-                Map<String, String> slots = this.client.of(pr.id());
-                String victory = slots.get("victory");
-                if (victory != null) {
-                    CosmeticEffects.victory(p, victory);
-                }
-                String title = title(slots);
+                String title = title(this.client.of(pr.id()));
                 if (title != null) {
                     for (Player other : audience) {
                         this.plugin.msg().send(other, "cosmetico-escape", "title", title, "player", p.getName());

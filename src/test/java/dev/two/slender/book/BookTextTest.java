@@ -36,7 +36,7 @@ class BookTextTest {
                 assertTrue(p.split("\n", -1).length <= 14, id + " página de más de 14 líneas:\n" + p);
             }
         }
-        assertEquals(18, BookText.parse(res("guia")).pages().size());
+        assertEquals(19, BookText.parse(res("guia")).pages().size());
         assertEquals(77, BookText.parse(res("noche")).pages().size());
     }
 }

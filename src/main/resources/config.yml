@@ -148,6 +148,9 @@ integracion:
     activo: true
     particulas-por-jugador: 4   # por pasada (cada 10 ticks), de 1 a 12
     max-jugadores: 16           # a cuántos se les pinta a la vez como mucho
+    # Auras y estelas también DENTRO de una partida suelta en coop. Apagado: en la oscuridad ayudan a encontrarse.
+    # Nunca en asim (delatarían al que se esconde) ni en LA NOCHE ENTERA (romperían la suplantación y la multijugos).
+    en-partida-coop: false
 
 messages:
   prefix: "<dark_gray>[<dark_red>Slender</dark_red>]</dark_gray> "

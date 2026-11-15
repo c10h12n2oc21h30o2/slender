@@ -30,7 +30,7 @@ public final class NightStore {
         YamlConfiguration y = new YamlConfiguration();
         NightCodec.toMap(s).forEach(y::set);
         try {
-            y.save(new File(this.dir, s.id + ".yml"));
+            dev.two.slender.io.AtomicFiles.write(new File(this.dir, s.id + ".yml"), y.saveToString());
         } catch (IOException e) {
             this.log.severe("No se pudo guardar la noche " + s.id + ": " + e.getMessage());
         }
@@ -78,7 +78,7 @@ public final class NightStore {
         all.add(world);
         all.addAll(lines);
         try {
-            Files.write(this.worksFile().toPath(), all, StandardCharsets.UTF_8);
+            dev.two.slender.io.AtomicFiles.write(this.worksFile(), all.isEmpty() ? "" : String.join("\n", all) + "\n");
         } catch (IOException e) {
             this.log.warning("No se pudo apuntar " + this.worksFile() + ": " + e.getMessage());
         }

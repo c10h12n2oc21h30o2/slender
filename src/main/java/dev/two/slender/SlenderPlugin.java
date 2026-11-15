@@ -152,7 +152,7 @@ public final class SlenderPlugin extends JavaPlugin {
                     this.getServer().getPluginManager().callEvent(new dev.two.slender.api.SlenderMatchEndEvent(
                             dev.two.slender.api.MatchMaps.of(r, this.journal.journalId())));
                     this.cosmetics.matchEnded(r);
-                });
+                }, id -> this.cosmetics.escaped(id));
         this.journal.load(() -> this.getLogger().info("Diario de partidas listo: " + this.journal.size() + " partida(s)."));
         this.cosmetics.start();
     }

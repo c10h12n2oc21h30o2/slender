@@ -57,7 +57,7 @@ public final class MapStore {
         var10000.forEach(var2::set);
 
         try {
-            var2.save(new File(this.dir, var1.id() + ".yml"));
+            dev.two.slender.io.AtomicFiles.write(new File(this.dir, var1.id() + ".yml"), var2.saveToString());
         } catch (IOException var4) {
             Logger var5 = this.log;
             String var10001 = var1.id();
@@ -98,7 +98,7 @@ public final class MapStore {
         var10000.forEach(var2::set);
 
         try {
-            var2.save(this.hubFile());
+            dev.two.slender.io.AtomicFiles.write(this.hubFile(), var2.saveToString());
         } catch (IOException var4) {
             this.log.severe("No se pudo guardar hub.yml: " + var4.getMessage());
         }

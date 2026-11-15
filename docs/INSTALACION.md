@@ -20,6 +20,31 @@
 6. Genera el vestíbulo y los mapas (uno detrás de otro): `/slender build all`
    (solo el vestíbulo: `/slender build vestibulo`). Con las 7 secciones de Hogwarts, `all` tarda unos 25–35 min.
 
+
+## Novedades 1.12.5-shopapi-dev1: integración con TwoEconomy y guardado a prueba de apagones (PRUEBA)
+
+Sale de 1.12.5 (el jar instalado) y no cambia ninguna regla de las partidas ni de LA NOCHE ENTERA.
+
+- **Diario de partidas y estadísticas.** Slender apunta cada partida terminada en
+  `plugins/Slender/registro/partidas.jsonl` (solo se añade; una línea por partida) y de ahí saca las estadísticas de
+  cada jugador. Cuentan desde que se instale. Haz copia de esa carpeta con el resto del plugin.
+- **`/slender stats`** (tus números) y `/slender stats <jugador>` para admins. El libro de la guía tiene una página
+  nueva, «Tu registro» (19 páginas).
+- **TwoEconomy.** Slender no mueve dinero ni decide precios: TwoEconomy le pregunta por una API de solo lectura si
+  alguien merece un cosmético y qué partidas han acabado. Sin TwoEconomy instalado, Slender funciona igual.
+- **Cosméticos.** En la estación se ven el título, el aura, la estela y el efecto de llegada que cada uno lleve
+  equipados en TwoEconomy. Al cruzar la salida, su efecto de escape; al acabar, su título ante los de su partida.
+  Dentro de la partida no hay auras, salvo que lo enciendas para el coop suelto
+  (`integracion.cosmeticos.en-partida-coop`); nunca en asim ni en LA NOCHE ENTERA.
+- **`/slender start`** deja la partida marcada como arrancada por un admin: cuenta para las estadísticas, pero
+  TwoEconomy no la paga salvo que se lo permitas. **`/slender stop`**, una recarga o un apagado la dejan anulada.
+- **Guardado a prueba de apagones.** Las instantáneas de inventario, las noches y los mapas se escriben ahora a un
+  temporal y se cambian de golpe. Antes, un corte de luz justo al guardar podía dejar el fichero a medias, y con
+  una instantánea rota el jugador volvía sin su inventario.
+- **Ajustes nuevos** (`config.yml`, se añaden solos): la sección `integracion`.
+- **Pasos:** cambia el jar, reinicia y comprueba `/version Slender` → **1.12.5-shopapi-dev1**. No hay que
+  reconstruir ningún mapa ni la estación.
+
 ## Novedades 1.12.5: no volver a caer en el portal
 
 - Al salir de la estación vuelves unos bloques delante del portal por el que entraste, de espaldas a él (antes

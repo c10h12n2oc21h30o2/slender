@@ -235,6 +235,22 @@ Lee el libro
 "La Noche Entera".
 
 ----- Página 18 -----
+TU REGISTRO
+
+/slender stats
+enseña tus partidas,
+escapes, páginas y
+tu mejor tiempo.
+
+Solo cuentan las
+partidas que acaban.
+
+Con ellos se abren
+títulos y efectos
+en la tienda del
+servidor.
+
+----- Página 19 -----
 Si te pierdes, si
 te caes o te sales
 del mapa, vuelves a

@@ -30,6 +30,15 @@ class EquippedClientTest {
     }
 
     @Test
+    void aurasInsideAMatchOnlyInPlainCoopForLivingSurvivors() {
+        assertTrue(HubCosmetics.inMatchAllowed(true, true, false, true));
+        assertFalse(HubCosmetics.inMatchAllowed(true, false, false, true), "asim: delataría al que se esconde");
+        assertFalse(HubCosmetics.inMatchAllowed(true, true, true, true), "la noche: rompería la suplantación");
+        assertFalse(HubCosmetics.inMatchAllowed(true, true, false, false), "muerto o Slender");
+        assertFalse(HubCosmetics.inMatchAllowed(false, true, false, true));
+    }
+
+    @Test
     void everyKnownEffectBelongsToASlotTheHubUses() {
         assertEquals(java.util.Set.of("aura", "trail", "entrance", "victory"), CosmeticEffects.KNOWN.keySet());
         CosmeticEffects.KNOWN.values().forEach(list -> assertFalse(list.isEmpty()));

@@ -27,13 +27,17 @@ public final class MatchRecorder implements GameObserver {
     private final Logger log;
     private final BooleanSupplier enabled;
     private final Consumer<MatchRecord> onCommitted;
+    /** Alguien acaba de cruzar la salida (para su efecto de escape); puede ser null. */
+    private final Consumer<UUID> onEscaped;
     private final Map<Game, MatchTracker> open = new IdentityHashMap<>();
 
-    public MatchRecorder(MatchJournal journal, Logger log, BooleanSupplier enabled, Consumer<MatchRecord> onCommitted) {
+    public MatchRecorder(MatchJournal journal, Logger log, BooleanSupplier enabled, Consumer<MatchRecord> onCommitted,
+            Consumer<UUID> onEscaped) {
         this.journal = journal;
         this.log = log;
         this.enabled = enabled;
         this.onCommitted = onCommitted;
+        this.onEscaped = onEscaped;
     }
 
     @Override
@@ -65,6 +69,9 @@ public final class MatchRecorder implements GameObserver {
             MatchTracker t = this.open.get(g);
             if (t != null) {
                 t.escaped(id, g.tick());
+            }
+            if (this.onEscaped != null) {
+                this.onEscaped.accept(id);
             }
         });
     }
