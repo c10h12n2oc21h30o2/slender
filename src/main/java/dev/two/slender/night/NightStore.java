@@ -8,7 +8,10 @@ import java.util.List;
 import java.util.ArrayList;
 import java.io.IOException;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Logger;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -17,6 +20,28 @@ import org.bukkit.configuration.file.YamlConfiguration;
 public final class NightStore {
     private final File dir;
     private final Logger log;
+    /**
+     * Lo justo de cada noche guardada para elegir la de un jugador sin volver a leerlas todas: de quién es, de cuándo, y
+     * cómo estaba su fichero (fecha y tamaño) al apuntarlo. Si el fichero cambia por fuera, se vuelve a leer.
+     */
+    private final Map<String, Entry> index = new HashMap<>();
+    /** Ficheros de noche leídos y descifrados (para las pruebas). */
+    private int parsed;
+
+    private record Entry(long updated, Set<UUID> members, long modified, long length) {
+        static Entry of(File f, NightState s) {
+            return new Entry(s.updated, Set.copyOf(s.members.keySet()), f.lastModified(), f.length());
+        }
+
+        /** Un fichero que no se deja leer: no es de nadie, y no se reintenta (ni se avisa otra vez) hasta que cambie. */
+        static Entry broken(File f) {
+            return new Entry(Long.MIN_VALUE, Set.of(), f.lastModified(), f.length());
+        }
+
+        boolean stillIs(File f) {
+            return f.lastModified() == this.modified && f.length() == this.length;
+        }
+    }
 
     public NightStore(File dir, Logger log) {
         this.dir = dir;
@@ -29,9 +54,12 @@ public final class NightStore {
     public void save(NightState s) {
         YamlConfiguration y = new YamlConfiguration();
         NightCodec.toMap(s).forEach(y::set);
+        File f = new File(this.dir, s.id + ".yml");
         try {
-            dev.two.slender.io.AtomicFiles.write(new File(this.dir, s.id + ".yml"), y.saveToString());
+            dev.two.slender.io.AtomicFiles.write(f, y.saveToString());
+            this.index.put(s.id, Entry.of(f, s));
         } catch (IOException e) {
+            this.index.remove(s.id); // no se sabe cómo ha quedado: la próxima consulta lo lee del disco
             this.log.severe("No se pudo guardar la noche " + s.id + ": " + e.getMessage());
         }
     }
@@ -40,21 +68,48 @@ public final class NightStore {
         return this.read(new File(this.dir, id + ".yml"));
     }
 
-    /** La noche guardada más reciente en la que está ese jugador. */
+    /**
+     * La noche guardada más reciente en la que está ese jugador.
+     *
+     * <p>Se llama al abrir el menú, en el hilo del servidor: en vez de leer y descifrar todas las noches cada vez, se
+     * mira la lista de ficheros, se leen solo los nuevos o cambiados, y de las del jugador se carga la más reciente.
+     */
     public Optional<NightState> latestFor(UUID member) {
-        File[] files = this.dir.listFiles((d, n) -> n.endsWith(".yml"));
-        if (files == null) {
+        String[] names = this.dir.list((d, n) -> n.endsWith(".yml"));
+        if (names == null) {
             return Optional.empty();
         }
-        Optional<NightState> best = Optional.empty();
-        for (File f : files) {
-            Optional<NightState> s = this.read(f);
-            if (s.isPresent() && s.get().members.containsKey(member)
-                    && best.map(b -> s.get().updated > b.updated).orElse(true)) {
-                best = s;
+        Set<String> present = new HashSet<>();
+        for (String name : names) {
+            String id = name.substring(0, name.length() - ".yml".length());
+            present.add(id);
+            File f = new File(this.dir, name);
+            Entry known = this.index.get(id);
+            if (known == null || !known.stillIs(f)) {
+                this.index.put(id, this.read(f).map(s -> Entry.of(f, s)).orElseGet(() -> Entry.broken(f)));
             }
         }
-        return best;
+        this.index.keySet().retainAll(present);
+        List<String> mine = new ArrayList<>();
+        for (Map.Entry<String, Entry> e : this.index.entrySet()) {
+            if (e.getValue().members().contains(member)) {
+                mine.add(e.getKey());
+            }
+        }
+        mine.sort(Comparator.comparingLong((String id) -> this.index.get(id).updated()).reversed()
+                .thenComparing(Comparator.naturalOrder()));
+        for (String id : mine) {
+            Optional<NightState> s = this.load(id);
+            if (s.isPresent() && s.get().members.containsKey(member)) {
+                return s;
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** Cuántos ficheros de noche se han leído y descifrado hasta ahora. */
+    int parsed() {
+        return this.parsed;
     }
 
     /** Apunta un miembro nuevo en la noche guardada sin tocar nada más (unirse a mitad de fase). */
@@ -120,6 +175,7 @@ public final class NightStore {
 
     public void delete(String id) {
         File f = new File(this.dir, id + ".yml");
+        this.index.remove(id);
         if (f.exists() && !f.delete()) {
             this.log.warning("No se pudo borrar " + f);
         }
@@ -129,6 +185,7 @@ public final class NightStore {
         if (!f.exists()) {
             return Optional.empty();
         }
+        this.parsed++;
         try {
             return Optional.of(NightCodec.fromMap(YamlConfiguration.loadConfiguration(f).getValues(false)));
         } catch (RuntimeException e) {

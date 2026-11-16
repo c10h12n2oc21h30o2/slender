@@ -1,5 +1,5 @@
 name: Slender
-version: 1.12.5-shopapi-dev1
+version: 1.12.5-shopapi-dev2
 main: dev.two.slender.SlenderPlugin
 api-version: '26.3'
 description: Minijuego de terror tipo Slenderman

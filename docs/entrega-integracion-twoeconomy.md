@@ -1,4 +1,4 @@
-# Entrega: integración de Slender con TwoEconomy (1.12.5-shopapi-dev1)
+# Entrega: integración de Slender con TwoEconomy (1.12.5-shopapi-dev2)
 
 Sobre el fuente 1.12.5 (commit `28aa932`). Compilado aquí, ese fuente da un jar **idéntico byte a byte** al
 `Slender.jar` instalado (262 de 262 ficheros), así que es exactamente la versión del servidor.
@@ -17,11 +17,11 @@ Diseño común de las tres piezas: `DISENO.md` (va con el parche de TwoEconomy).
   `HubCosmetics` lo pinta en la estación (cada 10 ticks, con topes), al cruzar la salida y al acabar la partida.
 - **Guardado atómico** (`io/AtomicFiles`): instantáneas, noches, obras de la fase y mapas.
 - **Libro de la guía**: página nueva «Tu registro».
-- **28 pruebas nuevas**: 293 en total, todas en verde con `./build.sh` (1.12.5 sin tocar: 265).
+- **31 pruebas nuevas**: 296 en total, todas en verde con `./build.sh` (1.12.5 sin tocar: 265).
 
 ## Instalar
 
-Ver `docs/INSTALACION.md`, «Novedades 1.12.5-shopapi-dev1». Primero en la copia de TEST.
+Ver `docs/INSTALACION.md`, «Novedades 1.12.5-shopapi-dev1» y «…-dev2». Primero en la copia de TEST.
 
 ## Cambios en clases que ya existían
 
@@ -63,14 +63,24 @@ Con `observer` a `null`, `Game` se comporta exactamente como antes.
 - Una partida de la que se van todos sin llegar al final queda apuntada como anulada.
 - Una línea del diario a medio escribir se descarta al leer y la siguiente partida no se pega a ella.
 
-## Visto en la revisión y no tocado (para decidir)
+En 1.12.5-shopapi-dev2 (lo que había quedado anotado):
 
-- **Nombres de mundo.** Se compara `getWorld().getName()` con `cfg.world` en muchos sitios. En 26.x está marcado
-  como obsoleto a favor de `getKey()`. Hoy compila y funciona; es un cambio amplio que conviene hacer aparte.
-- **`NightStore.latestFor`** lee todas las noches guardadas en el hilo principal al abrir el menú. Con pocas noches
-  no se nota; si se acumulan, conviene un índice.
-- **`Game.beaconStep`** consulta la altura del terreno en cada tanda de chispas; se puede calcular una vez al abrir
-  la salida. Es barato (mapa de alturas), no urge.
+- **`NightStore.latestFor`** leía y descifraba todas las noches guardadas en el hilo del servidor cada vez que se abría
+  el menú. Ahora lleva un índice en memoria (de quién es cada noche, de cuándo, y la fecha y el tamaño de su fichero):
+  mira la lista de la carpeta, lee solo los ficheros nuevos o cambiados y carga del disco únicamente la noche elegida.
+  Lo que se copia, borra o edita a mano se sigue viendo. Tres pruebas nuevas en `NightStoreTest`.
+- **`Game.beaconStep`** calcula el centro de la salida y la columna de chispas una vez por huida (se olvida al empezar
+  y al reiniciar la partida), en vez de consultar la altura del terreno cada medio segundo.
+
+## Visto en la revisión y no tocado
+
+- **Corrección: los nombres de mundo no están obsoletos.** En la versión anterior de este documento decía que
+  `getWorld().getName()` está marcado como obsoleto en 26.x a favor de `getKey()`. Era un dato que no había
+  comprobado. Compilando con `-Xlint:deprecation,removal` contra paper-api 26.3 (builds 140 y 218), ni
+  `World#getName()` ni `Bukkit.getWorld(String)` dan aviso. No hay nada que cambiar.
+- **Avisos del compilador contra la API real:** cinco de «obsoleto» y ninguno de «para eliminar»
+  (`Player.isOnGround`, `ChunkGenerator.shouldGenerateBedrock`, `Registry.BANNER_PATTERN`, `Skull.setPlayerProfile`,
+  `Registry.ART`). Siguen funcionando en 26.3; no se han tocado.
 - No hay `PlayerMoveEvent` en todo el plugin y los bucles van a 2 y 10 ticks: bien para ustwo.
 
 ## Probar en el server
@@ -85,3 +95,7 @@ Con `observer` a `null`, `Game` se comporta exactamente como antes.
 8. Entrar por el portal de Multiverse y salir: inventario y sitio de vuelta como en 1.12.5.
 9. Matar el servidor con una partida en marcha y arrancar: se recupera el inventario y esa partida no cuenta.
 10. spark en ustwo con 6–8 jugadores en la estación con auras: sin picos.
+11. LA NOCHE ENTERA con dos noches guardadas de grupos distintos: cada uno ve en el menú «continuar» la suya, y la más
+    reciente si está en varias. Guardar, salir, volver a entrar y abrir el menú: sigue siendo la misma.
+12. En la huida (última página cogida): la columna de chispas sale sobre la salida como antes, también en una segunda
+    partida seguida en otro mapa.

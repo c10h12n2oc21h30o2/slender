@@ -21,6 +21,17 @@
    (solo el vestíbulo: `/slender build vestibulo`). Con las 7 secciones de Hogwarts, `all` tarda unos 25–35 min.
 
 
+## Novedades 1.12.5-shopapi-dev2: lo que quedó anotado en la revisión (PRUEBA)
+
+Mismo contenido que 1.12.5-shopapi-dev1 más dos ajustes internos. No cambia ninguna regla ni ningún fichero guardado.
+
+- **Abrir el menú de LA NOCHE ENTERA ya no lee todas las noches guardadas.** Antes, cada vez que alguien abría el menú
+  se leían y descifraban todos los ficheros de `plugins/Slender/noches/` en el hilo del servidor. Ahora se leen una
+  vez y después solo se carga la noche de ese jugador. Si copias, borras o editas una noche a mano con el servidor
+  encendido, se sigue viendo sin reiniciar. Una noche con el fichero roto avisa en el log una vez, no en cada apertura.
+- **La columna de chispas de la salida** mira la altura del suelo una vez por huida, no cada medio segundo.
+- **Pasos:** cambia el jar, reinicia y comprueba `/version Slender` → **1.12.5-shopapi-dev2**.
+
 ## Novedades 1.12.5-shopapi-dev1: integración con TwoEconomy y guardado a prueba de apagones (PRUEBA)
 
 Sale de 1.12.5 (el jar instalado) y no cambia ninguna regla de las partidas ni de LA NOCHE ENTERA.
