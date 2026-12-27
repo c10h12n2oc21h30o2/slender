@@ -1,7 +1,7 @@
 import json, os
 import numpy as np
 import pytest
-from conftest import needs_world, REGION
+from conftest import needs_world, needs_volume, load_volume, REGION
 from hogwarts import content, sections, walk, registry
 from hogwarts.volume import Volume
 
@@ -155,10 +155,7 @@ def test_lanterns_keep_off_busy_cells():
 
 @pytest.fixture(scope='module')
 def built():
-    if not os.path.isdir(REGION):
-        pytest.skip('falta el mundo')
-    from hogwarts import main
-    vol, _, _, _ = main.build_volume(REGION)
+    vol = load_volume()
     ctx = sections.Context(vol)
     data = content.compile_all(vol, ctx)
     return vol, ctx, data
@@ -169,12 +166,12 @@ def S(data):
 def p3(s):
     return tuple(int(float(v)) for v in s.split('|')[0].split(',')[:3])
 
-@needs_world
+@needs_volume
 def test_counts(built):
     _, _, data = built
     assert len(data['sections']) == 7
     for s in data['sections']:
-        assert 12 <= len(s['pages']) <= 16, s['id']
+        assert (8 if s['id'] == 'hw_terrenos' else 12) <= len(s['pages']) <= 16, s['id']
         assert len(s['batteries']) >= 8, s['id']
         assert 3 <= len(s['spawns']) <= 4, s['id']
         assert 2 <= len(s['notes']) <= 3, s['id']
@@ -183,7 +180,7 @@ def test_counts(built):
         assert 8 <= len(s['lights']) <= 12, s['id']
         assert s['gate'] and len(s['exit']) == 2, s['id']
 
-@needs_world
+@needs_volume
 def test_page_walls(built):
     vol, ctx, data = built
     for s in data['sections']:
@@ -201,7 +198,7 @@ def test_page_walls(built):
             near = [(fx + a, fz + b) for a, b in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))]
             assert any(r[yy, zz, xx] for xx, zz in near for yy in (y, y - 1)), (s['id'], pg, 'delante no se llega')
 
-@needs_world
+@needs_volume
 def test_spawns_batteries_standable(built):
     vol, ctx, data = built
     for s in data['sections']:
@@ -212,7 +209,7 @@ def test_spawns_batteries_standable(built):
             assert res['reached_mask'][y, z, x], (s['id'], sp)
             assert (x, y, z) not in sealed and (x, y + 1, z) not in sealed, (s['id'], sp)
 
-@needs_world
+@needs_volume
 def test_reachable_exit_with_gate_open(built):
     vol, ctx, data = built
     for s in data['sections']:
@@ -225,14 +222,14 @@ def test_reachable_exit_with_gate_open(built):
         box = r[min(y1, y2):max(y1, y2) + 1, min(z1, z2):max(z1, z2) + 1, min(x1, x2):max(x1, x2) + 1]
         assert box.any(), (s['id'], 'no se llega a la salida con el gate abierto')
 
-@needs_world
+@needs_volume
 def test_note_lines(built):
     _, _, data = built
     for s in data['sections']:
         for n in s['notes']:
             assert len(n['lines']) == 4 and all(len(l) <= 15 for l in n['lines']), n
 
-@needs_world
+@needs_volume
 def test_sounds_exist(built):
     _, _, data = built
     fields = {content.sound_field(k) for k in registry.load_sounds(os.path.join(DATA, 'sounds_26.3.json'))}
@@ -240,7 +237,7 @@ def test_sounds_exist(built):
         for z in s['sounds']:
             assert z.split('|')[2] in fields, z
 
-@needs_world
+@needs_volume
 def test_lights_lightable(built):
     _, _, data = built
     for s in data['sections']:
@@ -250,7 +247,7 @@ def test_lights_lightable(built):
             assert base in ('minecraft:candle', 'minecraft:redstone_lamp', 'minecraft:campfire', 'minecraft:copper_bulb')
             assert 'lit=true' in state and p in lp
 
-@needs_world
+@needs_volume
 def test_board_names_fit(built):
     _, _, data = built
     for s in data['sections']:
@@ -283,7 +280,7 @@ def placed(vol, s):
         v.set(x + dx, y, z + dz, 'minecraft:air')
     return v
 
-@needs_world
+@needs_volume
 def test_sealed_with_real_blocks(built):
     """Con los bloques tal cual quedan en el mundo, desde los spawns no se sale de la sección (sin máscara 'blocked')."""
     vol, ctx, data = built
@@ -312,7 +309,7 @@ WET = ('minecraft:water', 'minecraft:bubble_column', 'minecraft:kelp', 'minecraf
 def wet(state):
     return state.split('[')[0] in WET or 'waterlogged=true' in state
 
-@needs_world
+@needs_volume
 def test_content_not_underwater(built):
     """Pilas, velas y notas en seco: una pila en el fondo del lago sube flotando y una nota no se lee."""
     vol, _, data = built
@@ -327,7 +324,7 @@ def test_content_not_underwater(built):
             x, y, z = p3(n['pos'])
             assert not wet(vol.get(x, y, z)), (s['id'], 'nota', n['pos'])
 
-@needs_world
+@needs_volume
 def test_floor_for_slender(built):
     """'floor' = celdas de pies alcanzables y secas de la sección: Slender solo aparece ahí (no tras un derrumbe ni
     dentro de la roca vaciada)."""
@@ -360,7 +357,7 @@ def test_phrases_unique_across_sections():
 
 AIRY = ('minecraft:air', 'minecraft:cave_air')
 
-@needs_world
+@needs_volume
 def test_page_front_is_air(built):
     """Delante de la página solo hay aire: el plugin la vacía y si no se llevaría media puerta, una escalera…"""
     vol, _, data = built
@@ -370,7 +367,7 @@ def test_page_front_is_air(built):
             dx, dz = FACE[f]
             assert vol.get(x + dx, y, z + dz).split('[')[0] in AIRY, (s['id'], pg, vol.get(x + dx, y, z + dz))
 
-@needs_world
+@needs_volume
 def test_gate_wet_cells(built):
     """Las celdas de la verja que estaban en agua van marcadas para poner la reja anegada (y agua al abrir)."""
     vol, _, data = built
@@ -378,7 +375,7 @@ def test_gate_wet_cells(built):
         expect = [i for i, g in enumerate(s['gate']) if wet(vol.get(*p3(g)))]
         assert s['gateWet'] == expect, s['id']
 
-@needs_world
+@needs_volume
 def test_spawns_free(built):
     """Pies y cabeza del spawn en aire (no en una puerta, una trampilla o un cartel)."""
     vol, _, data = built
@@ -387,7 +384,7 @@ def test_spawns_free(built):
             x, y, z = p3(sp)
             assert vol.get(x, y, z).split('[')[0] in AIRY and vol.get(x, y + 1, z).split('[')[0] in AIRY, (s['id'], sp, vol.get(x, y, z))
 
-@needs_world
+@needs_volume
 def test_altar_spot(built):
     """Caldero de LA NOCHE ENTERA: suelo abierto, alcanzable y seco, lejos del spawn y sin tapar nada."""
     vol, _, data = built
@@ -436,7 +433,7 @@ def test_sections_json_matches_content():
         assert ('lanterns' in s) == (s['id'] == 'hw_terrenos'), s['id']
 
 
-@needs_world
+@needs_volume
 def test_lake_zone(built):
     """Terrenos: zona del lago (≤ 10 bloques de tierra). Dentro todo lo que se usa; fuera los bordes y esquinas."""
     vol, _, data = built
@@ -472,14 +469,14 @@ def test_lake_zone(built):
         assert inside(x, z), snd
 
 
-@needs_world
+@needs_volume
 def test_terrenos_pages_within_limit(built):
     """1.12: todas las páginas de Terrenos a ≤ 150 pasos andando del spawn, y 12-14 sitios."""
     vol, ctx, data = built
     sec = S(data)['hw_terrenos']
     res = content.CHECKS['hw_terrenos']
     steps = content.walk_steps(vol, ctx, res['reached_mask'] & res['region'], p3(sec['spawns'][0]))
-    assert 12 <= len(sec['pages']) <= 14
+    assert 8 <= len(sec['pages']) <= 14
     for pg in sec['pages']:
         (x, y, z), f = p3(pg), pg.split('|')[1]
         fx, fz = x + FACE[f][0], z + FACE[f][1]
@@ -487,7 +484,7 @@ def test_terrenos_pages_within_limit(built):
         assert box.max() >= 0 and box[box >= 0].min() <= 150, (pg, box[box >= 0].min() if box.max() >= 0 else None)
 
 
-@needs_world
+@needs_volume
 def test_terrenos_lanterns(built):
     """Terrenos (1.11): farolillos de alma a un lado de los caminos del spawn a la Puerta del reloj y a la reja de la
     salida. En aire con suelo seco, fuera de lo que se usa, separados, dentro del lago y sin que Slender aparezca encima."""
@@ -529,3 +526,24 @@ def test_terrenos_lanterns(built):
     goals = [content.conv(g) for g in content.load_content('hw_terrenos')['paths']] + [list(p3(sec['spawns'][0]))]
     for gx, _, gz in goals:
         assert min(((x - gx) ** 2 + (z - gz) ** 2) ** 0.5 for x, _, z in lan) <= 16, (gx, gz)
+
+
+@needs_volume
+def test_terrenos_pages_two_way(built):
+    """1.12.6: a cada página de Terrenos se llega andando por seco, sin trepar ni saltar acantilados (caídas de ≤ 3), y
+    se vuelve al spawn igual; ida y vuelta ≤ 130 pasos cada una. Y hay al menos 8 (una partida suelta pide 8)."""
+    vol, ctx, data = built
+    sec = S(data)['hw_terrenos']
+    res = content.CHECKS['hw_terrenos']
+    sctx = ctx.with_blocks([(*p3(p), st) for p, st in sec['lightBlocks']])
+    both = content.two_way_steps(sctx.vol, sctx, res['reached_mask'] & res['region'], p3(sec['spawns'][0]))
+    assert len(sec['pages']) >= 8
+    bad = []
+    for pg in sec['pages']:
+        (x, y, z), f = p3(pg), pg.split('|')[1]
+        fx, fz = x + FACE[f][0], z + FACE[f][1]
+        near = [both[k] for k in ((yy, zz, xx) for yy in (y - 2, y - 1, y) for zz in (fz - 1, fz, fz + 1)
+                                  for xx in (fx - 1, fx, fx + 1)) if k in both]
+        if not any(g <= 130 and b <= 130 for g, b in near):
+            bad.append(pg.split('|')[2])
+    assert not bad, bad

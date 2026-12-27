@@ -1,8 +1,8 @@
-# Instalar Slender (v1.12.5)
+# Instalar Slender (v1.12.6)
 
 1. Copia `Slender.jar` a la carpeta `plugins/` del servidor (desde tu PC):
    `scp C:\Users\kivi2\IdeaProjects\slender\Slender.jar USUARIO@IP:RUTA_DEL_SERVIDOR/plugins/`
-2. Reinicia el servidor (no uses /reload). `/version Slender` debe decir **1.12.5**.
+2. Reinicia el servidor (no uses /reload). `/version Slender` debe decir **1.12.6**.
 3. No hace falta importar `slender` en Multiverse: el plugin crea y carga el mundo él solo en cada arranque.
    (Si aun así lo quieres en Multiverse: `/mv import slender normal --generator Slender --skip-folder-check`,
    pero entonces Multiverse puede forzar modo supervivencia en ese mundo.)
@@ -19,6 +19,19 @@
    Sin skin, Slender es un Enderman.
 6. Genera el vestíbulo y los mapas (uno detrás de otro): `/slender build all`
    (solo el vestíbulo: `/slender build vestibulo`). Con las 7 secciones de Hogwarts, `all` tarda unos 25–35 min.
+
+## Novedades 1.12.6: páginas de Terrenos sin acantilados
+
+Para tenerlo: cambia el jar, reinicia y reconstruye Terrenos con `/slender build hw_terrenos`.
+
+- Fuera las 9 páginas de Terrenos a las que había que bajar por un acantilado, trepar enredaderas o cruzar agua,
+  o de las que no se podía volver: Pie de la lechucería, Patio norte, Puerta del reloj, Punta norte, Acantilado del
+  noroeste, Roble del prado, Rocas bajo el reloj, Playa de la lechucería y Peñas del bosquecillo.
+- 6 sitios nuevos: Almacén de la muralla, Pie de la muralla, Cima de la colina, Ladera del reloj, Linde del prado y
+  Rocas del norte. Quedan 11 páginas, todas en la parte alta: se llega andando por seco y se vuelve igual, a 130
+  pasos como mucho.
+- El camino de farolillos del castillo lleva ahora al Almacén de la muralla, en vez de a la Puerta del reloj, a la
+  que se subía trepando.
 
 ## Novedades 1.12.5: no volver a caer en el portal
 

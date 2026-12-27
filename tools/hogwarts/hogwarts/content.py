@@ -235,6 +235,35 @@ def walk_steps(vol: Volume, ctx: sections.Context, reached: np.ndarray, start) -
     return steps
 
 
+def two_way_steps(vol: Volume, ctx: sections.Context, reached: np.ndarray, start, max_fall: int = SAFE_FALL) -> dict:
+    """Celdas (y, z, x) a las que se llega andando desde start y desde las que se vuelve a start, por seco, sin trepar
+    y sin caídas de más de max_fall: {celda: (pasos de ida, pasos de vuelta)} (1.12.6)."""
+    wet = wet_mask(vol)
+    ok = reached & ~wet
+    noclimb = np.zeros_like(ctx.st)
+    s0 = (start[1], start[2], start[0])
+    go = {s0: 0}
+    q = deque([s0])
+    pred = {}
+    while q:
+        c = q.popleft()
+        for n in _moves(ctx.st, ctx.pas, noclimb, *c, max_fall):
+            if ok[n]:
+                pred.setdefault(n, []).append(c)
+                if n not in go:
+                    go[n] = go[c] + 1
+                    q.append(n)
+    back = {s0: 0}
+    q = deque([s0])
+    while q:
+        c = q.popleft()
+        for m in pred.get(c, ()):
+            if m not in back:
+                back[m] = back[c] + 1
+                q.append(m)
+    return {k: (go[k], back[k]) for k in go if k in back}
+
+
 def play_zone(vol: Volume, ctx: sections.Context, reached: np.ndarray, start, limit: int, routes=(), corridor: int = 6,
               margin: int = 3) -> np.ndarray:
     """Columnas (Z, X) jugables: las que tienen celdas a ≤ limit pasos de start, más un pasillo de `corridor` bloques a

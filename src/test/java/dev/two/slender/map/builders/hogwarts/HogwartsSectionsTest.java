@@ -16,7 +16,9 @@ class HogwartsSectionsTest {
         for (int i = 0; i < s.size(); i++) {
             HogwartsSections.Section x = s.get(i);
             assertEquals(i + 1, x.order());
-            assertTrue(x.pages().size() >= 12 && x.pages().size() <= 16, x.id());
+            // Terrenos (1.12.6): solo los sitios a los que se llega y se vuelve sin acantilados; una partida suelta pide 8
+            int min = x.id().equals("hw_terrenos") ? 8 : 12;
+            assertTrue(x.pages().size() >= min && x.pages().size() <= 16, x.id());
             assertTrue(x.spawns().size() >= 3, x.id());
             assertFalse(x.gate().isEmpty(), x.id());
             assertFalse(x.seal().isEmpty(), x.id());

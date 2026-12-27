@@ -34,27 +34,6 @@
    "Invernadero"
   ],
   [
-   -157,
-   87,
-   451,
-   "NORTH",
-   "Pie de la lechucería"
-  ],
-  [
-   -187,
-   79,
-   496,
-   "WEST",
-   "Patio norte"
-  ],
-  [
-   -204,
-   80,
-   474,
-   "WEST",
-   "Puerta del reloj"
-  ],
-  [
    -218,
    60,
    436,
@@ -69,48 +48,6 @@
    "Cobertizo del jardín"
   ],
   [
-   -150,
-   51,
-   358,
-   "NORTH",
-   "Punta norte"
-  ],
-  [
-   -210,
-   54,
-   385,
-   "WEST",
-   "Acantilado del noroeste"
-  ],
-  [
-   -281,
-   37,
-   410,
-   "SOUTH",
-   "Roble del prado"
-  ],
-  [
-   -216,
-   43,
-   464,
-   "NORTH",
-   "Rocas bajo el reloj"
-  ],
-  [
-   -120,
-   31,
-   404,
-   "EAST",
-   "Playa de la lechucería"
-  ],
-  [
-   -92,
-   43,
-   420,
-   "NORTH",
-   "Peñas del bosquecillo"
-  ],
-  [
    -165,
    70,
    418,
@@ -123,6 +60,48 @@
    421,
    "WEST",
    "Talud de los invernaderos"
+  ],
+  [
+   -188,
+   91,
+   456,
+   "WEST",
+   "Almacén de la muralla"
+  ],
+  [
+   -190,
+   82,
+   468,
+   "WEST",
+   "Pie de la muralla"
+  ],
+  [
+   -166,
+   87,
+   442,
+   "NORTH",
+   "Cima de la colina"
+  ],
+  [
+   -203,
+   71,
+   453,
+   "WEST",
+   "Ladera del reloj"
+  ],
+  [
+   -209,
+   57,
+   386,
+   "NORTH",
+   "Linde del prado"
+  ],
+  [
+   -178,
+   58,
+   394,
+   "NORTH",
+   "Rocas del norte"
   ]
  ],
  "batteries": [
@@ -384,9 +363,9 @@
  ],
  "paths": [
   [
-   -204,
-   80,
-   474
+   -189,
+   91,
+   456
   ],
   [
    -103,
