@@ -198,7 +198,7 @@ public final class SnapshotStore {
         var10000.forEach(var3::set);
 
         try {
-            var3.save(this.file(var1));
+            dev.two.slender.io.AtomicFiles.write(this.file(var1), var3.saveToString()); // a prueba de apagones
         } catch (IOException var5) {
             Logger var6 = this.log;
             String var10001 = String.valueOf(var1);

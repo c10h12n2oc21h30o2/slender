@@ -101,8 +101,15 @@ public final class Game {
     private static final double MIST_RADIUS = 5.0;
     /** Pista de la salida durante la huida (null fuera de ella o si está quitada en el config). */
     private EscapeBeacon beacon;
+    /** El centro de la salida y las alturas de su columna de chispas: una vez por huida, no cada medio segundo. */
+    private double[] beaconCenter;
+    private List<Double> beaconColumn;
     /** Durante stop(): la fase de la noche que acabe ahora no cuenta. */
     private boolean stopping;
+    /** Integración (diario y estadísticas): mira la partida sin cambiar sus reglas; null = nadie mira. */
+    private GameObserver observer;
+    /** La arrancó un admin con /slender start (queda apuntado en el diario). */
+    private boolean adminForced;
 
     public Game(Plugin var1, SlenderConfig var2, Msg var3, Items var4, HubAccess var5, ArenaMap var6, World var7, Consumer<UUID> var8) {
         this.state = GameState.WAITING;
@@ -139,6 +146,37 @@ public final class Game {
 
     public PhaseHooks hooks() {
         return this.hooks;
+    }
+
+    public void observer(GameObserver o) {
+        this.observer = o;
+    }
+
+    /** Los participantes de ahora mismo (copia). */
+    public List<Participant> roster() {
+        return List.copyOf(this.participants.values());
+    }
+
+    public int pagesCollected() {
+        return this.pagesCollected;
+    }
+
+    public int totalPages() {
+        return this.totalPages;
+    }
+
+    public boolean adminForced() {
+        return this.adminForced;
+    }
+
+    /** Como {@link #forceStart()}, pero deja apuntado que la arrancó un admin. */
+    public boolean forceStartByAdmin() {
+        this.adminForced = true;
+        boolean started = this.forceStart();
+        if (!started) {
+            this.adminForced = false;
+        }
+        return started;
     }
 
     public World world() {
@@ -263,6 +301,9 @@ public final class Game {
     public void leave(UUID var1, LeaveReason var2) {
         boolean var3 = this.state == GameState.PLAYING || this.state == GameState.ESCAPE || this.state == GameState.ENDING;
         Participant var4 = (Participant)this.participants.remove(var1);
+        if (var4 != null && this.observer != null && var2 != LeaveReason.RESET && this.running()) {
+            this.observer.onLeave(this, var4, var2);
+        }
         if (var4 != null && this.hooks != null && var2 != LeaveReason.RESET && this.running() && var4.state != null && var4.state.active()) {
             Player leaving = Bukkit.getPlayer(var1);
             var4.state.alive = false;
@@ -410,6 +451,7 @@ public final class Game {
             this.state = GameState.PLAYING;
             this.escapes.clear();
             this.beacon = null;
+            this.beaconColumn = null;
             this.holdChunks(true);
             this.startTick = this.tick;
             this.lastPageTick = this.tick;
@@ -469,6 +511,9 @@ public final class Game {
             this.world.setTime(18000L);
             if (this.hooks != null) {
                 this.hooks.onStart(this);
+            }
+            if (this.observer != null) {
+                this.observer.onStart(this);
             }
         }
     }
@@ -840,6 +885,7 @@ public final class Game {
         this.broadcast("escape-start", "seconds", String.valueOf(this.escapeTotal));
         this.atmosphere.escapeHorn(this.online());
         this.beacon = this.cfg.escapeHint ? EscapeBeacon.openedAfter(this.tick) : null;
+        this.beaconColumn = null;
         var1 = this.aliveSurvivors().iterator();
 
         while(var1.hasNext()) {
@@ -871,14 +917,19 @@ public final class Game {
 
     /** Chispas de alma en la reja y en una columna sobre la salida; campana desde la salida para los que siguen dentro. */
     private void beaconStep() {
-        double[] c = EscapeBeacon.center(this.map.exitMin(), this.map.exitMax());
+        if (this.beaconColumn == null) {
+            // La salida no se mueve en lo que dura la huida: su centro y la altura del suelo se miran una vez.
+            this.beaconCenter = EscapeBeacon.center(this.map.exitMin(), this.map.exitMax());
+            int surface = this.world.getHighestBlockYAt((int) Math.floor(this.beaconCenter[0]), (int) Math.floor(this.beaconCenter[2]));
+            this.beaconColumn = EscapeBeacon.column(this.beaconCenter[1], surface, 1.5);
+        }
+        double[] c = this.beaconCenter;
         if (this.beacon.sparks(this.tick)) {
             for (BlockPos g : this.map.gate()) {
                 this.world.spawnParticle(org.bukkit.Particle.SOUL_FIRE_FLAME, new Location(this.world, g.x() + 0.5, g.y() + 0.5, g.z() + 0.5),
                         3, 0.3, 0.4, 0.3, 0.01, null, true);
             }
-            int surface = this.world.getHighestBlockYAt((int) Math.floor(c[0]), (int) Math.floor(c[2]));
-            for (double y : EscapeBeacon.column(c[1], surface, 1.5)) {
+            for (double y : this.beaconColumn) {
                 this.world.spawnParticle(org.bukkit.Particle.SOUL_FIRE_FLAME, new Location(this.world, c[0], y, c[2]),
                         1, 0.08, 0.3, 0.08, 0.01, null, true);
             }
@@ -897,6 +948,9 @@ public final class Game {
             this.hooks.onEscape(this, var1);
         }
         var2.escaped = true;
+        if (this.observer != null) {
+            this.observer.onEscape(this, var1.getUniqueId());
+        }
         this.escapes.escaped(var1.getUniqueId());
         this.flashlights.clear(var1.getUniqueId(), this.online(), this.world);
         var1.setGameMode(GameMode.SPECTATOR);
@@ -908,6 +962,9 @@ public final class Game {
         SurvivorState var3 = this.stateOf(var1.getUniqueId());
         if (var3 != null && var3.active() && this.running()) {
             var3.alive = false;
+            if (this.observer != null) {
+                this.observer.onDeath(this, var1.getUniqueId());
+            }
             this.flashlights.clear(var1.getUniqueId(), this.online(), this.world);
             this.scares.jumpscare(var1);
             Hud.title(var1, this.msg.parse("<dark_red><obfuscated>XXXXXXXXXX</obfuscated></dark_red>"), Component.empty(), 0, 30, 10);
@@ -1019,6 +1076,9 @@ public final class Game {
             }
 
             this.hud.update(var2, 1.0F);
+            if (this.observer != null) {
+                this.observer.onEnd(this, var1, this.stopping);
+            }
         }
     }
 
@@ -1041,6 +1101,10 @@ public final class Game {
     }
 
     public void reset() {
+        if (this.observer != null) {
+            this.observer.onReset(this);
+        }
+        this.adminForced = false;
         PhaseHooks h = this.hooks;
         PhaseResult result = null;
         if (h != null) {
@@ -1083,6 +1147,7 @@ public final class Game {
         this.mode = null;
         this.escapes.clear();
         this.beacon = null;
+        this.beaconColumn = null;
         this.whisper = null;
         this.safe.clear();
         this.pagesCollected = 0;

@@ -795,7 +795,10 @@ public final class NightManager {
                     this.toSala(p);
                 }
             }
-            case NIGHT_WON -> this.ending(s, online, "noche-final-bueno", NamedTextColor.GOLD);
+            case NIGHT_WON -> {
+                this.plugin.recorder().nightWon(online); // integración: la noche superada queda en el diario
+                this.ending(s, online, "noche-final-bueno", NamedTextColor.GOLD);
+            }
             case NIGHT_LOST -> this.ending(s, online, "noche-final-malo", NamedTextColor.DARK_RED);
             case ANNULLED -> {
                 // lo guardado es la noche al empezar la fase: lo que pasó en ella no cuenta

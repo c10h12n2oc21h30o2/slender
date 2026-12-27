@@ -28,7 +28,7 @@ import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 
 public final class SlenderCommand implements CommandExecutor, TabCompleter {
-    private static final List<String> PLAYER_SUBS = List.of("join", "leave", "list", "libro");
+    private static final List<String> PLAYER_SUBS = List.of("join", "leave", "list", "libro", "stats");
     private static final List<String> ADMIN_SUBS = List.of("build", "start", "stop", "tp", "reload", "skin", "map", "hub", "noche");
     private static final String HUB = "vestibulo";
     private final SlenderPlugin plugin;
@@ -112,6 +112,9 @@ public final class SlenderCommand implements CommandExecutor, TabCompleter {
                         }
 
                         return true;
+                    case "stats":
+                        this.stats(var1, var4);
+                        break;
                     case "build":
                         this.build(var1, var4);
                         break;
@@ -122,7 +125,7 @@ public final class SlenderCommand implements CommandExecutor, TabCompleter {
                         }
 
                         var10 = this.plugin.games().game(var15);
-                        if (var10.isPresent() && ((Game)var10.get()).forceStart()) {
+                        if (var10.isPresent() && ((Game)var10.get()).forceStartByAdmin()) {
                             var5.send(var1, "start-forced", "map", var15);
                         } else {
                             var5.send(var1, "not-enough-players", "min", "1");
@@ -194,6 +197,28 @@ public final class SlenderCommand implements CommandExecutor, TabCompleter {
                 return true;
             }
         }
+    }
+
+    /** /slender stats [jugador]: lo que el diario sabe de ti (o de otro, si eres admin y está conectado). */
+    private void stats(CommandSender s, String[] a) {
+        Msg m = this.plugin.msg();
+        Player target = a.length >= 2 && s.hasPermission("slender.admin") ? Bukkit.getPlayerExact(a[1]) : this.player(s);
+        if (target == null) {
+            return;
+        }
+        java.util.Map<String, Long> st = this.plugin.progressSnapshot(target.getUniqueId()).getNow(null);
+        if (st == null) {
+            m.send(s, "stats-no-disponible");
+            return;
+        }
+        long best = st.get("best_escape_millis");
+        m.send(s, "stats-cabecera", "player", target.getName());
+        m.send(s, "stats-partidas", "played", String.valueOf(st.get("matches_played")), "escapes",
+                String.valueOf(st.get("escapes")), "deaths", String.valueOf(st.get("deaths")), "pages",
+                String.valueOf(st.get("pages_collected")));
+        m.send(s, "stats-extra", "best", best <= 0 ? "—" : String.format("%d:%02d", best / 60000, best / 1000 % 60),
+                "slender", String.valueOf(st.get("slender_wins")), "maps", String.valueOf(st.get("maps_escaped")),
+                "nights", String.valueOf(st.get("nights_completed")));
     }
 
     /** /slender noche estado | terminar | fase N */

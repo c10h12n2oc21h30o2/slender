@@ -28,6 +28,8 @@ public final class GameManager {
     private final Supplier<World> world;
     private final Map<String, Game> games = new HashMap();
     private final Map<UUID, Game> byPlayer = new HashMap();
+    /** Integración: quien mira cada partida (el diario); null = nadie. */
+    private GameObserver observer;
 
     public GameManager(Plugin var1, SlenderConfig var2, Msg var3, Items var4, HubAccess var5, Map<String, ArenaMap> var6, Supplier<World> var7) {
         this.plugin = var1;
@@ -37,6 +39,13 @@ public final class GameManager {
         this.hub = var5;
         this.maps = var6;
         this.world = var7;
+    }
+
+    public void observer(GameObserver o) {
+        this.observer = o;
+        for (Game g : this.games.values()) {
+            g.observer(o);
+        }
     }
 
     public Optional<Game> gameOf(UUID var1) {
@@ -100,6 +109,7 @@ public final class GameManager {
                     && sp.builds().builder(id).orElse(null) instanceof dev.two.slender.map.builders.hogwarts.HogwartsBuilder hb) {
                 hb.lake().ifPresent(g::lake);
             }
+            g.observer(this.observer);
             return g;
         });
     }

@@ -104,6 +104,7 @@ public final class HubManager implements HubAccess {
                     this.doors.forget(var2);
                     this.prepare(var1);
                     this.plugin.msg().send(var1, "hub-welcome");
+                    this.plugin.cosmetics().entered(var1);
                     return true;
                 } else {
                     this.inside.remove(var2);

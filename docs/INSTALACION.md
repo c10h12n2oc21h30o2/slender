@@ -1,8 +1,8 @@
-# Instalar Slender (v1.12.6)
+# Instalar Slender (v1.12.6-shopapi-dev2)
 
 1. Copia `Slender.jar` a la carpeta `plugins/` del servidor (desde tu PC):
    `scp C:\Users\kivi2\IdeaProjects\slender\Slender.jar USUARIO@IP:RUTA_DEL_SERVIDOR/plugins/`
-2. Reinicia el servidor (no uses /reload). `/version Slender` debe decir **1.12.6**.
+2. Reinicia el servidor (no uses /reload). `/version Slender` debe decir **1.12.6-shopapi-dev2**.
 3. No hace falta importar `slender` en Multiverse: el plugin crea y carga el mundo él solo en cada arranque.
    (Si aun así lo quieres en Multiverse: `/mv import slender normal --generator Slender --skip-folder-check`,
    pero entonces Multiverse puede forzar modo supervivencia en ese mundo.)
@@ -32,6 +32,41 @@ Para tenerlo: cambia el jar, reinicia y reconstruye Terrenos con `/slender build
   pasos como mucho.
 - El camino de farolillos del castillo lleva ahora al Almacén de la muralla, en vez de a la Puerta del reloj, a la
   que se subía trepando.
+
+## Novedades 1.12.5-shopapi-dev2: lo que quedó anotado en la revisión (PRUEBA)
+
+Mismo contenido que 1.12.5-shopapi-dev1 más dos ajustes internos. No cambia ninguna regla ni ningún fichero guardado.
+
+- **Abrir el menú de LA NOCHE ENTERA ya no lee todas las noches guardadas.** Antes, cada vez que alguien abría el menú
+  se leían y descifraban todos los ficheros de `plugins/Slender/noches/` en el hilo del servidor. Ahora se leen una
+  vez y después solo se carga la noche de ese jugador. Si copias, borras o editas una noche a mano con el servidor
+  encendido, se sigue viendo sin reiniciar. Una noche con el fichero roto avisa en el log una vez, no en cada apertura.
+- **La columna de chispas de la salida** mira la altura del suelo una vez por huida, no cada medio segundo.
+- **Pasos:** cambia el jar, reinicia y comprueba `/version Slender` → **1.12.5-shopapi-dev2**.
+
+## Novedades 1.12.5-shopapi-dev1: integración con TwoEconomy y guardado a prueba de apagones (PRUEBA)
+
+Sale de 1.12.5 (el jar instalado) y no cambia ninguna regla de las partidas ni de LA NOCHE ENTERA.
+
+- **Diario de partidas y estadísticas.** Slender apunta cada partida terminada en
+  `plugins/Slender/registro/partidas.jsonl` (solo se añade; una línea por partida) y de ahí saca las estadísticas de
+  cada jugador. Cuentan desde que se instale. Haz copia de esa carpeta con el resto del plugin.
+- **`/slender stats`** (tus números) y `/slender stats <jugador>` para admins. El libro de la guía tiene una página
+  nueva, «Tu registro» (19 páginas).
+- **TwoEconomy.** Slender no mueve dinero ni decide precios: TwoEconomy le pregunta por una API de solo lectura si
+  alguien merece un cosmético y qué partidas han acabado. Sin TwoEconomy instalado, Slender funciona igual.
+- **Cosméticos.** En la estación se ven el título, el aura, la estela y el efecto de llegada que cada uno lleve
+  equipados en TwoEconomy. Al cruzar la salida, su efecto de escape; al acabar, su título ante los de su partida.
+  Dentro de la partida no hay auras, salvo que lo enciendas para el coop suelto
+  (`integracion.cosmeticos.en-partida-coop`); nunca en asim ni en LA NOCHE ENTERA.
+- **`/slender start`** deja la partida marcada como arrancada por un admin: cuenta para las estadísticas, pero
+  TwoEconomy no la paga salvo que se lo permitas. **`/slender stop`**, una recarga o un apagado la dejan anulada.
+- **Guardado a prueba de apagones.** Las instantáneas de inventario, las noches y los mapas se escriben ahora a un
+  temporal y se cambian de golpe. Antes, un corte de luz justo al guardar podía dejar el fichero a medias, y con
+  una instantánea rota el jugador volvía sin su inventario.
+- **Ajustes nuevos** (`config.yml`, se añaden solos): la sección `integracion`.
+- **Pasos:** cambia el jar, reinicia y comprueba `/version Slender` → **1.12.5-shopapi-dev1**. No hay que
+  reconstruir ningún mapa ni la estación.
 
 ## Novedades 1.12.5: no volver a caer en el portal
 
