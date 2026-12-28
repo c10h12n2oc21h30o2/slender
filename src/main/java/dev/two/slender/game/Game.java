@@ -4,6 +4,7 @@ import dev.two.slender.config.Msg;
 import dev.two.slender.config.SlenderConfig;
 import dev.two.slender.logic.ChunkArea;
 import dev.two.slender.logic.DirectorMath;
+import dev.two.slender.logic.SoloRules;
 import dev.two.slender.logic.EscapeLedger;
 import dev.two.slender.logic.EscapeTime;
 import dev.two.slender.logic.PageSelector;
@@ -101,6 +102,8 @@ public final class Game {
     private static final double MIST_RADIUS = 5.0;
     /** Pista de la salida durante la huida (null fuera de ella o si está quitada en el config). */
     private EscapeBeacon beacon;
+    /** Cómo aprieta Slender según cuántos empezaron (1.13). */
+    private SoloRules solo = SoloRules.GROUP;
     /** El centro de la salida y las alturas de su columna de chispas: una vez por huida, no cada medio segundo. */
     private double[] beaconCenter;
     private List<Double> beaconColumn;
@@ -497,8 +500,9 @@ public final class Game {
             this.pages.spawnAll(this.world, PageSelector.choose(this.map.pageSpots(), wantPages, this.random));
             this.totalPages = Math.max(1, this.pages.remaining());
             this.batteries.spawn(this.world, PageSelector.choose(this.map.batterySpots(), this.cfg.batteriesPerGame, this.random));
+            this.solo = var2 == null ? SoloRules.forPlayers(this.aliveSurvivors().size(), this.cfg.solo) : SoloRules.GROUP;
             if (var2 == null) {
-                this.director = new Director(this.cfg, this.sight, this.body, this.map, this::kill);
+                this.director = new Director(this.cfg, this.sight, this.body, this.map, this::kill, this.solo);
             } else {
                 this.slenderCtl = new SlenderPlayerController(this.plugin, this.cfg, this.msg, this.items, this.sight, this.body, this.flashlights, this.scares, this.map, this::kill);
                 ArrayList var7 = new ArrayList(var1);
@@ -603,7 +607,8 @@ public final class Game {
                                 while(var7.hasNext()) {
                                     var8 = (Player)var7.next();
                                     var9 = this.stateOf(var8.getUniqueId());
-                                    var8.sendActionBar((Component)this.effects.actionBar(var9, this.flashlights.battery(var8.getUniqueId()), this.flashlights.isOn(var8.getUniqueId()), this.random));
+                                    Component line = this.effects.actionBar(var9, this.flashlights.battery(var8.getUniqueId()), this.flashlights.isOn(var8.getUniqueId()), this.random);
+                                    var8.sendActionBar(var3 && this.cfg.escapeHint ? line.append(this.exitHint(var8)) : line);
                                 }
                             }
 
@@ -792,9 +797,9 @@ public final class Game {
 
     private double aggression() {
         if (this.hooks != null) {
-            return this.hooks.aggression(this.pagesCollected, this.totalPages, (double)(this.tick - this.lastPageTick) / 20.0, this.state == GameState.ESCAPE);
+            return this.hooks.aggression(this.pagesCollected, this.totalPages, (double)(this.tick - this.lastPageTick) / 20.0, this.state == GameState.ESCAPE, this.solo);
         }
-        return DirectorMath.aggression(this.pagesCollected, (double)(this.tick - this.lastPageTick) / 20.0, this.state == GameState.ESCAPE);
+        return DirectorMath.aggression(this.pagesCollected, (double)(this.tick - this.lastPageTick) / 20.0, this.state == GameState.ESCAPE, this.solo);
     }
 
     public void interactFrame(Player var1, Entity var2) {
@@ -871,6 +876,10 @@ public final class Game {
 
     private void startEscape() {
         this.state = GameState.ESCAPE;
+        // en solitario, unos segundos sin Slender para orientarse y echar a correr
+        if (this.director != null && this.solo.escapeGraceSeconds() > 0) {
+            this.director.banish(this.tick + 20L * this.solo.escapeGraceSeconds());
+        }
         this.escapeTotal = EscapeTime.seconds(this.cfg.escapeSeconds, this.map.farthestPageFromExit());
         this.escapeLeft = this.escapeTotal;
         Iterator var1 = this.map.gate().iterator();
@@ -893,6 +902,16 @@ public final class Game {
             this.atmosphere.applyFog(var3, this.pagesCollected, true);
         }
 
+    }
+
+    /** «Salida ↗ 96 (31 abajo)» junto a la batería, para quien huye (1.13). */
+    private Component exitHint(Player p) {
+        Location at = p.getLocation();
+        ExitHint h = ExitHint.from(at.getX(), at.getY(), at.getZ(), at.getYaw(),
+                EscapeBeacon.center(this.map.exitMin(), this.map.exitMax()));
+        Component line = Component.text("   ").append(this.msg.get("salida-flecha", "arrow", h.arrow(),
+                "distance", String.valueOf(h.distance())));
+        return h.heightKey().isEmpty() ? line : line.append(this.msg.get(h.heightKey(), "height", String.valueOf(h.height())));
     }
 
     /** La página que queda más cerca de algún superviviente susurra; solo la oyen los que están a ≤ 18 bloques. */

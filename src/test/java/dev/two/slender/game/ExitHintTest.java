@@ -1,0 +1,36 @@
+package dev.two.slender.game;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import org.junit.jupiter.api.Test;
+
+/** 1.13: flecha y distancia a la salida durante la huida. */
+class ExitHintTest {
+    /** Centro y suelo de la salida, como los da EscapeBeacon.center. */
+    private static final double[] EXIT = {0.0, 58.0, 100.0};
+
+    @Test
+    void pointsToTheExitFromWhereThePlayerLooks() {
+        ExitHint h = ExitHint.from(0, 58, 4, 0F, EXIT); // yaw 0 = mirando al sur, hacia la salida
+        assertEquals("↑", h.arrow());
+        assertEquals(96, h.distance());
+        assertEquals("↓", ExitHint.from(0, 58, 4, 180F, EXIT).arrow());
+        assertEquals("→", ExitHint.from(0, 58, 4, -90F, EXIT).arrow()); // mirando al este, el sur queda a la derecha
+    }
+
+    @Test
+    void theDistanceIsOnTheGround() {
+        assertEquals(96, ExitHint.from(0, 89, 4, 0F, EXIT).distance());
+    }
+
+    @Test
+    void saysWhenTheExitIsWellBelowOrAbove() {
+        ExitHint below = ExitHint.from(0, 89, 4, 0F, EXIT);
+        assertEquals("salida-abajo", below.heightKey());
+        assertEquals(31, below.height());
+        ExitHint above = ExitHint.from(0, 52, 4, 0F, EXIT);
+        assertEquals("salida-arriba", above.heightKey());
+        assertEquals(6, above.height());
+        assertEquals("", ExitHint.from(0, 61, 4, 0F, EXIT).heightKey());
+    }
+}

@@ -103,6 +103,7 @@ LOS MODOS
 COOP (1-8)
 Todos contra
 Slender. 15 min.
+Solo, es más suave.
 
 ASIM (3-9)
 Uno de vosotros
@@ -189,8 +190,9 @@ Se oye a 18
 bloques.
 
 En la huida, una
-campana suena desde
-la salida.
+campana suena en
+la salida y una
+flecha la señala.
 
 ----- Página 15 -----
 CONSEJOS

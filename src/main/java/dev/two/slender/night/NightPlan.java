@@ -1,5 +1,6 @@
 package dev.two.slender.night;
 
+import dev.two.slender.logic.SoloRules;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -39,10 +40,14 @@ public final class NightPlan {
     }
 
     public double aggression(int phase, int collected, int total, double secsSincePage, boolean escape) {
+        return aggression(phase, collected, total, secsSincePage, escape, SoloRules.GROUP);
+    }
+
+    public double aggression(int phase, int collected, int total, double secsSincePage, boolean escape, SoloRules rules) {
         if (escape) {
-            return 10.0 + this.s.escapePerPhase() * (phase - 1);
+            return rules.escapeAggression() + this.s.escapePerPhase() * (phase - 1);
         }
-        double progress = total <= 0 ? 0 : 8.0 * collected / total;
+        double progress = total <= 0 ? 0 : 8.0 * collected / total * rules.pageWeight();
         return Math.min(8.0, progress + Math.floor(secsSincePage / 90.0)) + this.s.aggressionPerPhase() * (phase - 1);
     }
 

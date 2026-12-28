@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.two.slender.logic.SoloRules;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -25,7 +26,7 @@ class PhaseHooksContractTest {
             }
 
             @Override
-            public double aggression(int collected, int total, double secsSincePage, boolean escape) {
+            public double aggression(int collected, int total, double secsSincePage, boolean escape, SoloRules rules) {
                 return 1.0;
             }
         };

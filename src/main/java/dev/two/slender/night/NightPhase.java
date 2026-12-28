@@ -1,5 +1,6 @@
 package dev.two.slender.night;
 
+import dev.two.slender.logic.SoloRules;
 import dev.two.slender.config.SlenderConfig;
 import dev.two.slender.game.Game;
 import dev.two.slender.game.PhaseHooks;
@@ -154,8 +155,8 @@ public final class NightPhase implements PhaseHooks {
     }
 
     @Override
-    public double aggression(int collected, int total, double secsSincePage, boolean escape) {
-        double a = this.plan.aggression(this.phase, collected, total, secsSincePage, escape)
+    public double aggression(int collected, int total, double secsSincePage, boolean escape, SoloRules rules) {
+        double a = this.plan.aggression(this.phase, collected, total, secsSincePage, escape, rules)
                 + dev.two.slender.night.items.GroupPower.aggression(this.powerSteps, this.items().powerAggression());
         if (this.bonus == dev.two.slender.night.items.GroupBonus.SLOWER_SLENDER) {
             a -= 0.5;

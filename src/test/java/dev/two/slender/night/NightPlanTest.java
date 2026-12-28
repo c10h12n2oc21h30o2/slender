@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.two.slender.logic.DirectorMath;
+import dev.two.slender.logic.SoloRules;
 import java.util.EnumSet;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -17,6 +19,18 @@ class NightPlanTest {
                 NightPlan.ORDER);
         assertEquals("hw_terrenos", NightPlan.sectionOf(1));
         assertEquals("hw_torres", NightPlan.sectionOf(7));
+    }
+
+    /** 1.13: en solitario cada página empuja la mitad y la huida es más suave; la fase sigue sumando. */
+    @Test
+    void aloneTheNightPushesLess() {
+        SoloRules solo = new SoloRules(0.5, false, 8, 6.0);
+        assertEquals(4.0, plan.aggression(1, 1, 2, 0, false), 1e-9);
+        assertEquals(2.0, plan.aggression(1, 1, 2, 0, false, solo), 1e-9);
+        assertEquals(6.0, plan.aggression(1, 2, 2, 0, true, solo), 1e-9);
+        assertEquals(7.8, plan.aggression(7, 6, 6, 0, true, solo), 1e-9);
+        assertTrue(DirectorMath.creepSpeedPerTick(plan.aggression(7, 6, 6, 0, true, solo)) * 20 < 4.3,
+                "ni en la última fase corre más que andando");
     }
 
     /** Tabla de la spec §5.2 (14 sitios por sección). */

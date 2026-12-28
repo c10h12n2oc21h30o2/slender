@@ -1,5 +1,6 @@
 package dev.two.slender.config;
 
+import dev.two.slender.logic.SoloRules;
 import java.util.List;
 import org.bukkit.configuration.file.FileConfiguration;
 
@@ -61,6 +62,8 @@ public final class SlenderConfig {
     public final boolean escapeHint;
     /** Segundos sin páginas hasta que la más cercana empieza a susurrar (1.12); 0 = quitada. */
     public final int pageHintSeconds;
+    /** Reglas de quien juega solo (1.13). */
+    public final SoloRules solo;
 
     public SlenderConfig(FileConfiguration var1) {
         this.world = var1.getString("world", "slender");
@@ -117,6 +120,9 @@ public final class SlenderConfig {
         this.hubMist = var1.getBoolean("vestibulo.bruma", true);
         this.escapeHint = var1.getBoolean("game.escape-hint", true);
         this.pageHintSeconds = var1.getInt("game.page-hint-seconds", 120);
+        this.solo = new SoloRules(var1.getDouble("game.solo.page-weight", 0.5),
+                var1.getBoolean("game.solo.front-appear", false), var1.getInt("game.solo.escape-grace-seconds", 8),
+                var1.getDouble("game.solo.escape-aggression", 6.0));
         List var2 = var1.getStringList("page-phrases");
         this.pagePhrases = var2.isEmpty() ? List.of("SIEMPRE MIRA") : List.copyOf(var2);
     }

@@ -2,6 +2,7 @@ package dev.two.slender.night;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import dev.two.slender.logic.SoloRules;
 import dev.two.slender.night.items.House;
 import dev.two.slender.night.items.Loadout;
 import java.util.List;
@@ -28,6 +29,6 @@ class NightPhaseRulesTest {
         NightPhase ph = new NightPhase((p, r) -> {
         }, s, plan, set, null, null, Set.of(), 3, List.of(a, b, c));
         assertEquals(plan.staticFactor(s.phase) * 1.04, ph.staticFactor(), 1e-9);
-        assertEquals(plan.aggression(s.phase, 0, 3, 0, false) + 0.5, ph.aggression(0, 3, 0, false), 1e-9);
+        assertEquals(plan.aggression(s.phase, 0, 3, 0, false) + 0.5, ph.aggression(0, 3, 0, false, SoloRules.GROUP), 1e-9);
     }
 }

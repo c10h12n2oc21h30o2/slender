@@ -3,6 +3,7 @@ package dev.two.slender.game;
 import dev.two.slender.config.SlenderConfig;
 import dev.two.slender.logic.DirectorMath;
 import dev.two.slender.logic.IsolationTracker;
+import dev.two.slender.logic.SoloRules;
 import dev.two.slender.logic.TargetSelector;
 import dev.two.slender.logic.Vec3;
 import dev.two.slender.map.ArenaMap;
@@ -30,6 +31,8 @@ public final class Director {
     private final SlenderBody body;
     private final ArenaMap map;
     private final BiConsumer<Player, String> killer;
+    /** Más suave si la partida empezó con un solo superviviente. */
+    private final SoloRules rules;
     private final IsolationTracker isolation;
     private UUID target;
     private long targetSince;
@@ -44,7 +47,9 @@ public final class Director {
     /** Lumos Máxima: hasta este tick Slender no aparece ni se mueve. */
     private long banishedUntil = Long.MIN_VALUE;
 
-    public Director(SlenderConfig var1, SightService var2, SlenderBody var3, ArenaMap var4, BiConsumer<Player, String> var5) {
+    public Director(SlenderConfig var1, SightService var2, SlenderBody var3, ArenaMap var4, BiConsumer<Player, String> var5,
+            SoloRules rules) {
+        this.rules = rules;
         this.cfg = var1;
         this.sight = var2;
         this.body = var3;
@@ -79,9 +84,9 @@ public final class Director {
         this.lureMax = max;
     }
 
-    /** Quita el cuerpo y no lo vuelve a poner hasta untilTick (Lumos Máxima). */
+    /** Quita el cuerpo y no lo vuelve a poner hasta untilTick (Lumos Máxima, o la ventaja al huir en solitario). */
     public void banish(long untilTick) {
-        this.banishedUntil = untilTick;
+        this.banishedUntil = Math.max(this.banishedUntil, untilTick);
         if (this.body.alive()) {
             this.body.remove();
         }
@@ -288,7 +293,7 @@ public final class Director {
     }
 
     private void teleport(Player var1, List<Player> var2, double var3, Random var5) {
-        if (var5.nextDouble() < DirectorMath.frontAppearChance(var3)) {
+        if (var5.nextDouble() < DirectorMath.frontAppearChance(var3, this.rules)) {
             Vec3 var6 = DirectorMath.frontPosition(SightService.vec(var1.getLocation()), SightService.dir(var1.getEyeLocation()), 4.0 + var5.nextDouble() * 2.0);
             Location var7 = SlenderBody.ground(new Location(var1.getWorld(), var6.x(), var6.y(), var6.z()), 3, 4);
             boolean var8 = var7 != null && DirectorMath.levelRank(var1.getLocation().getBlockY(), var7.getBlockY()) == 0;

@@ -1,8 +1,8 @@
-# Instalar Slender (v1.12.6-shopapi-dev2)
+# Instalar Slender (v1.13.0)
 
 1. Copia `Slender.jar` a la carpeta `plugins/` del servidor (desde tu PC):
    `scp C:\Users\kivi2\IdeaProjects\slender\Slender.jar USUARIO@IP:RUTA_DEL_SERVIDOR/plugins/`
-2. Reinicia el servidor (no uses /reload). `/version Slender` debe decir **1.12.6-shopapi-dev2**.
+2. Reinicia el servidor (no uses /reload). `/version Slender` debe decir **1.13.0**.
 3. No hace falta importar `slender` en Multiverse: el plugin crea y carga el mundo él solo en cada arranque.
    (Si aun así lo quieres en Multiverse: `/mv import slender normal --generator Slender --skip-folder-check`,
    pero entonces Multiverse puede forzar modo supervivencia en ese mundo.)
@@ -19,6 +19,20 @@
    Sin skin, Slender es un Enderman.
 6. Genera el vestíbulo y los mapas (uno detrás de otro): `/slender build all`
    (solo el vestíbulo: `/slender build vestibulo`). Con las 7 secciones de Hogwarts, `all` tarda unos 25–35 min.
+
+## Novedades 1.13.0: jugar solo ya no es imposible, y flecha a la salida
+
+Para tenerlo: cambia el jar y reinicia. No hay que reconstruir mapas.
+
+- **Si la partida empieza con un solo superviviente**, Slender aprieta menos: cada página sube su agresividad la
+  mitad, nunca aparece delante, y al abrirse la salida hay 8 segundos sin él. Después persigue más despacio de lo que
+  se anda (3,4 bloques por segundo en una partida normal y hasta 4,1 en la última fase de LA NOCHE ENTERA; andando
+  son 4,3). Con 2 o más jugadores no cambia nada.
+- **En la huida, cada superviviente ve una flecha a la salida** junto a la batería: «Salida ↗ 96», con la distancia en
+  bloques y, si hay un desnivel de 4 o más, «(31 abajo)». Se quita con `game.escape-hint: false`, igual que la campana.
+- Ajustes nuevos en `config.yml`, que se añaden solos: `game.solo.page-weight` (0.5), `front-appear` (false),
+  `escape-grace-seconds` (8) y `escape-aggression` (6; en grupo es 10, y con 8 o más corre más que andando).
+- TwoEconomy también paga en solitario: al ser más fácil, se cobrará más.
 
 ## Novedades 1.12.6: páginas de Terrenos sin acantilados
 

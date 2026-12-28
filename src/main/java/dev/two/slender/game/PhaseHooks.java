@@ -1,5 +1,6 @@
 package dev.two.slender.game;
 
+import dev.two.slender.logic.SoloRules;
 import java.util.UUID;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
@@ -16,7 +17,7 @@ public interface PhaseHooks {
 
     int timeSeconds(int pages);
 
-    double aggression(int collected, int total, double secsSincePage, boolean escape);
+    double aggression(int collected, int total, double secsSincePage, boolean escape, SoloRules rules);
 
     default boolean dormantAllowed() {
         return true;

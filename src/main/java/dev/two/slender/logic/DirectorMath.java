@@ -13,7 +13,16 @@ public final class DirectorMath {
     }
 
     public static double aggression(int var0, double var1, boolean var3) {
-        return var3 ? 10.0 : Math.min(8.0, (double)var0 + Math.floor(var1 / 90.0));
+        return aggression(var0, var1, var3, SoloRules.GROUP);
+    }
+
+    public static double aggression(int pages, double secsSincePage, boolean escape, SoloRules rules) {
+        return escape ? rules.escapeAggression()
+                : Math.min(8.0, pages * rules.pageWeight() + Math.floor(secsSincePage / 90.0));
+    }
+
+    public static double frontAppearChance(double aggression, SoloRules rules) {
+        return rules.frontAppear() ? frontAppearChance(aggression) : 0.0;
     }
 
     public static double teleportIntervalSeconds(double var0) {

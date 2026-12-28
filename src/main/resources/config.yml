@@ -11,10 +11,15 @@ game:
   countdown-seconds: 20
   full-countdown-seconds: 5
   escape-seconds: 60          # mínimo; si la salida queda lejos de las páginas (instituto) se alarga solo
-  escape-hint: true           # en la huida: campana que suena desde la salida y chispas de alma en la reja
+  escape-hint: true           # en la huida: campana desde la salida, chispas en la reja y flecha junto a la batería
   page-hint-seconds: 120      # sin coger páginas este tiempo, la más cercana susurra (cada 12-20 s, a 18 bloques); 0 = no
   end-seconds: 10
   batteries-per-game: 6
+  solo:                       # si la partida empieza con un solo superviviente; con 2 o más no cambia nada
+    page-weight: 0.5          # cuánto sube la agresividad cada página (1 = como en grupo)
+    front-appear: false       # que Slender pueda aparecer justo delante
+    escape-grace-seconds: 8   # segundos sin Slender al abrirse la salida
+    escape-aggression: 6      # en la huida (en grupo, 10); con 8 o más corre más que andando
   coop:
     min-players: 1
     max-players: 8
@@ -181,6 +186,9 @@ messages:
   page-title: "<dark_red>{phrase}</dark_red>"
   escape-start: "<dark_red><bold>¡La salida está abierta!</bold></dark_red> <gray>Tenéis {seconds} segundos.</gray>"
   escaped: "<green>{player} ha escapado.</green>"
+  salida-flecha: "<gold>Salida {arrow} <white>{distance}</white></gold>"
+  salida-abajo: " <gray>({height} abajo)</gray>"
+  salida-arriba: " <gray>({height} arriba)</gray>"
   died: "<dark_red>{player} ha desaparecido…</dark_red>"
   slender-left: "<gray>Slender ha abandonado la partida.</gray>"
   win-survivors: "<green><bold>Habéis escapado.</bold></green>"

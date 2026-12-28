@@ -37,6 +37,6 @@ class BookTextTest {
             }
         }
         assertEquals(19, BookText.parse(res("guia")).pages().size());
-        assertEquals(77, BookText.parse(res("noche")).pages().size());
+        assertEquals(78, BookText.parse(res("noche")).pages().size());
     }
 }

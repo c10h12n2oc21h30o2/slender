@@ -1,5 +1,6 @@
 package dev.two.slender.config;
 
+import dev.two.slender.logic.SoloRules;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 import java.io.InputStreamReader;
@@ -50,6 +51,18 @@ class ConfigFileTest {
         assertFalse(new SlenderConfig(y).escapeHint);
         y.set("game.escape-hint", null);
         assertTrue(new SlenderConfig(y).escapeHint, "sin la clave: puesta");
+    }
+
+    /** 1.13: reglas de quien juega solo, y la flecha a la salida. */
+    @Test
+    void soloRulesAndExitArrowDefaults() {
+        SoloRules want = new SoloRules(0.5, false, 8, 6.0);
+        assertEquals(want, new SlenderConfig(load()).solo);
+        assertEquals(want, new SlenderConfig(new YamlConfiguration()).solo, "sin las claves, lo mismo");
+        YamlConfiguration y = load();
+        for (String k : List.of("salida-flecha", "salida-abajo", "salida-arriba")) {
+            assertNotNull(y.getString("messages." + k), "falta messages." + k);
+        }
     }
 
     @Test
