@@ -33,4 +33,13 @@ class ExitHintTest {
         assertEquals(6, above.height());
         assertEquals("", ExitHint.from(0, 61, 4, 0F, EXIT).heightKey());
     }
+
+    @Test
+    void followsTheCorridorWhenItKnowsTheWay() {
+        // la salida queda al sur, pero el camino sale hacia el este
+        ExitHint h = ExitHint.along(0, 58, 4, 0F, EXIT, 6.5, 4.0, 240.4);
+        assertEquals("←", h.arrow()); // mirando al sur, el este queda a la izquierda
+        assertEquals(240, h.distance());
+        assertEquals("salida-abajo", ExitHint.along(0, 89, 4, 0F, EXIT, 6.5, 4.0, 240.4).heightKey());
+    }
 }

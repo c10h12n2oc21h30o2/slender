@@ -1,0 +1,125 @@
+package dev.two.slender.logic;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import dev.two.slender.map.BlockPos;
+import dev.two.slender.map.Zone;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+/** 1.16: el camino andando hasta la salida. */
+class WayOutTest {
+    /**
+     * Plano visto desde arriba (x hacia la derecha, z hacia abajo): '.' suelo a ras, un dígito es la altura del
+     * suelo, '#' una pared y 'w' un foso de agua de 3 de hondo. A ras se pisa en y = 1.
+     */
+    private static WayOut scene(WayOut.Columns allowed, int sx, int sz, int ex, int ez, String... rows) {
+        int stone = BlockShape.of("minecraft:stone");
+        int water = BlockShape.of("minecraft:water[level=0]");
+        WayOut.Cells cells = (x, y, z) -> {
+            if (z < 0 || z >= rows.length || x < 0 || x >= rows[z].length()) {
+                return BlockShape.EMPTY;
+            }
+            char c = rows[z].charAt(x);
+            if (c == '#') {
+                return y <= 4 ? stone : BlockShape.EMPTY;
+            }
+            if (c == 'w') {
+                return y <= -3 ? stone : y <= 0 ? water : BlockShape.EMPTY;
+            }
+            return y <= (c == '.' ? 0 : c - '0') ? stone : BlockShape.EMPTY;
+        };
+        int sh = height(rows, sx, sz);
+        int eh = height(rows, ex, ez);
+        return WayOut.compute(cells, List.of(new BlockPos(sx, sh + 1, sz)),
+                new Zone(new BlockPos(0, -10, 0), new BlockPos(rows[0].length() - 1, 20, rows.length - 1)),
+                new Zone(new BlockPos(ex, eh + 1, ez), new BlockPos(ex, eh + 2, ez)), allowed);
+    }
+
+    private static int height(String[] rows, int x, int z) {
+        char c = rows[z].charAt(x);
+        return Character.isDigit(c) ? c - '0' : 0;
+    }
+
+    private static WayOut scene(int sx, int sz, int ex, int ez, String... rows) {
+        return scene((x, z) -> true, sx, sz, ex, ez, rows);
+    }
+
+    @Test
+    void theDistanceIsTheWalkNotTheStraightLine() {
+        WayOut.Way way = scene(0, 0, 5, 0,
+                "..#...",
+                "..#...",
+                "..#...",
+                "......").from(0.5, 1, 0.5).orElseThrow();
+        assertTrue(way.distance() > 8 && way.distance() < 12, "rodea la pared (en recta son 5): " + way.distance());
+        assertTrue(way.z() > 0.5, "apunta hacia el hueco, no a través de la pared: " + way);
+    }
+
+    @Test
+    void openGroundIsCrossedDiagonally() {
+        String row = "..........";
+        WayOut.Way way = scene(0, 0, 9, 9, row, row, row, row, row, row, row, row, row, row)
+                .from(0.5, 1, 0.5).orElseThrow();
+        assertEquals(12.7, way.distance(), 1.0);
+    }
+
+    @Test
+    void aLongCorridorPointsFarAhead() {
+        WayOut.Way way = scene(0, 0, 15, 0, "................").from(0.5, 1, 0.5).orElseThrow();
+        assertTrue(way.x() >= 6.5, "apunta lejos: " + way);
+        assertEquals(15, way.distance(), 0.01);
+    }
+
+    @Test
+    void youCanDropDownButNotClimbAWall() {
+        assertTrue(scene(0, 0, 5, 0, "444...").from(0.5, 5, 0.5).isPresent(), "desde la meseta se salta abajo");
+        assertTrue(scene(5, 0, 0, 0, "444...").from(5.5, 1, 0.5).isEmpty(), "desde abajo no se sube 4 bloques");
+    }
+
+    @Test
+    void oneBlockStepsAreClimbedByJumpingButNotTwo() {
+        assertTrue(scene(0, 0, 4, 0, "01234").from(0.5, 1, 0.5).isPresent());
+        assertTrue(scene(0, 0, 2, 0, "022").from(0.5, 1, 0.5).isEmpty());
+    }
+
+    @Test
+    void waterCanBeSwumAcrossAndOutOf() {
+        WayOut way = scene(0, 0, 6, 0, "..www..");
+        assertTrue(way.from(0.5, 1, 0.5).isPresent(), "se cruza nadando");
+        assertTrue(way.from(3.5, -2, 0.5).isPresent(), "desde el fondo del foso se sale");
+        WayOut.Way across = way.from(0.5, 1, 0.5).orElseThrow();
+        assertTrue(across.effort() > across.distance() + 2, "nadando se tarda más: " + across);
+    }
+
+    @Test
+    void theArrowTakesTheStairsInsteadOfJumpingOffACliff() {
+        // meseta de 5: tirándose son 9 bloques; bajando por la escalera de la fila de abajo, unos 12
+        WayOut.Way way = scene(0, 0, 9, 0,
+                "555.......",
+                "5.........",
+                "54321.....").from(0.5, 6, 0.5).orElseThrow();
+        assertTrue(way.z() > 0.5, "apunta a la escalera: " + way);
+        assertTrue(way.distance() > 10, "la distancia es la de la escalera: " + way);
+    }
+
+    @Test
+    void columnsOutsideTheZoneAreNotUsed() {
+        assertTrue(scene((x, z) -> !(x == 2 && z == 2), 0, 0, 4, 0, "..#..", "..#..", ".....")
+                .from(0.5, 1, 0.5).isEmpty());
+    }
+
+    @Test
+    void jumpingOrHuggingAWallStillFindsTheWay() {
+        WayOut way = scene(0, 0, 4, 0, ".....");
+        assertTrue(way.from(0.5, 2.2, 0.5).isPresent(), "en pleno salto");
+        assertTrue(way.from(2.5, 1, 1.2).isPresent(), "con los pies casi en la columna de al lado");
+        assertEquals(0, way.from(4.5, 1, 0.5).orElseThrow().distance(), 0.01);
+    }
+
+    @Test
+    void noWayMeansNoHint() {
+        assertTrue(scene(0, 0, 2, 0, ".#.").from(0.5, 1, 0.5).isEmpty());
+    }
+}

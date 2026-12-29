@@ -727,3 +727,108 @@ def test_ambient_glow():
         floor = cells(s['floor'])
         lit = sum(1 for c in floor if ((lamps - np.array(c)) ** 2).sum(axis=1).min() <= 8 ** 2)
         assert lit >= 0.97 * len(floor), (s['id'], lit, len(floor))
+
+
+def test_shipped_bar_gates_fill_their_opening():
+    """1.16: las rejas van de pared a pared (a los lados, más reja o algo macizo) y unidas; sueltas se rodeaban."""
+    vol = load_volume()
+    path = os.path.join(os.path.dirname(__file__), '..', '..', '..', 'src', 'main', 'resources', 'maps', 'hogwarts',
+                        'secciones.json')
+    with open(path, encoding='utf-8') as f:
+        shipped = json.load(f)
+    for s in shipped['sections']:
+        if 'iron_bars' not in s['gateBlock']:
+            continue
+        v = placed(vol, s)
+        cells = {p3(g) for g in s['gate']}
+        xs, zs = {x for x, _, _ in cells}, {z for _, _, z in cells}
+        if len(xs) > 1 and len(zs) > 1:
+            continue        # la arcada de Terrenos es una U, no un plano
+        along = (0, 1) if len(xs) == 1 else (1, 0)
+        faces = ('north', 'south') if along == (0, 1) else ('east', 'west')
+        assert all(face + '=true' in s['gateBlock'] for face in faces), (s['id'], s['gateBlock'])
+        for x, y, z in cells:
+            for sign in (-1, 1):
+                n = (x + sign * along[0], y, z + sign * along[1])
+                assert n in cells or gamereach.shape(v.get(*n))[1] >= 16, (s['id'], (x, y, z), n, v.get(*n))
+
+
+def exit_reached_with_gate_closed(vol, s):
+    """Casillas de la salida a las que se llega desde los spawns sin abrir la verja."""
+    v = placed(vol, s)
+    for p, st in s.get('lanterns', []):
+        v.set(*p3(p), st)
+    H, L, W = vol.data.shape
+    zone = None
+    if 'zone' in s:
+        zone = np.zeros((L, W), bool)
+        zone.reshape(-1)[content.decode_cells(s['zone'])] = True
+    floor_y = min(i // (W * L) for i in content.decode_cells(s['floor'])) - 6
+    b = s['bounds']
+    cols = gamereach.explore(gamereach.Grid(v), [p3(x) for x in s['spawns']],
+                             (b[0] - 1, b[1] - 1, b[2] + 1, b[3] + 1), floor_y, zone)
+    (x1, y1, z1), (x2, y2, z2) = (p3(e) for e in s['exit'])
+    gate = {p3(g) for g in s['gate']}
+    return [(x, y, z) for x in range(x1, x2 + 1) for y in range(y1, y2 + 1) for z in range(z1, z2 + 1)
+            if (x, y, z) not in gate and gamereach.stands(cols, x, y, z)]
+
+
+@needs_volume
+def test_shipped_closed_gate_blocks_the_exit():
+    """1.16: con la verja cerrada no se llega a la salida (en el patio y las mazmorras se rodeaba)."""
+    vol = load_volume()
+    path = os.path.join(os.path.dirname(__file__), '..', '..', '..', 'src', 'main', 'resources', 'maps', 'hogwarts',
+                        'secciones.json')
+    with open(path, encoding='utf-8') as f:
+        shipped = json.load(f)
+    for s in shipped['sections']:
+        if s['id'] not in ('hw_mazmorras', 'hw_patio', 'hw_terrenos'):
+            continue    # en las demás la zona de salida asoma una o dos casillas a este lado de la verja
+        got = exit_reached_with_gate_closed(vol, s)
+        assert not got, (s['id'], len(got), got[:5])
+
+
+def note_readable(grid, cols, pos, facing):
+    """Un cartel se lee desde donde se llega, a menos de 6 bloques, de frente y sin nada en medio."""
+    x, y, z = pos
+    fx, fz = FACE[facing]
+    target = (x + 0.5 - fx * 0.42, y + 0.5, z + 0.5 - fz * 0.42)
+    for dx in range(-6, 7):
+        for dz in range(-6, 7):
+            for h in cols.get((x + dx, z + dz), ()):
+                off = (x + dx + 0.5 - target[0], h / 16 + 1.62 - target[1], z + dz + 0.5 - target[2])
+                d = sum(o * o for o in off) ** 0.5
+                if d <= 6 and off[0] * fx + off[2] * fz >= 0.45 * d and not gamereach._blocked(
+                        grid, (x + dx + 0.5, h / 16 + 1.62, z + dz + 0.5), target):
+                    return True
+    return False
+
+
+def reach_as_built(vol, s):
+    v = placed(vol, s)
+    for p, st in s.get('lanterns', []):
+        v.set(*p3(p), st)
+    b = s['bounds']
+    grid = gamereach.Grid(v)
+    floor_y = min(i // (vol.data.shape[2] * vol.data.shape[1]) for i in content.decode_cells(s['floor'])) - 6
+    zone = None
+    if 'zone' in s:
+        zone = np.zeros(vol.data.shape[1:], bool)
+        zone.reshape(-1)[content.decode_cells(s['zone'])] = True
+    return v, grid, gamereach.explore(grid, [p3(x) for x in s['spawns']],
+                                      (b[0] - 1, b[1] - 1, b[2] + 1, b[3] + 1), floor_y, zone)
+
+
+@needs_volume
+def test_shipped_notes_can_be_read():
+    """1.16: había notas en lo alto de una pared o donde no se llega; no las leía nadie."""
+    vol = load_volume()
+    path = os.path.join(os.path.dirname(__file__), '..', '..', '..', 'src', 'main', 'resources', 'maps', 'hogwarts',
+                        'secciones.json')
+    with open(path, encoding='utf-8') as f:
+        shipped = json.load(f)
+    bad = []
+    for s in shipped['sections']:
+        _, grid, cols = reach_as_built(vol, s)
+        bad += [(s['id'], n['pos']) for n in s['notes'] if not note_readable(grid, cols, p3(n['pos']), n['facing'])]
+    assert not bad, bad

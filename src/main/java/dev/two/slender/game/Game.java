@@ -7,6 +7,7 @@ import dev.two.slender.logic.DirectorMath;
 import dev.two.slender.logic.SoloRules;
 import dev.two.slender.logic.EscapeLedger;
 import dev.two.slender.logic.EscapeTime;
+import dev.two.slender.logic.WayOut;
 import dev.two.slender.logic.PageSelector;
 import dev.two.slender.logic.TimeRules;
 import dev.two.slender.map.ArenaMap;
@@ -108,6 +109,10 @@ public final class Game {
     /** El centro de la salida y las alturas de su columna de chispas: una vez por huida, no cada medio segundo. */
     private double[] beaconCenter;
     private List<Double> beaconColumn;
+    /** El camino andando a la salida (1.16): se calcula al empezar la noche; null hasta que está. */
+    private WayOut wayOut;
+    private BukkitTask wayOutTask;
+    private int wayOutRun;
     /** Durante stop(): la fase de la noche que acabe ahora no cuenta. */
     private boolean stopping;
     /** Integración (diario y estadísticas): mira la partida sin cambiar sus reglas; null = nadie mira. */
@@ -457,6 +462,7 @@ public final class Game {
             this.beacon = null;
             this.beaconColumn = null;
             this.holdChunks(true);
+            this.findWayOut();
             this.startTick = this.tick;
             this.lastPageTick = this.tick;
             this.whisper = new PageWhisper(this.cfg.pageHintSeconds, this.tick);
@@ -889,8 +895,8 @@ public final class Game {
         if (this.director != null && this.solo.escapeGraceSeconds() > 0) {
             this.director.banish(this.tick + 20L * this.solo.escapeGraceSeconds());
         }
-        this.escapeTotal = TimeRules.scaled(EscapeTime.seconds(this.cfg.escapeSeconds, this.map.farthestPageFromExit()),
-                this.aliveSurvivors().size(), this.cfg.timeByPlayers);
+        this.escapeTotal = TimeRules.scaled(EscapeTime.seconds(this.cfg.escapeSeconds, this.map.farthestPageFromExit(),
+                this.longestWalk()), this.aliveSurvivors().size(), this.cfg.timeByPlayers);
         this.escapeLeft = this.escapeTotal;
         Iterator var1 = this.map.gate().iterator();
 
@@ -914,11 +920,47 @@ public final class Game {
 
     }
 
-    /** «Salida ↗ 96 (31 abajo)» junto a la batería, para quien huye (1.13). */
+    /** Busca en segundo plano el camino a la salida (1.16); mientras no está, la flecha va en línea recta. */
+    private void findWayOut() {
+        this.dropWayOut();
+        if (!this.map.hasExit()) {
+            return;
+        }
+        int run = this.wayOutRun;
+        this.wayOutTask = WayOutLoader.load(this.plugin, this.world, this.map, this.lake == null ? null : this.lake.zone(),
+                way -> {
+                    if (run == this.wayOutRun) {
+                        this.wayOut = way;
+                    }
+                });
+    }
+
+    private void dropWayOut() {
+        this.wayOutRun++;
+        this.wayOut = null;
+        if (this.wayOutTask != null) {
+            this.wayOutTask.cancel();
+            this.wayOutTask = null;
+        }
+    }
+
+    private java.util.Optional<WayOut.Way> way(Location at) {
+        return this.wayOut == null ? java.util.Optional.empty() : this.wayOut.from(at.getX(), at.getY(), at.getZ());
+    }
+
+    /** Lo que le queda andando al que está más lejos (0 si no se sabe): para el tiempo de la huida. */
+    private double longestWalk() {
+        return this.aliveSurvivors().stream().mapToDouble(p -> this.way(p.getLocation()).map(WayOut.Way::effort).orElse(0.0))
+                .max().orElse(0.0);
+    }
+
+    /** «Salida ↗ 96 (31 abajo)» junto a la batería, para quien huye (1.13); por los pasillos desde 1.16. */
     private Component exitHint(Player p) {
         Location at = p.getLocation();
-        ExitHint h = ExitHint.from(at.getX(), at.getY(), at.getZ(), at.getYaw(),
-                EscapeBeacon.center(this.map.exitMin(), this.map.exitMax()));
+        double[] exit = EscapeBeacon.center(this.map.exitMin(), this.map.exitMax());
+        ExitHint h = this.way(at)
+                .map(w -> ExitHint.along(at.getX(), at.getY(), at.getZ(), at.getYaw(), exit, w.x(), w.z(), w.distance()))
+                .orElseGet(() -> ExitHint.from(at.getX(), at.getY(), at.getZ(), at.getYaw(), exit));
         Component line = Component.text("   ").append(this.msg.get("salida-flecha", "arrow", h.arrow(),
                 "distance", String.valueOf(h.distance())));
         return h.heightKey().isEmpty() ? line : line.append(this.msg.get(h.heightKey(), "height", String.valueOf(h.height())));
@@ -1156,6 +1198,7 @@ public final class Game {
             this.leave(var2, LeaveReason.RESET);
         }
 
+        this.dropWayOut();
         this.cleanupWorld();
         if (this.loop != null) {
             this.loop.cancel();

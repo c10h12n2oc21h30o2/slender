@@ -324,33 +324,33 @@
  "notes": [
   {
    "pos": [
-    -203,
-    83,
-    479
+    -201,
+    81,
+    477
    ],
-   "facing": "WEST",
+   "facing": "EAST",
    "lines": [
     "Mesas puestas",
     "y nadie cena.",
     "Las velas",
     "flotan bajas."
    ],
-   "support": "minecraft:stone_bricks"
+   "support": "minecraft:bookshelf"
   },
   {
    "pos": [
     -150,
-    130,
-    460
+    127,
+    458
    ],
-   "facing": "WEST",
+   "facing": "NORTH",
    "lines": [
     "Los retratos",
     "están vacíos.",
     "Se han ido",
     "todos. ¿Adónde?"
    ],
-   "support": "minecraft:cobblestone"
+   "support": "minecraft:polished_andesite"
   }
  ],
  "phrases": [

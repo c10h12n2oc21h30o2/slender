@@ -185,7 +185,8 @@ suena la campana.
 Tenéis que salir
 por ella. Una
 flecha en pantalla
-dice dónde está.
+os marca el
+camino.
 
 En la fase 1 Él
 tarda un minuto en

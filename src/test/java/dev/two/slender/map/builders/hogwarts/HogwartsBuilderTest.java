@@ -25,7 +25,7 @@ class HogwartsBuilderTest {
             List<HogwartsBuilder.Placement> ps = new HogwartsBuilder(s).placements();
             for (BlockPos g : s.gate()) {
                 boolean closed = ps.contains(new HogwartsBuilder.Placement(g, s.gateBlock()))
-                        || ps.contains(new HogwartsBuilder.Placement(g, s.gateBlock() + "[waterlogged=true]"));
+                        || ps.contains(new HogwartsBuilder.Placement(g, HogwartsBuilder.waterlogged(s.gateBlock())));
                 assertTrue(closed, s.id() + " verja abierta en " + g);
             }
             // la verja va después de los derrumbes y las velas: nada la pisa
@@ -93,12 +93,20 @@ class HogwartsBuilderTest {
         for (HogwartsSections.Section s : HogwartsSections.resource()) {
             List<HogwartsBuilder.Placement> ps = new HogwartsBuilder(s).placements();
             for (int i = 0; i < s.gate().size(); i++) {
-                String want = s.gateWet().contains(i) ? s.gateBlock() + "[waterlogged=true]" : s.gateBlock();
+                String want = s.gateWet().contains(i) ? HogwartsBuilder.waterlogged(s.gateBlock()) : s.gateBlock();
                 assertTrue(ps.contains(new HogwartsBuilder.Placement(s.gate().get(i), want)), s.id() + " " + i);
             }
             wet += s.gateWet().size();
         }
-        assertEquals(4, wet);   // la reja de Terrenos está en seco desde 1.14
+        assertEquals(6, wet);   // todas en el canal de las mazmorras; la reja de Terrenos está en seco desde 1.14
+    }
+
+    /** Barrotes unidos y bajo el agua: las dos cosas en el mismo bloque. */
+    @Test
+    void wetBarsKeepTheirJoins() {
+        assertEquals("minecraft:iron_bars[waterlogged=true]", HogwartsBuilder.waterlogged("minecraft:iron_bars"));
+        assertEquals("minecraft:iron_bars[north=true,south=true,waterlogged=true]",
+                HogwartsBuilder.waterlogged("minecraft:iron_bars[north=true,south=true]"));
     }
 
     /** La arcada del reloj son barrotes unidos: sueltos serían postes a un bloque y se pasaría entre ellos. */

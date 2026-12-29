@@ -193,7 +193,8 @@ bloques.
 En la huida, una
 campana suena en
 la salida y una
-flecha la señala.
+flecha te lleva
+hasta ella.
 
 ----- Página 15 -----
 CONSEJOS

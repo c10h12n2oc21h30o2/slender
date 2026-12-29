@@ -148,10 +148,16 @@ public final class HogwartsBuilder implements MapBuilder {
         }
         for (int i = 0; i < this.s.gate().size(); i++) {
             // las rejas que estaban en agua van anegadas (si no, secan el túnel)
-            String st = this.s.gateWet().contains(i) ? this.s.gateBlock() + "[waterlogged=true]" : this.s.gateBlock();
+            String st = this.s.gateWet().contains(i) ? waterlogged(this.s.gateBlock()) : this.s.gateBlock();
             out.add(new Placement(this.s.gate().get(i), st));
         }
         return out;
+    }
+
+    /** El mismo bloque bajo el agua, sin perder las uniones que ya lleve. */
+    static String waterlogged(String state) {
+        return state.endsWith("]") ? state.substring(0, state.length() - 1) + ",waterlogged=true]"
+                : state + "[waterlogged=true]";
     }
 
     /** Celda de delante de la pared de una página (donde va el marco). */

@@ -1,8 +1,8 @@
-# Instalar Slender (v1.15.0)
+# Instalar Slender (v1.16.0)
 
 1. Copia `Slender.jar` a la carpeta `plugins/` del servidor (desde tu PC):
    `scp C:\Users\kivi2\IdeaProjects\slender\Slender.jar USUARIO@IP:RUTA_DEL_SERVIDOR/plugins/`
-2. Reinicia el servidor (no uses /reload). `/version Slender` debe decir **1.15.0**.
+2. Reinicia el servidor (no uses /reload). `/version Slender` debe decir **1.16.0**.
 3. No hace falta importar `slender` en Multiverse: el plugin crea y carga el mundo él solo en cada arranque.
    (Si aun así lo quieres en Multiverse: `/mv import slender normal --generator Slender --skip-folder-check`,
    pero entonces Multiverse puede forzar modo supervivencia en ese mundo.)
@@ -19,6 +19,20 @@
    Sin skin, Slender es un Enderman.
 6. Genera el vestíbulo y los mapas (uno detrás de otro): `/slender build all`
    (solo el vestíbulo: `/slender build vestibulo`). Con las 7 secciones de Hogwarts, `all` tarda unos 25–35 min.
+
+## Novedades 1.16.0: la flecha te lleva, rejas que cierran y notas que se leen
+
+Para tenerlo: cambia el jar, reinicia y reconstruye cinco secciones de Hogwarts, una detrás de otra (unos 20 min):
+`/slender build hw_mazmorras`, `hw_comedor`, `hw_patio`, `hw_torres` y `hw_terrenos`.
+El ala este, las aulas, el bosque, el sanatorio y el maizal no hace falta.
+
+- **La flecha de la huida sigue los pasillos.** Indica por dónde ir y la distancia que queda andando, no en línea
+  recta. El camino se calcula al empezar la partida; hasta que está, o si no lo hubiera, apunta en recto como antes.
+- **La huida dura según lo que quede por andar** al que esté más lejos de la salida. Nunca menos que antes.
+- **Las rejas del patio y las mazmorras cierran de verdad.** Antes se pasaba por al lado. La página de la Sala de los
+  cromos se corre un bloque para quedar a este lado de la reja.
+- **Las notas se leen.** Cinco estaban donde no las podía leer nadie; ahora están a la altura de los ojos. La pista de
+  la torre del reloj queda cerca del punto de salida de Terrenos.
 
 ## Novedades 1.15.0: todo al alcance, más tiempo, más luz y la linterna quieta
 

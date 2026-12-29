@@ -301,9 +301,9 @@
  "notes": [
   {
    "pos": [
-    -167,
-    57,
-    392
+    -162,
+    59,
+    398
    ],
    "facing": "NORTH",
    "lines": [
@@ -312,22 +312,22 @@
     "hombre sin",
     "cara."
    ],
-   "support": "minecraft:andesite"
+   "support": "minecraft:stone"
   },
   {
    "pos": [
-    -141,
-    31,
-    353
+    -200,
+    60,
+    418
    ],
-   "facing": "EAST",
+   "facing": "NORTH",
    "lines": [
     "Voy a la torre",
     "del reloj. Si",
     "la reja cede,",
     "entro. -A.F."
    ],
-   "support": "minecraft:stone"
+   "support": "minecraft:dark_oak_planks"
   }
  ],
  "phrases": [

@@ -319,9 +319,9 @@
   },
   {
    "pos": [
-    -176,
-    131,
-    578
+    -171,
+    145,
+    571
    ],
    "facing": "NORTH",
    "lines": [
@@ -330,7 +330,7 @@
     "está cerrado.",
     "Algo contesta."
    ],
-   "support": "minecraft:stone_bricks"
+   "support": "minecraft:cracked_stone_bricks"
   }
  ],
  "phrases": [
