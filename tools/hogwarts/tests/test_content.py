@@ -832,3 +832,18 @@ def test_shipped_notes_can_be_read():
         _, grid, cols = reach_as_built(vol, s)
         bad += [(s['id'], n['pos']) for n in s['notes'] if not note_readable(grid, cols, p3(n['pos']), n['facing'])]
     assert not bad, bad
+
+
+def test_shipped_notes_are_not_overwritten():
+    """El constructor vacía al final la celda del marco de cada página: una nota allí, o su pared, desaparece."""
+    path = os.path.join(os.path.dirname(__file__), '..', '..', '..', 'src', 'main', 'resources', 'maps', 'hogwarts',
+                        'secciones.json')
+    with open(path, encoding='utf-8') as f:
+        shipped = json.load(f)
+    for s in shipped['sections']:
+        frames = {(p3(pg)[0] + FACE[pg.split('|')[1]][0], p3(pg)[1], p3(pg)[2] + FACE[pg.split('|')[1]][1])
+                  for pg in s['pages']}
+        for n in s['notes']:
+            x, y, z = p3(n['pos'])
+            fx, fz = FACE[n['facing']]
+            assert not {(x, y, z), (x - fx, y, z - fz)} & frames, (s['id'], n['pos'])

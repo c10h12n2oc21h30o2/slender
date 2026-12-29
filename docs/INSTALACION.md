@@ -1,8 +1,8 @@
-# Instalar Slender (v1.16.0)
+# Instalar Slender (v1.16.1)
 
 1. Copia `Slender.jar` a la carpeta `plugins/` del servidor (desde tu PC):
    `scp C:\Users\kivi2\IdeaProjects\slender\Slender.jar USUARIO@IP:RUTA_DEL_SERVIDOR/plugins/`
-2. Reinicia el servidor (no uses /reload). `/version Slender` debe decir **1.16.0**.
+2. Reinicia el servidor (no uses /reload). `/version Slender` debe decir **1.16.1**.
 3. No hace falta importar `slender` en Multiverse: el plugin crea y carga el mundo él solo en cada arranque.
    (Si aun así lo quieres en Multiverse: `/mv import slender normal --generator Slender --skip-folder-check`,
    pero entonces Multiverse puede forzar modo supervivencia en ese mundo.)
@@ -19,6 +19,13 @@
    Sin skin, Slender es un Enderman.
 6. Genera el vestíbulo y los mapas (uno detrás de otro): `/slender build all`
    (solo el vestíbulo: `/slender build vestibulo`). Con las 7 secciones de Hogwarts, `all` tarda unos 25–35 min.
+
+## Novedades 1.16.1: la nota del gramófono
+
+Para tenerlo: cambia el jar, reinicia y `/slender build hw_ala_este` (unos 4 min).
+
+- La nota del gramófono (ala este) no se veía nunca: estaba en la celda del marco de la página «Aula de castigo» y la
+  construcción la borraba. Se corre a la pared de al lado.
 
 ## Novedades 1.16.0: la flecha te lleva, rejas que cierran y notas que se leen
 
