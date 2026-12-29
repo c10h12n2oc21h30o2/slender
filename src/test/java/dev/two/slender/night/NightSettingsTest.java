@@ -26,8 +26,8 @@ class NightSettingsTest {
         assertEquals(1.5, d.playerFactor().floorEntry(9).getValue());
         assertEquals(2, d.pagesMin());
         assertEquals(12, d.pagesMax());
-        assertEquals(180, d.timeBase());
-        assertEquals(60, d.timePerPage());
+        assertEquals(240, d.timeBase());
+        assertEquals(90, d.timePerPage());
         assertEquals(2, d.candlesStart());
         assertEquals(4, d.candlesMax());
         assertEquals(8.0, d.altar().seconds());

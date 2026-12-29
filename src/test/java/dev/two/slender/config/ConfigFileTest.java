@@ -24,14 +24,18 @@ class ConfigFileTest {
         assertEquals(8, c.maxPlayers("coop"));
         assertEquals(3, c.minPlayers("asim"));
         assertEquals(9, c.maxPlayers("asim"));
-        assertEquals(900, c.timeLimit("coop"));
-        assertEquals(600, c.timeLimit("asim"));
-        assertEquals(60, c.escapeSeconds);
+        assertEquals(1200, c.timeLimit("coop"));
+        assertEquals(840, c.timeLimit("asim"));
+        assertEquals(90, c.escapeSeconds);
+        assertEquals(1800, dev.two.slender.logic.TimeRules.scaled(c.timeLimit("coop"), 1, c.timeByPlayers), "solo: 30 min");
+        assertEquals(1200, dev.two.slender.logic.TimeRules.scaled(c.timeLimit("coop"), 5, c.timeByPlayers));
         assertEquals(2000, c.buildMaxBlocksPerTick);
         assertEquals(15, c.buildMaxMsPerTick);
         assertTrue(c.pagePhrases.size() >= 8);
         assertTrue(c.escapeHint, "pista de la salida en la huida, puesta por defecto");
         assertEquals(120, c.pageHintSeconds, "pista de la página perdida a los 2 min");
+        assertFalse(c.permanentDarkness, "1.15: sin el efecto Oscuridad puesto toda la partida");
+        assertEquals(8, c.ambientLight, "1.15: luz tenue en Hogwarts");
     }
 
     /** Avisos del límite de Terrenos: en el agua el lago, en tierra la niebla (1.12). */

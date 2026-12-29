@@ -5,7 +5,7 @@ Los ficheros data/contenido/<id>.json van en coordenadas ORIGINALES, como seccio
 import json, os, random, sys
 from collections import deque
 import numpy as np
-from . import sections, walk, signs as signs_mod
+from . import reach as gamereach, sections, walk, signs as signs_mod
 from .volume import Volume
 
 HERE = os.path.dirname(__file__)
@@ -381,6 +381,57 @@ def _check_inside(sid: str, zone: np.ndarray, c: dict, spawns, gate) -> None:
         raise ValueError(f'{sid}: fuera de la zona: {out}')
 
 
+def board_cells(at) -> list[tuple[int, int, int]]:
+    """Las tablas del tablón que pone el plugin (Decor.board): 3×6 con un remate encima."""
+    x, y, z = at
+    return [(x, y + h, z + d) for h in (1, 2, 3) for d in range(6)] + [(x, y + 4, z + 2), (x, y + 4, z + 3)]
+
+
+def ambient_glow(cells, air, busy, spacing: int = 7) -> list[tuple[int, int, int]]:
+    """Dónde poner la luz ambiental (bloques de luz invisibles): encima de la cabeza (o a su altura) de casillas de
+    suelo, cada vez que la más cercana queda a más de `spacing`. `air(x, y, z)` dice si ahí hay aire."""
+    near: dict = {}
+    out: list = []
+    key = lambda x, y, z: (x // spacing, y // spacing, z // spacing)
+    for x, y, z in sorted(cells, key=lambda c: (c[1], c[2], c[0])):
+        bx, by, bz = key(x, y + 2, z)
+        if any((x - a) ** 2 + (y + 2 - b) ** 2 + (z - c) ** 2 <= spacing ** 2
+               for i in (-1, 0, 1) for j in (-1, 0, 1) for k in (-1, 0, 1)
+               for a, b, c in near.get((bx + i, by + j, bz + k), ())):
+            continue
+        for spot in ((x, y + 2, z), (x, y + 1, z)):
+            if air(*spot) and spot not in busy:
+                near.setdefault(key(*spot), []).append(spot)
+                out.append(spot)
+                break
+    return out
+
+
+def game_reach(vol, c, spawns, gate, seal, lanterns, bounds, fall_y, zone):
+    """(rejilla, columnas alcanzables con la verja cerrada, lista de lo que no se alcanza)."""
+    extra = {(x, y, z): s for x, y, z, s in seal}
+    extra.update({tuple(conv(l[:3])[:3]): l[3] for l in c['lights']})
+    extra.update({tuple(l[:3]): l[3] for l in lanterns})
+    if c.get('board'):
+        extra.update({q: 'minecraft:dark_oak_planks' for q in board_cells(tuple(conv(c['board']['pos'])[:3]))})
+    box = (bounds[0] - 1, bounds[1] - 1, bounds[2] + 1, bounds[3] + 1)
+    starts = [tuple(s[:3]) for s in spawns]
+    game = gamereach.Grid(vol, {**extra, **{tuple(g[:3]): c['gate_block'] for g in gate}})
+    cols = gamereach.explore(game, starts, box, fall_y, zone)
+    lost = []
+    for p in c['pages']:
+        x, y, z = conv(p[:3])[:3]
+        if not gamereach.page_reachable(game, cols, (x + FACES[p[3]][0], y, z + FACES[p[3]][1]), p[3]):
+            lost.append(f'página {p[4]} {p[:3]}')
+    lost += [f'pila {b[:3]}' for b in c['batteries'] if not gamereach.battery_reachable(game, cols, conv(b)[:3], fall_y)]
+    a, b = conv(c['exit'][0:3])[:3], conv(c['exit'][3:6])[:3]
+    opened = gamereach.explore(gamereach.Grid(vol, extra, cleared=[tuple(g[:3]) for g in gate]), starts, box, fall_y, zone)
+    if not any(gamereach.stands(opened, x, y, z) for x in range(a[0], b[0] + 1) for y in range(a[1], b[1] + 1)
+               for z in range(a[2], b[2] + 1)):
+        lost.append('la salida')
+    return game, cols, lost
+
+
 def compile_section(d: sections.SectionDef, c: dict, ctx: sections.Context, others) -> dict:
     gate = [tuple(conv(g)) for g in c['gate']]
     spawns = [conv(s) for s in c['spawns']]
@@ -438,7 +489,28 @@ def compile_section(d: sections.SectionDef, c: dict, ctx: sections.Context, othe
         for x, y, z, _ in lanterns:
             floor_m[y, z, x] = False   # Slender no aparece dentro de un farolillo
         busy += [l[:3] for l in lanterns]
+    # dentro del juego (1.15): páginas, pilas y salida a las que se llega andando y se vuelve, o no se compila; y
+    # Slender, el caldero y los baúles solo en casillas así
+    game, cols, lost = game_reach(sctx.vol, c, spawns, gate, seal, lanterns, bounds, int(ys.min()) - 6,
+                                  None if zone is None else zone)
+    res['game'] = (game, cols, lost)
+    if lost:
+        raise ValueError(f'{d.id}: no se alcanza en el juego: ' + '; '.join(lost))
+    for y, z, x in zip(*np.nonzero(floor_m)):
+        if not gamereach.stands(cols, int(x), int(y), int(z)):
+            floor_m[y, z, x] = False
+    if altar and not gamereach.stands(cols, *altar):
+        raise ValueError(f'{d.id}: al caldero no se llega: {altar}')
     altar = altar or pick_altar(floor_m, air_mask(sctx.vol), busy, spawns[0][:3], res['reached_mask'] & res['region'])
+    taken = {tuple(p[:3]) for p in busy} | {tuple(conv(p[:3])[:3]) for p in c['pages']} | {tuple(altar)}
+    taken |= {(x + FACES[p[3]][0], y, z + FACES[p[3]][1]) for p in c['pages'] for x, y, z in [conv(p[:3])[:3]]}
+    if c.get('board'):
+        taken |= set(board_cells(tuple(conv(c['board']['pos'])[:3])))
+    empty = sctx.vol.mask(lambda s: s == 'minecraft:air')
+    glow = np.zeros_like(floor_m)
+    for x, y, z in ambient_glow([(int(x), int(y), int(z)) for y, z, x in zip(*np.nonzero(floor_m))],
+                                lambda x, y, z: y < empty.shape[0] and bool(empty[y, z, x]), taken):
+        glow[y, z, x] = True
     return {
         'id': d.id, 'name': d.name, 'order': d.order, 'icon': d.icon, 'story': d.order,
         'bounds': bounds, 'fallY': int(ys.min()) - 6,
@@ -458,6 +530,8 @@ def compile_section(d: sections.SectionDef, c: dict, ctx: sections.Context, othe
         'phrases': c['phrases'],
         # pies alcanzables y secos (Director: Slender no aparece tras un derrumbe ni dentro de roca vaciada)
         'floor': encode_cells(floor_m),
+        # luz ambiental (bloques de luz invisibles que pone el plugin)
+        'glow': encode_cells(glow),
         # caldero de LA NOCHE ENTERA (celda de los pies)
         'altar': pos(altar),
         # zona del lago (solo al aire libre): columnas x + z·W; fuera, la corriente devuelve a la orilla

@@ -46,7 +46,7 @@ public final class HogwartsSections {
                           List<PageSpot> pages, List<BlockPos> batteries, List<BlockPos> gate, String gateBlock,
                           BlockPos exitMin, BlockPos exitMax, List<Seal> seal, Board board, List<NoteData> notes,
                           List<LightBlock> lightBlocks, Ambience ambience, int story, int[] floor, List<Integer> gateWet,
-                          BlockPos altar, int[] zone, List<LightBlock> lanterns) {
+                          BlockPos altar, int[] zone, List<LightBlock> lanterns, List<BlockPos> glow) {
         /** ¿Es (x, y, z) del schem suelo alcanzable? (o la celda de encima, por las losas). Sin datos: sí. */
         public boolean isFloor(int x, int y, int z, int width, int length) {
             if (this.floor.length == 0) {
@@ -131,7 +131,8 @@ public final class HogwartsSections {
                 o.has("floor") ? decodeCells(o.get("floor").getAsString()) : new int[0], ints(o, "gateWet"),
                 o.has("altar") ? BlockPos.parse(o.get("altar").getAsString()) : null,
                 o.has("zone") ? decodeCells(o.get("zone").getAsString()) : new int[0],
-                lightList(o, "lanterns"));
+                lightList(o, "lanterns"),
+                o.has("glow") ? cells(o.get("glow").getAsString()) : List.of());
     }
 
     /** [[pos, estado], …] (las velas, y los farolillos de los caminos de 1.11); sin el campo, vacía. */
@@ -147,6 +148,14 @@ public final class HogwartsSections {
     }
 
     /** Índices ordenados en diferencias varint y base64 (content.encode_cells de tools/hogwarts). */
+    private static List<BlockPos> cells(String text) {
+        List<BlockPos> out = new ArrayList<>();
+        for (int i : decodeCells(text)) {
+            out.add(new BlockPos(i % WIDTH, i / (WIDTH * LENGTH), i / WIDTH % LENGTH));
+        }
+        return List.copyOf(out);
+    }
+
     static int[] decodeCells(String text) {
         byte[] b = java.util.Base64.getDecoder().decode(text);
         int[] out = new int[b.length];

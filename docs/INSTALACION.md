@@ -1,8 +1,8 @@
-# Instalar Slender (v1.14.0)
+# Instalar Slender (v1.15.0)
 
 1. Copia `Slender.jar` a la carpeta `plugins/` del servidor (desde tu PC):
    `scp C:\Users\kivi2\IdeaProjects\slender\Slender.jar USUARIO@IP:RUTA_DEL_SERVIDOR/plugins/`
-2. Reinicia el servidor (no uses /reload). `/version Slender` debe decir **1.14.0**.
+2. Reinicia el servidor (no uses /reload). `/version Slender` debe decir **1.15.0**.
 3. No hace falta importar `slender` en Multiverse: el plugin crea y carga el mundo él solo en cada arranque.
    (Si aun así lo quieres en Multiverse: `/mv import slender normal --generator Slender --skip-folder-check`,
    pero entonces Multiverse puede forzar modo supervivencia en ese mundo.)
@@ -19,6 +19,26 @@
    Sin skin, Slender es un Enderman.
 6. Genera el vestíbulo y los mapas (uno detrás de otro): `/slender build all`
    (solo el vestíbulo: `/slender build vestibulo`). Con las 7 secciones de Hogwarts, `all` tarda unos 25–35 min.
+
+## Novedades 1.15.0: todo al alcance, más tiempo, más luz y la linterna quieta
+
+Para tenerlo: cambia el jar, reinicia y reconstruye las 7 secciones de Hogwarts, una detrás de otra (unos 25–35 min):
+`/slender build hw_mazmorras`, `hw_comedor`, `hw_ala_este`, `hw_patio`, `hw_aulas`, `hw_torres` y `hw_terrenos`.
+El bosque, el sanatorio y el maizal no hace falta.
+
+- **Todo está donde se llega.** En Hogwarts había 10 páginas y 18 pilas en sitios a los que no se llega andando, o de
+  los que no se vuelve. Están en el sitio bueno más cercano, con su marca del tablón y su sonido. El bosque, el
+  sanatorio y el maizal estaban bien.
+- **Más tiempo.** Coop 20 min (antes 15), ASIM 14 (antes 10), la huida al menos minuto y medio (antes 1) y LA NOCHE
+  ENTERA 4 min + 1,5 por página (antes 3 + 1). Además, según los supervivientes: solo ×1,5, dos ×1,25 y tres ×1,1
+  (`game.tiempo-por-jugadores`). La linterna dura unos 11 min (antes 8).
+- **Se ve.** Se quita el efecto Oscuridad de toda la partida (`game.oscuridad-permanente: true` lo devuelve), la niebla
+  empieza más lejos y se cierra menos, y Hogwarts tiene una luz tenue e invisible en salas y pasillos
+  (`build.luz-ambiental: 8`; con 0, sin ella; se pone al construir).
+- **La linterna ya no baila.** El foco se queda quieto mientras no gires unos 10°, avanza de bloque en bloque al andar,
+  no salta al pasar ante el marco de una puerta y con la pila baja parpadea mucho menos. Con varios jugadores, la
+  linterna de uno ya no apaga la de otro.
+- Si tu `config.yml` tiene los valores de fábrica antiguos, se ponen los nuevos solos; los que hayas cambiado se quedan.
 
 ## Novedades 1.14.0: en Terrenos, la salida y el caldero están a mano
 

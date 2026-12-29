@@ -3,7 +3,7 @@ package dev.two.slender.config;
 import org.bukkit.configuration.ConfigurationSection;
 
 public final class ConfigMigration {
-    public static final int VERSION = 4;
+    public static final int VERSION = 5;
 
     private ConfigMigration() {
     }
@@ -40,8 +40,24 @@ public final class ConfigMigration {
                 }
             }
 
+            if (var1 < 5) {
+                // 1.15: más tiempo (salas y pasillos) y la pila dura más; lo que se cambió a mano se queda
+                raise(var0, "game.coop.time-limit-seconds", 900, 1200);
+                raise(var0, "game.asim.time-limit-seconds", 600, 840);
+                raise(var0, "game.escape-seconds", 60, 90);
+                raise(var0, "noche.tiempo-base", 180, 240);
+                raise(var0, "noche.tiempo-por-pagina", 60, 90);
+                raise(var0, "flashlight.battery-drain-per-second", 0.2, 0.15);
+            }
+
             var0.set("config-version", VERSION);
             return true;
+        }
+    }
+
+    private static void raise(ConfigurationSection c, String path, Number before, Number now) {
+        if (was(c, path, before.doubleValue())) {
+            c.set(path, now);
         }
     }
 

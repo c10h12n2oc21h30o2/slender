@@ -39,6 +39,20 @@ class HogwartsBuilderTest {
         }
     }
 
+    /** 1.15: luz ambiental tenue (bloques de luz, invisibles) en las salas; con 0 no se pone. */
+    @Test
+    void ambientGlow() {
+        for (HogwartsSections.Section s : HogwartsSections.resource()) {
+            List<HogwartsBuilder.Placement> on = new HogwartsBuilder(s).placements();
+            assertTrue(s.glow().size() > 10, s.id() + " " + s.glow().size());
+            assertEquals(s.glow().size(), on.size() - new HogwartsBuilder(s, 0).placements().size(), s.id());
+            for (BlockPos p : s.glow()) {
+                assertTrue(on.contains(new HogwartsBuilder.Placement(p, "minecraft:light[level=8]")), s.id() + " " + p);
+                assertTrue(!s.gate().contains(p) && !s.batteries().contains(p), s.id() + " pisa " + p);
+            }
+        }
+    }
+
     /** fallY de la sección, no el 52 de siempre: quien cae desde un piso alto vuelve a un spawn. */
     @Test
     void fallYIsTheSectionFloor() {

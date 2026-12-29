@@ -39,4 +39,14 @@ class LightDiffTest {
         LightDiff.Result same = LightDiff.diff(Map.of(a, 15), Map.of(a, 15));
         assertTrue(same.toLight().isEmpty() && same.toRestore().isEmpty());
     }
+
+    /** Dos linternas en la misma celda: al apartar una, la otra no se apaga. */
+    @Test
+    void sharedCellsKeepTheBrightestLight() {
+        var mine = java.util.Map.of(1L, 8);
+        var yours = java.util.Map.of(1L, 15, 2L, 11);
+        org.junit.jupiter.api.Assertions.assertEquals(15, LightDiff.brightest(java.util.List.of(mine, yours), 1L));
+        org.junit.jupiter.api.Assertions.assertEquals(11, LightDiff.brightest(java.util.List.of(mine, yours), 2L));
+        org.junit.jupiter.api.Assertions.assertEquals(0, LightDiff.brightest(java.util.List.of(mine, yours), 3L));
+    }
 }

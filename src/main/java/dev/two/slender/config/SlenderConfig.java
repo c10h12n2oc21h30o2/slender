@@ -2,6 +2,7 @@ package dev.two.slender.config;
 
 import dev.two.slender.logic.SoloRules;
 import java.util.List;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 
 public final class SlenderConfig {
@@ -12,6 +13,12 @@ public final class SlenderConfig {
     public final int countdownSeconds;
     public final int fullCountdownSeconds;
     public final int escapeSeconds;
+    /** El efecto Oscuridad puesto toda la partida (así era hasta 1.14). */
+    public final boolean permanentDarkness;
+    /** Nivel de la luz ambiental invisible de Hogwarts (0 = ninguna). Se pone al construir. */
+    public final int ambientLight;
+    /** Factor de tiempo según los supervivientes (partida suelta, huida y fases de La Noche Entera). */
+    public final java.util.NavigableMap<Integer, Double> timeByPlayers;
     public final int endSeconds;
     public final int batteriesPerGame;
     private final int coopMin;
@@ -72,15 +79,18 @@ public final class SlenderConfig {
         this.pages = var1.getInt("game.pages", 8);
         this.countdownSeconds = var1.getInt("game.countdown-seconds", 20);
         this.fullCountdownSeconds = var1.getInt("game.full-countdown-seconds", 5);
-        this.escapeSeconds = var1.getInt("game.escape-seconds", 60);
+        this.escapeSeconds = var1.getInt("game.escape-seconds", 90);
+        this.permanentDarkness = var1.getBoolean("game.oscuridad-permanente", false);
+        this.ambientLight = Math.max(0, Math.min(15, var1.getInt("build.luz-ambiental", 8)));
+        this.timeByPlayers = timeByPlayers(var1.getConfigurationSection("game.tiempo-por-jugadores"));
         this.endSeconds = var1.getInt("game.end-seconds", 10);
         this.batteriesPerGame = var1.getInt("game.batteries-per-game", 6);
         this.coopMin = var1.getInt("game.coop.min-players", 1);
         this.coopMax = var1.getInt("game.coop.max-players", 8);
-        this.coopTime = var1.getInt("game.coop.time-limit-seconds", 900);
+        this.coopTime = var1.getInt("game.coop.time-limit-seconds", 1200);
         this.asimMin = var1.getInt("game.asim.min-players", 3);
         this.asimMax = var1.getInt("game.asim.max-players", 9);
-        this.asimTime = var1.getInt("game.asim.time-limit-seconds", 600);
+        this.asimTime = var1.getInt("game.asim.time-limit-seconds", 840);
         this.flashlightRange = var1.getDouble("flashlight.range", 14.0);
         this.batteryDrainPerSecond = var1.getDouble("flashlight.battery-drain-per-second", 0.6667);
         this.batteryCharge = var1.getDouble("flashlight.battery-charge", 35.0);
@@ -125,6 +135,23 @@ public final class SlenderConfig {
                 var1.getDouble("game.solo.escape-aggression", 6.0));
         List var2 = var1.getStringList("page-phrases");
         this.pagePhrases = var2.isEmpty() ? List.of("SIEMPRE MIRA") : List.copyOf(var2);
+    }
+
+    private static java.util.NavigableMap<Integer, Double> timeByPlayers(ConfigurationSection section) {
+        java.util.TreeMap<Integer, Double> map = new java.util.TreeMap<>();
+        if (section != null) {
+            for (String key : section.getKeys(false)) {
+                try {
+                    map.put(Integer.parseInt(key.trim()), section.getDouble(key));
+                } catch (NumberFormatException e) {
+                    // clave que no es un número de jugadores: se ignora
+                }
+            }
+        }
+        if (map.isEmpty()) {
+            map.putAll(java.util.Map.of(1, 1.5, 2, 1.25, 3, 1.1, 4, 1.0));
+        }
+        return java.util.Collections.unmodifiableNavigableMap(map);
     }
 
     public int minPlayers(String var1) {

@@ -30,6 +30,34 @@ class ConfigMigrationTest {
         assertEquals(2.5, own.getDouble("noche.escala-tiempo.hw_terrenos"), 1e-9, "la puesta a mano se respeta");
     }
 
+    /** 1.15: más tiempo y la pila dura más; lo que el admin haya cambiado a mano se queda como está. */
+    @Test
+    void timesAndBatteryOfBeforeAreRaised() {
+        YamlConfiguration y = new YamlConfiguration();
+        y.set("config-version", 4);
+        y.set("game.coop.time-limit-seconds", 900);
+        y.set("game.asim.time-limit-seconds", 600);
+        y.set("game.escape-seconds", 60);
+        y.set("noche.tiempo-base", 180);
+        y.set("noche.tiempo-por-pagina", 60);
+        y.set("flashlight.battery-drain-per-second", 0.2);
+        assertTrue(ConfigMigration.migrate(y));
+        assertEquals(1200, y.getInt("game.coop.time-limit-seconds"));
+        assertEquals(840, y.getInt("game.asim.time-limit-seconds"));
+        assertEquals(90, y.getInt("game.escape-seconds"));
+        assertEquals(240, y.getInt("noche.tiempo-base"));
+        assertEquals(90, y.getInt("noche.tiempo-por-pagina"));
+        assertEquals(0.15, y.getDouble("flashlight.battery-drain-per-second"), 1e-9);
+
+        YamlConfiguration own = new YamlConfiguration();
+        own.set("config-version", 4);
+        own.set("game.coop.time-limit-seconds", 1000);
+        own.set("noche.tiempo-base", 300);
+        ConfigMigration.migrate(own);
+        assertEquals(1000, own.getInt("game.coop.time-limit-seconds"), "lo puesto a mano se respeta");
+        assertEquals(300, own.getInt("noche.tiempo-base"), "lo puesto a mano se respeta");
+    }
+
     @Test
     void jarConfigIsAtTheCurrentVersion() {
         var in = getClass().getClassLoader().getResourceAsStream("config.yml");

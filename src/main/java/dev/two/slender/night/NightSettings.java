@@ -74,7 +74,7 @@ public record NightSettings(List<Integer> pagesBase, NavigableMap<Integer, Doubl
             base = List.of(3, 4, 5, 5, 6, 7, 8);
         }
         return new NightSettings(List.copyOf(new ArrayList<>(base)), java.util.Collections.unmodifiableNavigableMap(factor),
-                r.i("paginas-min", 2), r.i("paginas-max", 12), r.i("tiempo-base", 180), r.i("tiempo-por-pagina", 60),
+                r.i("paginas-min", 2), r.i("paginas-max", 12), r.i("tiempo-base", 240), r.i("tiempo-por-pagina", 90),
                 r.d("agresividad-por-fase", 0.5), r.d("huida-por-fase", 0.3), r.d("estatica-por-fase", 0.08),
                 r.i("velas-inicio", 2), r.i("velas-max", 4), Math.max(1, r.i("max-miembros", 8)), r.d("frecuencia-por-fase", 0.25),
                 new Lights(r.d("luces.radio", 12), r.d("luces.min", 30), r.d("luces.max", 60), r.d("luces.pila-mirando", 6.0)),

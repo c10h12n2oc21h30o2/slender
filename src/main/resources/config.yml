@@ -1,16 +1,19 @@
 # Slender — configuración
-config-version: 4
+config-version: 5
 world: slender
 
 build:
   max-blocks-per-tick: 2000
   max-ms-per-tick: 15
+  luz-ambiental: 8   # luz tenue e invisible en Hogwarts, 0-15 (0 = sin ella); al cambiarla, reconstruir
 
 game:
   pages: 8
   countdown-seconds: 20
   full-countdown-seconds: 5
-  escape-seconds: 60          # mínimo; si la salida queda lejos de las páginas (instituto) se alarga solo
+  escape-seconds: 90          # mínimo; si la salida queda lejos de las páginas (instituto) se alarga solo
+  tiempo-por-jugadores: {1: 1.5, 2: 1.25, 3: 1.1, 4: 1.0}   # tiempo ×N según los supervivientes (a partir de N)
+  oscuridad-permanente: false   # true: el efecto Oscuridad toda la partida (casi no se ve el mapa)
   escape-hint: true           # en la huida: campana desde la salida, chispas en la reja y flecha junto a la batería
   page-hint-seconds: 120      # sin coger páginas este tiempo, la más cercana susurra (cada 12-20 s, a 18 bloques); 0 = no
   end-seconds: 10
@@ -23,15 +26,15 @@ game:
   coop:
     min-players: 1
     max-players: 8
-    time-limit-seconds: 900
+    time-limit-seconds: 1200
   asim:
     min-players: 3
     max-players: 9
-    time-limit-seconds: 600
+    time-limit-seconds: 840
 
 flashlight:
   range: 14
-  battery-drain-per-second: 0.2
+  battery-drain-per-second: 0.15
   battery-charge: 40
 
 static:
@@ -106,8 +109,8 @@ noche:
   factor-jugadores: {1: 0.75, 2: 1.0, 4: 1.25, 6: 1.5}   # a partir de N jugadores
   paginas-min: 2
   paginas-max: 12
-  tiempo-base: 180          # segundos de cada fase…
-  tiempo-por-pagina: 60     # …más estos por página
+  tiempo-base: 240          # segundos de cada fase…
+  tiempo-por-pagina: 90     # …más estos por página (y todo ×tiempo-por-jugadores)
   escala-tiempo: {hw_torres: 1.1}   # tiempo por página ×N en las secciones grandes (1 = sin escala)
   agresividad-por-fase: 0.5
   huida-por-fase: 0.3

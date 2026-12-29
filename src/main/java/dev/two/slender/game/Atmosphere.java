@@ -11,8 +11,13 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
 public final class Atmosphere {
+    /** Trozos que se ven: la niebla se cierra con las páginas, sin llegar a tapar el mapa. */
+    public static int viewDistance(int pages, boolean escape) {
+        return escape ? 3 : Math.max(4, 7 - pages / 2);
+    }
+
     public void applyFog(Player var1, int var2, boolean var3) {
-        int var4 = var3 ? 2 : Math.max(2, 6 - var2 / 2);
+        int var4 = viewDistance(var2, var3);
         if (var1.getViewDistance() != var4) {
             var1.setViewDistance(var4);
         }

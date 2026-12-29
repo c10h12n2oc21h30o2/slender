@@ -102,13 +102,13 @@ LOS MODOS
 
 COOP (1-8)
 Todos contra
-Slender. 15 min.
-Solo, es más suave.
+Slender. 20 min;
+solo, 30 y suave.
 
 ASIM (3-9)
 Uno de vosotros
 ES Slender.
-10 min.
+14 min.
 
 El primero que
 entra elige.
@@ -132,7 +132,7 @@ Clic derecho con la
 linterna: encender
 o apagar.
 
-Dura unos 8 min.
+Dura unos 11 min.
 Cada pila da +40%.
 Hay pilas tiradas
 por el mapa.
@@ -173,11 +173,12 @@ Con todas las
 páginas se abre la
 reja de la salida.
 
-Tienes 1 minuto
-(más si la salida
-está lejos). Cruza
-la reja antes de
-que acabe.
+Tienes minuto y
+medio (más si sois
+pocos o está
+lejos). Cruza la
+reja antes de que
+acabe.
 
 ----- Página 14 -----
 PISTAS

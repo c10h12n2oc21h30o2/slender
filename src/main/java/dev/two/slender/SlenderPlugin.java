@@ -79,7 +79,7 @@ public final class SlenderPlugin extends JavaPlugin {
     private void loadAll() {
         this.reloadConfig();
         if (ConfigMigration.migrate(this.getConfig())) {
-            this.getLogger().info("config.yml actualizado a la versión 3.");
+            this.getLogger().info("config.yml actualizado a la versión " + ConfigMigration.VERSION + ".");
         }
 
         this.getConfig().options().copyDefaults(true);
@@ -89,7 +89,7 @@ public final class SlenderPlugin extends JavaPlugin {
         this.items = new Items(this, this.msg);
         this.maps.clear();
         this.maps.putAll(this.mapStore.loadAll());
-        this.builds = new BuildManager(this, this.cfg, this.msg, this.mapStore, this.maps, java.util.stream.Stream.concat(java.util.stream.Stream.<MapBuilder>of(new ForestBuilder(), new AsylumBuilder(), new CornfieldBuilder(), new InstitutoBuilder()), dev.two.slender.map.builders.hogwarts.HogwartsMaps.safely(dev.two.slender.map.builders.hogwarts.HogwartsMaps::all, this.getLogger()).stream()).toList());
+        this.builds = new BuildManager(this, this.cfg, this.msg, this.mapStore, this.maps, java.util.stream.Stream.concat(java.util.stream.Stream.<MapBuilder>of(new ForestBuilder(), new AsylumBuilder(), new CornfieldBuilder(), new InstitutoBuilder()), dev.two.slender.map.builders.hogwarts.HogwartsMaps.safely(() -> dev.two.slender.map.builders.hogwarts.HogwartsMaps.all(this.cfg.ambientLight), this.getLogger()).stream()).toList());
         this.hub = new HubManager(this, this.mapStore);
         this.games = new GameManager(this, this.cfg, this.msg, this.items, this.hub, this.maps, () -> {
             return Bukkit.getWorld(this.cfg.world);

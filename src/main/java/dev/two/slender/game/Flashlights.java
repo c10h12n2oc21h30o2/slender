@@ -2,6 +2,7 @@ package dev.two.slender.game;
 
 import dev.two.slender.config.SlenderConfig;
 import dev.two.slender.logic.BatteryModel;
+import dev.two.slender.logic.Beam;
 import dev.two.slender.logic.LightDiff;
 import io.papermc.paper.math.Position;
 import java.util.ArrayList;
@@ -29,6 +30,8 @@ import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
 public final class Flashlights {
+    /** Luz alrededor de la cabeza: que se vea lo que se tiene cerca. */
+    private static final int GLOW = 10;
     private final SlenderConfig cfg;
     private final Map<UUID, State> states = new HashMap();
     private final BlockData[] lightData = new BlockData[16];
@@ -134,8 +137,8 @@ public final class Flashlights {
                     var6.accept(var8);
                 }
 
-                if (var9.battery.low() && var5.nextDouble() < 0.08) {
-                    var9.flickerTicks = Math.max(var9.flickerTicks, 2 + var5.nextInt(5));
+                if (var9.battery.lowFlicker(var5.nextDouble())) {
+                    var9.flickerTicks = Math.max(var9.flickerTicks, 2 + var5.nextInt(3));
                 }
             }
 
@@ -145,80 +148,76 @@ public final class Flashlights {
             }
 
             Set var12 = (Set)this.reserved.get();
-            this.send(var9, var11 ? this.lights(var8, var12) : Map.of(), var2, var8.getWorld(), var12);
+            if (!var11) {
+                var9.beam.forget();
+            }
+            this.send(var9, var11 ? this.lights(var9, var8, var12) : Map.of(), var2, var8.getWorld(), var12);
         }
     }
 
-    private Map<Long, Integer> lights(Player var1, Set<Long> var2) {
-        HashMap var3 = new HashMap();
-        World var4 = var1.getWorld();
-        Location var5 = var1.getEyeLocation();
-        Vector var6 = var5.getDirection();
-        RayTraceResult var7 = var4.rayTraceBlocks(var5, var6, this.cfg.flashlightRange, FluidCollisionMode.NEVER, true);
-        double var8 = var7 == null ? this.cfg.flashlightRange : Math.max(0.5, var7.getHitPosition().distance(var5.toVector()) - 0.6);
-        ArrayList var10 = new ArrayList();
-
-        Block var12;
-        for(int var11 = 0; var11 <= 4; ++var11) {
-            var12 = var5.clone().add(var6.clone().multiply(Math.max(0.5, var8 - (double)var11))).getBlock();
-            var10.add(LightDiff.pack(var12.getX(), var12.getY(), var12.getZ()));
-        }
-
-        LongPredicate var18 = (var1x) -> {
-            return var4.getBlockAt(LightDiff.unpackX(var1x), LightDiff.unpackY(var1x), LightDiff.unpackZ(var1x)).getType().isAir();
-        };
-        LightDiff.firstFree(var10, var18, var2).ifPresent((var1x) -> {
-            var3.put(var1x, 15);
+    private Map<Long, Integer> lights(State state, Player player, Set<Long> reserved) {
+        Map<Long, Integer> out = new HashMap<>();
+        World world = player.getWorld();
+        Location eye = player.getEyeLocation();
+        Vector dir = eye.getDirection();
+        RayTraceResult ray = world.rayTraceBlocks(eye, dir, this.cfg.flashlightRange, FluidCollisionMode.NEVER, true);
+        double hit = ray == null ? this.cfg.flashlightRange
+                : Math.max(0.5, ray.getHitPosition().distance(eye.toVector()) - 0.6);
+        // aire o luz ambiental del mapa: ahí se puede poner la luz falsa (al quitarla vuelve lo que había)
+        LongPredicate free = cell -> !reserved.contains(cell) && open(world.getBlockAt(LightDiff.unpackX(cell),
+                LightDiff.unpackY(cell), LightDiff.unpackZ(cell)).getType());
+        // el foco, estabilizado; a media distancia, entre el ojo y él; y el resplandor de alrededor
+        state.beam.aim(eye.getX(), eye.getY(), eye.getZ(), dir.getX(), dir.getY(), dir.getZ(), hit, free).ifPresent(far -> {
+            out.put(far, 15);
+            long middle = LightDiff.pack((int) Math.floor((eye.getX() + LightDiff.unpackX(far) + 0.5) / 2),
+                    (int) Math.floor((eye.getY() + LightDiff.unpackY(far) + 0.5) / 2),
+                    (int) Math.floor((eye.getZ() + LightDiff.unpackZ(far) + 0.5) / 2));
+            if (free.test(middle)) {
+                out.putIfAbsent(middle, 11);
+            }
         });
-        var12 = var5.clone().add(var6.clone().multiply(var8 / 2.0)).getBlock();
-        long var13 = LightDiff.pack(var12.getX(), var12.getY(), var12.getZ());
-        if (var12.getType().isAir() && !var2.contains(var13)) {
-            var3.putIfAbsent(var13, 11);
+        long head = LightDiff.pack(eye.getBlockX(), eye.getBlockY(), eye.getBlockZ());
+        if (free.test(head)) {
+            out.putIfAbsent(head, GLOW);
         }
+        return out;
+    }
 
-        Block var15 = var5.getBlock();
-        long var16 = LightDiff.pack(var15.getX(), var15.getY(), var15.getZ());
-        if (var15.getType().isAir() && !var2.contains(var16)) {
-            var3.putIfAbsent(var16, 8);
-        }
-
-        return var3;
+    private static boolean open(Material type) {
+        return type.isAir() || type == Material.LIGHT;
     }
 
     private void send(State var1, Map<Long, Integer> var2, Collection<Player> var3, World var4, Set<Long> var5) {
         LightDiff.Result var6 = LightDiff.diff(var1.lit, var2);
-        if (!var6.toRestore().isEmpty() || !var6.toLight().isEmpty()) {
-            HashMap var7 = new HashMap();
-            Iterator var8 = var6.toRestore().iterator();
-
-            while(var8.hasNext()) {
-                long var9 = (Long)var8.next();
-                if (!var5.contains(var9)) {
-                    int var11 = LightDiff.unpackX(var9);
-                    int var12 = LightDiff.unpackY(var9);
-                    int var13 = LightDiff.unpackZ(var9);
-                    var7.put(Position.block(var11, var12, var13), var4.getBlockAt(var11, var12, var13).getBlockData());
-                }
+        if (var6.toRestore().isEmpty() && var6.toLight().isEmpty()) {
+            return;
+        }
+        var1.lit = new HashMap(var2);
+        // las celdas que cambian enseñan la luz más alta de todas las linternas: apartar una no apaga la de otro
+        java.util.List<Map<Long, Integer>> all = new ArrayList<>();
+        all.add(var1.lit);
+        for (State other : this.states.values()) {
+            if (other != var1) {
+                all.add(other.lit);
             }
-
-            var8 = var6.toLight().entrySet().iterator();
-
-            while(var8.hasNext()) {
-                Map.Entry var14 = (Map.Entry)var8.next();
-                long var10 = (Long)var14.getKey();
-                var7.put(Position.block(LightDiff.unpackX(var10), LightDiff.unpackY(var10), LightDiff.unpackZ(var10)), this.lightData[(Integer)var14.getValue()]);
+        }
+        java.util.Set<Long> changed = new java.util.HashSet<>(var6.toRestore());
+        changed.addAll(var6.toLight().keySet());
+        HashMap var7 = new HashMap();
+        for (long cell : changed) {
+            int level = LightDiff.brightest(all, cell);
+            if (level == 0 && var5.contains(cell)) {
+                continue;
             }
-
-            var8 = var3.iterator();
-
-            while(var8.hasNext()) {
-                Player var15 = (Player)var8.next();
-                if (var15.getWorld() == var4) {
-                    var15.sendMultiBlockChange(var7);
-                }
+            int x = LightDiff.unpackX(cell);
+            int y = LightDiff.unpackY(cell);
+            int z = LightDiff.unpackZ(cell);
+            var7.put(Position.block(x, y, z), level == 0 ? var4.getBlockAt(x, y, z).getBlockData() : this.lightData[level]);
+        }
+        for (Player var15 : var3) {
+            if (var15.getWorld() == var4) {
+                var15.sendMultiBlockChange(var7);
             }
-
-            var1.lit = new HashMap(var2);
         }
     }
 
@@ -242,6 +241,7 @@ public final class Flashlights {
 
     private static final class State {
         final BatteryModel battery;
+        final Beam beam = new Beam();
         boolean on = true;
         boolean announcedEmpty;
         int flickerTicks;

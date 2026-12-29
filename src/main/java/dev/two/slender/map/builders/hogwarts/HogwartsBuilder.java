@@ -21,8 +21,17 @@ public final class HogwartsBuilder implements MapBuilder {
     public static final int DZ = -206;
     private final HogwartsSections.Section s;
 
+    /** Nivel de la luz ambiental si no se dice otro (config `build.luz-ambiental`). */
+    public static final int GLOW = 8;
+    private final int glow;
+
     public HogwartsBuilder(HogwartsSections.Section s) {
+        this(s, GLOW);
+    }
+
+    public HogwartsBuilder(HogwartsSections.Section s, int glow) {
         this.s = s;
+        this.glow = glow;
     }
 
     public HogwartsSections.Section section() {
@@ -132,6 +141,10 @@ public final class HogwartsBuilder implements MapBuilder {
         }
         for (HogwartsSections.LightBlock l : this.s.lanterns()) {
             out.add(new Placement(l.pos(), l.state()));
+        }
+        // luz ambiental: bloques de luz (invisibles, se atraviesan) para que se vean las salas
+        for (BlockPos p : this.glow > 0 ? this.s.glow() : List.<BlockPos>of()) {
+            out.add(new Placement(p, "minecraft:light[level=" + this.glow + "]"));
         }
         for (int i = 0; i < this.s.gate().size(); i++) {
             // las rejas que estaban en agua van anegadas (si no, secan el túnel)

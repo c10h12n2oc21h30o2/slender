@@ -44,6 +44,15 @@ public final class LightDiff {
         return OptionalLong.of(var4);
     }
 
+    /** El nivel que se ve en una celda que iluminan varias linternas: el más alto (0 = ninguna). */
+    public static int brightest(java.util.Collection<Map<Long, Integer>> lit, long cell) {
+        int best = 0;
+        for (Map<Long, Integer> one : lit) {
+            best = Math.max(best, one.getOrDefault(cell, 0));
+        }
+        return best;
+    }
+
     public static Map<Long, Integer> withoutReserved(Map<Long, Integer> var0, Set<Long> var1) {
         HashMap var2 = new HashMap(var0);
         var2.keySet().removeAll(var1);

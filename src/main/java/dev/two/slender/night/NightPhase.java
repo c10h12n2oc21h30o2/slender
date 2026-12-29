@@ -448,8 +448,13 @@ public final class NightPhase implements PhaseHooks {
         }
     }
 
+    /** Hueco a la altura de la cabeza: aire, o la luz ambiental invisible de Hogwarts. */
+    static boolean headFree(Material m) {
+        return m == Material.AIR || m == Material.CAVE_AIR || m == Material.LIGHT;
+    }
+
     private boolean clearCell(World w, BlockPos c) {
-        return w.getBlockAt(c.x(), c.y(), c.z()).getType().isAir() && w.getBlockAt(c.x(), c.y() + 1, c.z()).getType().isAir()
+        return w.getBlockAt(c.x(), c.y(), c.z()).getType().isAir() && headFree(w.getBlockAt(c.x(), c.y() + 1, c.z()).getType())
                 && w.getBlockAt(c.x(), c.y() - 1, c.z()).getType().isSolid();
     }
 
@@ -705,7 +710,7 @@ public final class NightPhase implements PhaseHooks {
     private Optional<BlockPos> clearFloor(World w, double minDist) {
         List<BlockPos> spawns = this.section.spawnCellsWorld();
         java.util.function.Predicate<BlockPos> clear = c -> w.getBlockAt(c.x(), c.y(), c.z()).getType().isAir()
-                && w.getBlockAt(c.x(), c.y() + 1, c.z()).getType().isAir()
+                && headFree(w.getBlockAt(c.x(), c.y() + 1, c.z()).getType())
                 && w.getBlockAt(c.x(), c.y() - 1, c.z()).getType().isSolid();
         Optional<BlockPos> far = NightSpots.pick(this.section.floorCount(), this.section::floorWorld,
                 c -> spawns.stream().allMatch(s -> Math.hypot(s.x() - c.x(), s.z() - c.z()) >= minDist) && clear.test(c),

@@ -2,7 +2,7 @@ import json, os
 import numpy as np
 import pytest
 from conftest import needs_world, needs_volume, load_volume, REGION
-from hogwarts import content, sections, walk, registry
+from hogwarts import content, sections, walk, registry, reach as gamereach
 from hogwarts.volume import Volume
 
 DATA = os.path.join(os.path.dirname(__file__), '..', 'data')
@@ -298,6 +298,9 @@ def placed(vol, s):
         (x, y, z), f = p3(pg), pg.split('|')[1]
         dx, dz = FACE[f]
         v.set(x + dx, y, z + dz, 'minecraft:air')
+    if s.get('board'):
+        for x, y, z in content.board_cells(p3(s['board']['pos'])):
+            v.set(x, y, z, 'minecraft:dark_oak_planks')
     return v
 
 @needs_volume
@@ -629,3 +632,98 @@ def test_terrenos_altar_near_spawn(built):
     assert abs(y - start[1]) <= 2, ('altura', y - start[1])
     near = [both[k] for k in ((y, z + dz, x + dx) for dx in (-1, 0, 1) for dz in (-1, 0, 1)) if k in both]
     assert any(go <= 30 and back <= 30 for go, back in near), near
+
+
+@needs_volume
+def test_shipped_items_reachable_as_built():
+    """1.15: en el mapa tal como lo levanta el plugin (schem + secciones.json) se llega andando, y se vuelve, a cada
+    página, pila, caldero y casilla de suelo; y con la verja abierta, a la salida."""
+    vol = load_volume()
+    path = os.path.join(os.path.dirname(__file__), '..', '..', '..', 'src', 'main', 'resources', 'maps', 'hogwarts',
+                        'secciones.json')
+    with open(path, encoding='utf-8') as f:
+        shipped = json.load(f)
+    H, L, W = vol.data.shape
+    for s in shipped['sections']:
+        v = placed(vol, s)
+        for p, st in s.get('lanterns', []):
+            v.set(*p3(p), st)
+        zone = None
+        if 'zone' in s:
+            zone = np.zeros((L, W), bool)
+            zone.reshape(-1)[content.decode_cells(s['zone'])] = True
+        floor = [(i % W, i // (W * L), i // W % L) for i in content.decode_cells(s['floor'])]
+        b = s['bounds']
+        def walkable(grid):
+            return gamereach.explore(grid, [p3(x) for x in s['spawns']], (b[0] - 1, b[1] - 1, b[2] + 1, b[3] + 1),
+                                     min(y for _, y, _ in floor) - 6, zone)
+        grid = gamereach.Grid(v)
+        cols = walkable(grid)
+        bad = [pg.split('|')[2] for pg in s['pages']
+               if not gamereach.page_reachable(grid, cols, (p3(pg)[0] + FACE[pg.split('|')[1]][0], p3(pg)[1],
+                                               p3(pg)[2] + FACE[pg.split('|')[1]][1]), pg.split('|')[1])]
+        bad += [q for q in s['batteries'] if not gamereach.battery_reachable(grid, cols, p3(q), 0)]
+        assert not bad, (s['id'], bad)
+        off = [c for c in floor if not gamereach.stands(cols, *c)]
+        assert not off, (s['id'], len(off), off[:5])
+        assert gamereach.stands(cols, *p3(s['altar'])), (s['id'], 'caldero')
+        for g in s['gate']:
+            v.set(*p3(g), 'minecraft:air')
+        opened = walkable(gamereach.Grid(v))
+        (x1, y1, z1), (x2, y2, z2) = (p3(e) for e in s['exit'])
+        assert any(gamereach.stands(opened, x, y, z) for x in range(x1, x2 + 1) for y in range(y1, y2 + 1)
+                   for z in range(z1, z2 + 1)), (s['id'], 'salida')
+
+
+@needs_volume
+def test_items_reachable_in_game(built):
+    """1.15: páginas, pilas, caldero y casillas de los baúles, solo donde se llega andando y se vuelve (compile_all
+    lanza si no), y eso mismo es lo que lleva el plugin."""
+    _, _, data = built
+    path = os.path.join(os.path.dirname(__file__), '..', '..', '..', 'src', 'main', 'resources', 'maps', 'hogwarts',
+                        'secciones.json')
+    with open(path, encoding='utf-8') as f:
+        shipped = S(json.load(f))
+    for s in data['sections']:
+        ship = shipped[s['id']]
+        assert (ship['pages'], ship['batteries'], ship['altar']) == (s['pages'], s['batteries'], s['altar']), s['id']
+        sobran = set(content.decode_cells(ship['floor'])) - set(content.decode_cells(s['floor']))
+        assert not sobran, (s['id'], len(sobran))
+
+
+def test_board_and_sounds_mark_the_pages():
+    """El tablón dice dónde están las páginas y, en el castillo, cada sonido de ambiente suena junto a una."""
+    for d in sections.load_defs():
+        c = content.load_content(d.id)
+        board = [(pl[0], pl[1], pl[2], 3) for pl in (c.get('board') or {}).get('places', [])]
+        sounds = [(s[4], s[0], s[2], 2) for s in c['sounds']] if d.id != 'hw_terrenos' else []
+        for marks in (board, sounds):
+            free = list(c['pages'])
+            dist = lambda p, m: max(abs(p[0] - m[1]), abs(p[2] - m[2]))
+            for m in sorted(marks, key=lambda m: min(dist(p, m) for p in c['pages'])):
+                best = min(free, key=lambda p: dist(p, m))
+                assert dist(best, m) <= m[3], (d.id, m)
+                free.remove(best)
+
+
+@needs_volume
+def test_ambient_glow():
+    """1.15: luz tenue invisible cerca de casi todo el suelo, en huecos de aire que no pisan nada."""
+    vol = load_volume()
+    path = os.path.join(os.path.dirname(__file__), '..', '..', '..', 'src', 'main', 'resources', 'maps', 'hogwarts',
+                        'secciones.json')
+    with open(path, encoding='utf-8') as f:
+        shipped = json.load(f)
+    H, L, W = vol.data.shape
+    cells = lambda text: [(i % W, i // (W * L), i // W % L) for i in content.decode_cells(text)]
+    for s in shipped['sections']:
+        v = placed(vol, s)
+        glow = cells(s['glow'])
+        assert 10 < len(glow) < 900, (s['id'], len(glow))
+        taken = {p3(q) for q in s['batteries'] + s['gate']} | {p3(q) for q in s.get('altar', '').split(';') if q}
+        for x, y, z in glow:
+            assert v.get(x, y, z) == 'minecraft:air' and (x, y, z) not in taken, (s['id'], x, y, z)
+        lamps = np.array(glow)
+        floor = cells(s['floor'])
+        lit = sum(1 for c in floor if ((lamps - np.array(c)) ** 2).sum(axis=1).min() <= 8 ** 2)
+        assert lit >= 0.97 * len(floor), (s['id'], lit, len(floor))

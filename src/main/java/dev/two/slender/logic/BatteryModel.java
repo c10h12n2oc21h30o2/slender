@@ -31,4 +31,9 @@ public final class BatteryModel {
     public boolean low() {
         return this.level < 20.0;
     }
+
+    /** Con la pila baja, un parpadeo suelto de vez en cuando (`roll` al azar en [0, 1), 10 pasos por segundo). */
+    public boolean lowFlicker(double roll) {
+        return this.low() && roll < 0.012;
+    }
 }

@@ -8,6 +8,7 @@ import dev.two.slender.logic.SoloRules;
 import dev.two.slender.logic.EscapeLedger;
 import dev.two.slender.logic.EscapeTime;
 import dev.two.slender.logic.PageSelector;
+import dev.two.slender.logic.TimeRules;
 import dev.two.slender.map.ArenaMap;
 import dev.two.slender.map.BlockPos;
 import dev.two.slender.map.Loc;
@@ -463,11 +464,13 @@ public final class Game {
             this.pagesCollected = 0;
             this.phrases = new PhraseDeck(this.map.ambience().phrasesOr(this.cfg.pagePhrases), this.random);
             int wantPages = this.hooks != null ? this.hooks.pages(this.map.pageSpots().size()) : this.cfg.pages;
-            this.timeLeft = this.hooks != null ? this.hooks.timeSeconds(wantPages) : this.cfg.timeLimit(this.mode.id());
             this.body = new SlenderBody(this.plugin, this.cfg);
             this.scares = new ScareScheduler(this.plugin, this.cfg, this.msg, this.sight, this.flashlights, this.pages, this::stateOf, this::freePageSpots);
             Collections.shuffle(var1, this.random);
             Player var2 = this.mode == Mode.ASIM && var1.size() >= 2 ? (Player)var1.get(0) : null;
+            // el tiempo, según los que buscan: cuantos menos, más
+            this.timeLeft = TimeRules.scaled(this.hooks != null ? this.hooks.timeSeconds(wantPages)
+                    : this.cfg.timeLimit(this.mode.id()), var2 != null ? var1.size() - 1 : var1.size(), this.cfg.timeByPlayers);
             int var3 = 0;
             Iterator var4 = var1.iterator();
 
@@ -484,7 +487,7 @@ public final class Game {
                     var5.getInventory().setItem(0, this.items.make("flashlight"));
                     var5.getInventory().setHeldItemSlot(0);
                     this.flashlights.register(var5.getUniqueId());
-                    this.atmosphere.darkness(var5);
+                    this.darken(var5);
                     this.atmosphere.applyFog(var5, 0, false);
                     var5.setLevel(0);
                     Hud.title(var5, this.msg.get(this.mode == Mode.COOP ? "start-coop" : "start-asim-survivor", "pages", String.valueOf(wantPages)), Component.empty(), 10, 70, 20);
@@ -763,7 +766,7 @@ public final class Game {
 
             while(var5.hasNext()) {
                 var6 = (Player)var5.next();
-                this.atmosphere.darkness(var6);
+                this.darken(var6);
                 this.atmosphere.applyFog(var6, this.pagesCollected, var4);
             }
         }
@@ -874,13 +877,20 @@ public final class Game {
 
     }
 
+    private void darken(Player p) {
+        if (this.cfg.permanentDarkness) {
+            this.atmosphere.darkness(p);
+        }
+    }
+
     private void startEscape() {
         this.state = GameState.ESCAPE;
         // en solitario, unos segundos sin Slender para orientarse y echar a correr
         if (this.director != null && this.solo.escapeGraceSeconds() > 0) {
             this.director.banish(this.tick + 20L * this.solo.escapeGraceSeconds());
         }
-        this.escapeTotal = EscapeTime.seconds(this.cfg.escapeSeconds, this.map.farthestPageFromExit());
+        this.escapeTotal = TimeRules.scaled(EscapeTime.seconds(this.cfg.escapeSeconds, this.map.farthestPageFromExit()),
+                this.aliveSurvivors().size(), this.cfg.timeByPlayers);
         this.escapeLeft = this.escapeTotal;
         Iterator var1 = this.map.gate().iterator();
 
@@ -1210,7 +1220,7 @@ public final class Game {
         p.getInventory().setHeldItemSlot(0);
         this.flashlights.register(id);
         this.flashlights.set(id, battery);
-        this.atmosphere.darkness(p);
+        this.darken(p);
         this.atmosphere.applyFog(p, this.pagesCollected, this.state == GameState.ESCAPE);
     }
 

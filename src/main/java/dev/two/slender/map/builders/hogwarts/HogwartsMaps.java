@@ -31,9 +31,14 @@ public final class HogwartsMaps {
 
     /** Los 7 mapas; registra también dónde puede aparecer Slender en cada uno. */
     public static List<MapBuilder> all() {
+        return all(HogwartsBuilder.GLOW);
+    }
+
+    /** @param glow nivel de la luz ambiental al construir (0 = ninguna) */
+    public static List<MapBuilder> all(int glow) {
         List<MapBuilder> out = new java.util.ArrayList<>();
         for (HogwartsSections.Section s : HogwartsSections.resource()) {
-            HogwartsBuilder b = new HogwartsBuilder(s);
+            HogwartsBuilder b = new HogwartsBuilder(s, glow);
             SpotRules.register(s.id(), b::slenderCanStand);
             out.add(b);
         }
