@@ -1,8 +1,8 @@
-# Instalar Slender (v1.13.0)
+# Instalar Slender (v1.14.0)
 
 1. Copia `Slender.jar` a la carpeta `plugins/` del servidor (desde tu PC):
    `scp C:\Users\kivi2\IdeaProjects\slender\Slender.jar USUARIO@IP:RUTA_DEL_SERVIDOR/plugins/`
-2. Reinicia el servidor (no uses /reload). `/version Slender` debe decir **1.13.0**.
+2. Reinicia el servidor (no uses /reload). `/version Slender` debe decir **1.14.0**.
 3. No hace falta importar `slender` en Multiverse: el plugin crea y carga el mundo él solo en cada arranque.
    (Si aun así lo quieres en Multiverse: `/mv import slender normal --generator Slender --skip-folder-check`,
    pero entonces Multiverse puede forzar modo supervivencia en ese mundo.)
@@ -19,6 +19,19 @@
    Sin skin, Slender es un Enderman.
 6. Genera el vestíbulo y los mapas (uno detrás de otro): `/slender build all`
    (solo el vestíbulo: `/slender build vestibulo`). Con las 7 secciones de Hogwarts, `all` tarda unos 25–35 min.
+
+## Novedades 1.14.0: en Terrenos, la salida y el caldero están a mano
+
+Para tenerlo: cambia el jar, reinicia y reconstruye Terrenos con `/slender build hw_terrenos`.
+
+- **La salida es la torre del reloj.** La puerta y los ventanales del pie de la torre llevan reja; al reunir las páginas
+  se abre y se escapa entrando. Son unos 80 bloques desde el spawn, andando, sin trepar ni nadar. Antes era una cueva al
+  otro lado del lago: más de 250 bloques, con un tramo a nado.
+- **El caldero de LA NOCHE ENTERA está junto a los invernaderos**, a 16 bloques del spawn y a su altura. Antes estaba en
+  el fondo del valle.
+- **6 farolillos de alma**, solo por el camino a la salida. El camino a la cueva se quita, y con él su pasillo de la zona de
+  juego, una pila, una vela y un sonido que estaban allí.
+- La segunda nota y una de las frases, que hablaban de la barca, hablan ahora del reloj.
 
 ## Novedades 1.13.0: jugar solo ya no es imposible, y flecha a la salida
 
@@ -271,7 +284,7 @@ la primera vez y unos 25 al reconstruir** (el progreso sale en el chat): hazlo s
 
 - **Salidas:** Mazmorras, por el túnel al lago; Gran Comedor, por la puerta este del patio del reloj; Ala Este,
   por la puerta del puente; Patio, por la puerta este; Aulas altas, por una escalera hundida; Torres, por la
-  puerta al tejado de la torre cuadrada; Terrenos, por la cueva del lago bajo el castillo. El tiempo para huir se
+  puerta al tejado de la torre cuadrada; Terrenos, por la puerta al pie de la torre del reloj. El tiempo para huir se
   alarga solo si la salida queda lejos, como en el instituto.
 - **Orientarse:** en todas menos Mazmorras y Terrenos hay un tablón de lugares junto al spawn. Los carteles del
   castillo están traducidos al español; los estandartes, cabezas y cuadros salen como en el original.

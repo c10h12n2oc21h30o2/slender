@@ -181,13 +181,15 @@ def _moves(st, pas, climb, y, z, x, max_fall):
 
 def safe_path(vol: Volume, ctx: sections.Context, reached: np.ndarray, start, goal, max_fall: int = SAFE_FALL,
               wet_cost: int = WET_COST, radius: int = 4):
-    """Camino andando más corto y seguro (A*) de start a goal (x, y, z), solo por celdas alcanzadas, sin caídas de más
-    de max_fall y evitando el agua. Lista de (x, y, z) o None si no hay."""
+    """Camino andando más corto y seguro (A*) de start a goal (x, y, z), solo por celdas alcanzadas, sin trepar (es el
+    camino que siguen los jugadores a oscuras), sin caídas de más de max_fall y evitando el agua. Lista de (x, y, z) o
+    None si no hay."""
     import heapq
-    a, b = _snap(reached, start, radius), _snap(reached, goal, radius)
+    st = walk.standable(vol, ctx.pas, climbing=False)
+    a, b = _snap(reached & st, start, radius), _snap(reached & st, goal, radius)
     if a is None or b is None:
         return None
-    climb = walk.climbable(vol) & ctx.pas
+    climb = np.zeros_like(st)
     wet = wet_mask(vol)
     gx, gz = b[0], b[2]
     s0, target = (a[1], a[2], a[0]), (b[1], b[2], b[0])
@@ -199,7 +201,7 @@ def safe_path(vol: Volume, ctx: sections.Context, reached: np.ndarray, start, go
             break
         if d > best[c]:
             continue
-        for n in _moves(ctx.st, ctx.pas, climb, *c, max_fall):
+        for n in _moves(st, ctx.pas, climb, *c, max_fall):
             if not reached[n]:
                 continue
             nd = d + (wet_cost if wet[n] else 1)
@@ -426,13 +428,17 @@ def compile_section(d: sections.SectionDef, c: dict, ctx: sections.Context, othe
             zone = lab == lab[spawns[0][2], spawns[0][0]]
             floor_m &= zone[None]   # Slender, el caldero y los baúles, solo dentro
             _check_inside(d.id, zone, c, spawns, gate)
+    # el caldero puesto a mano en el contenido ('altar') manda sobre el automático; los farolillos no lo tapan
+    altar = tuple(conv(c['altar'])[:3]) if c.get('altar') else None
+    if altar:
+        busy.append(altar)
     lanterns = []
     if routes:
         lanterns = lanterns_along(sctx.vol, sctx, reach, routes, busy)
         for x, y, z, _ in lanterns:
             floor_m[y, z, x] = False   # Slender no aparece dentro de un farolillo
         busy += [l[:3] for l in lanterns]
-    altar = pick_altar(floor_m, air_mask(sctx.vol), busy, spawns[0][:3], res['reached_mask'] & res['region'])
+    altar = altar or pick_altar(floor_m, air_mask(sctx.vol), busy, spawns[0][:3], res['reached_mask'] & res['region'])
     return {
         'id': d.id, 'name': d.name, 'order': d.order, 'icon': d.icon, 'story': d.order,
         'bounds': bounds, 'fallY': int(ys.min()) - 6,

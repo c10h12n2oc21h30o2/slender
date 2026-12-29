@@ -84,7 +84,17 @@ class HogwartsBuilderTest {
             }
             wet += s.gateWet().size();
         }
-        assertEquals(7, wet);
+        assertEquals(4, wet);   // la reja de Terrenos está en seco desde 1.14
+    }
+
+    /** La arcada del reloj son barrotes unidos: sueltos serían postes a un bloque y se pasaría entre ellos. */
+    @Test
+    void terrenosGateBarsAreJoined() {
+        HogwartsSections.Section s = HogwartsSections.resource().stream()
+                .filter(x -> x.id().equals("hw_terrenos")).findFirst().orElseThrow();
+        for (String face : new String[]{"east", "north", "south", "west"}) {
+            assertTrue(s.gateBlock().contains(face + "=true"), s.gateBlock());
+        }
     }
 
     /** Un secciones.json roto no tumba el plugin entero: se avisa y se sigue sin Hogwarts. */
@@ -153,7 +163,7 @@ class HogwartsBuilderTest {
                 assertEquals(0, n, s.id());
                 continue;
             }
-            assertTrue(s.lanterns().size() >= 15, "farolillos: " + s.lanterns().size());
+            assertTrue(s.lanterns().size() >= 6, "farolillos: " + s.lanterns().size());   // un camino: el de la salida
             assertEquals(s.lanterns().size(), n);
             for (HogwartsSections.LightBlock l : s.lanterns()) {
                 assertTrue(ps.contains(new HogwartsBuilder.Placement(l.pos(), l.state())), "falta " + l);

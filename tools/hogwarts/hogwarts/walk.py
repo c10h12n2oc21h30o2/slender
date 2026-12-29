@@ -47,14 +47,16 @@ def _half(state: str) -> bool:
     return (n.endswith('_slab') and 'type=bottom' in state) or n.endswith('_stairs')
 
 
-def standable(vol: Volume, pas: np.ndarray) -> np.ndarray:
+def standable(vol: Volume, pas: np.ndarray, climbing: bool = True) -> np.ndarray:
+    """Celdas donde se está de pie. Sin `climbing` no cuentan las que solo aguantan por trepar o nadar."""
     h = pas.shape[0]
     st = np.zeros_like(pas)
     st[1:h - 1] = pas[1:h - 1] & pas[2:h] & ~pas[0:h - 2]
     half = vol.mask(_half)
     st[0:h - 2] |= half[0:h - 2] & pas[1:h - 1] & pas[2:h]
-    climb = climbable(vol)
-    st[0:h - 1] |= climb[0:h - 1] & pas[1:h]
+    if climbing:
+        climb = climbable(vol)
+        st[0:h - 1] |= climb[0:h - 1] & pas[1:h]
     return st
 
 

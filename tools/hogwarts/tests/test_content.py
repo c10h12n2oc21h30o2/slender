@@ -76,6 +76,26 @@ def test_safe_path_prefers_dry_ground():
     assert path and not any('water' in vol.get(*p) for p in path), path
 
 
+def test_safe_path_does_not_climb():
+    """Un camino marcado no trepa: aunque las enredaderas sean el atajo, va por la escalera."""
+    vol = _ground(24, 7, 12)
+    for x in range(14, 24):                 # una meseta a 4 de altura
+        for z in range(7):
+            for y in range(1, 5):
+                vol.set(x, y, z, 'minecraft:stone')
+    for y in range(1, 6):                   # enredaderas en la pared, en línea recta
+        vol.set(13, y, 2, 'minecraft:vine[east=true]')
+    for i, x in enumerate(range(10, 14)):   # escalera de bloques, a un lado
+        for y in range(1, i + 2):
+            vol.set(x, y, 5, 'minecraft:stone')
+    ctx = sections.Context(vol)
+    reached = walk.flood(vol, ctx.st, [(1, 1, 2)])
+    path = content.safe_path(vol, ctx, reached, (1, 1, 2), (22, 5, 2))
+    assert path, 'hay escalera: tiene que haber camino'
+    assert not any('vine' in vol.get(*p) for p in path), path
+    assert any(z == 5 for _, _, z in path), path
+
+
 def test_lanterns_floor_must_be_whole():
     """Encima de una losa de abajo el farolillo flotaría: ahí no."""
     vol = _ground(24, 5)
@@ -400,7 +420,8 @@ def test_altar_spot(built):
             assert vol.get(x, y + dy, z).split('[')[0] in AIRY, (s['id'], 'sin aire', dy)
         assert not wet(vol.get(x, y, z)), s['id']
         sx, sy, sz = p3(s['spawns'][0])
-        assert ((x - sx) ** 2 + (z - sz) ** 2) ** 0.5 >= 25, (s['id'], 'cerca del spawn')
+        if not content.load_content(s['id']).get('altar'):     # el puesto a mano puede ir junto al spawn
+            assert ((x - sx) ** 2 + (z - sz) ** 2) ** 0.5 >= 25, (s['id'], 'cerca del spawn')
         busy = [p3(b) for b in s['batteries']] + [p3(sp) for sp in s['spawns']] + [p3(g) for g in s['gate']]
         busy += [p3(n['pos']) for n in s['notes']] + [p3(l) for l, _ in s['lightBlocks']] + [tuple(c[:3]) for c in s['seal']]
         for pg in s['pages']:
@@ -429,6 +450,10 @@ def test_sections_json_matches_content():
     for s in data['sections']:
         c = content.load_content(s['id'])
         assert s['spawns'] == [content.loc(content.conv(p)) for p in c['spawns']], s['id']
+        assert s['gate'] == [content.pos(content.conv(g)) for g in c['gate']], s['id']
+        assert s['exit'] == [content.pos(content.conv(c['exit'][0:3])), content.pos(content.conv(c['exit'][3:6]))], s['id']
+        if c.get('altar'):
+            assert s['altar'] == content.pos(content.conv(c['altar'])), s['id']
         assert ('zone' in s) == (s['id'] == 'hw_terrenos'), s['id']
         assert ('lanterns' in s) == (s['id'] == 'hw_terrenos'), s['id']
 
@@ -495,7 +520,7 @@ def test_terrenos_lanterns(built):
     sec = s['hw_terrenos']
     lan = [p3(p) for p, _ in sec['lanterns']]
     states = [st for _, st in sec['lanterns']]
-    assert 15 <= len(lan) <= 40, len(lan)
+    assert 6 <= len(lan) <= 40, len(lan)     # un solo camino: el de la salida
     H, L, W = vol.data.shape
     floor = set(content.decode_cells(sec['floor']))
     zone = set(content.decode_cells(sec['zone']))
@@ -547,3 +572,60 @@ def test_terrenos_pages_two_way(built):
         if not any(g <= 130 and b <= 130 for g, b in near):
             bad.append(pg.split('|')[2])
     assert not bad, bad
+
+
+# ---------------------------------------------------------------- Terrenos: salida y caldero cerca (1.14)
+
+def _terrenos_open(built):
+    """Terrenos tal como queda construido y con la verja ya abierta, sin contar como suelo lo que solo se trepa."""
+    vol, _, data = built
+    sec = S(data)['hw_terrenos']
+    v = placed(vol, sec)
+    for g in sec['gate']:
+        v.set(*p3(g), 'minecraft:air')
+    ctx = sections.Context(v)
+    ctx.st = walk.standable(v, ctx.pas, climbing=False)
+    return v, ctx, sec
+
+
+def _exit_cells(sec):
+    (x1, y1, z1), (x2, y2, z2) = (p3(e) for e in sec['exit'])
+    return [(y, z, x) for y in range(y1, y2 + 1) for z in range(z1, z2 + 1) for x in range(x1, x2 + 1)]
+
+
+@needs_volume
+def test_terrenos_exit_near_spawn(built):
+    """La salida está a mano: desde el spawn, a ≤ 100 pasos en seco, sin trepar ni acantilados; y desde cualquier
+    página, a ≤ 150 (antes: una cueva al otro lado del lago, más de 250 y nadando)."""
+    v, ctx, sec = _terrenos_open(built)
+    start = p3(sec['spawns'][0])
+    reached = walk.flood(v, ctx.st, [start])
+    both = content.two_way_steps(v, ctx, reached, start)
+    exit_ = [k for k in _exit_cells(sec) if k in both]
+    assert exit_, 'a la salida no se llega andando por seco'
+    assert min(both[k][0] for k in exit_) <= 100, min(both[k][0] for k in exit_)
+    far = {}
+    for pg in sec['pages']:
+        (x, y, z), f = p3(pg), pg.split('|')[1]
+        fx, fz = x + FACE[f][0], z + FACE[f][1]
+        near = [(yy, zz, xx) for yy in (y - 2, y - 1, y) for zz in (fz - 1, fz, fz + 1) for xx in (fx - 1, fx, fx + 1)
+                if (yy, zz, xx) in both]
+        assert near, ('página sin ida y vuelta', pg)
+        xs, ys, zs = near[0][2], near[0][0], near[0][1]
+        out = content.two_way_steps(v, ctx, walk.flood(v, ctx.st, [(xs, ys, zs)]), (xs, ys, zs))
+        steps = [out[k][0] for k in _exit_cells(sec) if k in out]
+        if not steps or min(steps) > 150:
+            far[pg.split('|')[2]] = min(steps, default=None)
+    assert not far, far
+
+
+@needs_volume
+def test_terrenos_altar_near_spawn(built):
+    """El caldero está junto al inicio y a su altura: ida y vuelta en ≤ 30 pasos sin trepar."""
+    v, ctx, sec = _terrenos_open(built)
+    start = p3(sec['spawns'][0])
+    both = content.two_way_steps(v, ctx, walk.flood(v, ctx.st, [start]), start)
+    x, y, z = p3(sec['altar'])
+    assert abs(y - start[1]) <= 2, ('altura', y - start[1])
+    near = [both[k] for k in ((y, z + dz, x + dx) for dx in (-1, 0, 1) for dz in (-1, 0, 1)) if k in both]
+    assert any(go <= 30 and back <= 30 for go, back in near), near
