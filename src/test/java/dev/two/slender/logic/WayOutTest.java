@@ -61,6 +61,39 @@ class WayOutTest {
         assertEquals(5, scene(0, 0, 4, 0, "55555..").around(4, 6, 0.5, 30).size(), "del foso no se sale: ahí no");
     }
 
+    /** 1.19: dónde mirar si hay lámparas y puertas: donde se puede andar con salida, y al lado. */
+    @Test
+    void theSectionsPeopleWalkThrough() {
+        java.util.Set<BlockPos> near = scene(0, 0, 4, 0, ".....").sections();
+        assertTrue(near.contains(new BlockPos(0, 0, 0)) && near.contains(new BlockPos(1, 1, 1)) && near.contains(new BlockPos(-1, -1, -1)));
+        assertEquals(27, near.size(), "la suya y las 26 de alrededor");
+        java.util.Set<BlockPos> far = scene((x, z) -> true, 0, 0, 4, 0, "55555" + ".".repeat(60)).sections();
+        assertTrue(far.stream().allMatch(s -> s.x() <= 1), "abajo, de donde no se sale, no hace falta: " + far);
+    }
+
+    /** 1.19: de dónde hay que sacar a quien se cae. Cuenta lo que pisa, no lo que tiene al lado. */
+    @Test
+    void aPitIsATrapEvenIfTheLedgeIsClose() {
+        WayOut deep = scene(0, 0, 4, 0, "55555..");
+        assertEquals(WayOut.Place.OUT, deep.place(0.5, 6, 0.5));
+        assertEquals(WayOut.Place.TRAPPED, deep.place(5.5, 1, 0.5));
+        assertEquals(WayOut.Place.OUT, deep.place(5.2, 6, 0.5), "asomado al borde sigue arriba");
+        assertEquals(WayOut.Place.UNKNOWN, deep.place(5.9, 4, 0.5), "cayendo no se sabe");
+        assertEquals(WayOut.Place.UNKNOWN, deep.place(300, 6, 300));
+        WayOut shallow = scene(0, 0, 2, 0, "22200");
+        assertEquals(WayOut.Place.TRAPPED, shallow.place(3.5, 1, 0.5), "dos bloques tampoco se suben");
+        assertEquals(WayOut.Place.TRAPPED, shallow.place(3.05, 1, 0.5), "ni pegado a la pared");
+        assertEquals(WayOut.Place.OUT, scene(0, 0, 2, 0, "11100").place(3.5, 1, 0.5), "uno sí");
+    }
+
+    @Test
+    void waterYouCannotClimbOutOfIsATrap() {
+        WayOut lake = scene(0, 0, 2, 0, "555www");
+        assertEquals(WayOut.Place.TRAPPED, lake.place(4.5, 0.4, 0.5), "flotando");
+        assertEquals(WayOut.Place.TRAPPED, lake.place(4.5, -2, 0.5), "en el fondo");
+        assertEquals(WayOut.Place.OUT, scene(0, 0, 6, 0, "..www..").place(3.5, 0.4, 0.5), "de este foso se sale");
+    }
+
     @Test
     void theDistanceIsTheWalkNotTheStraightLine() {
         WayOut.Way way = scene(0, 0, 5, 0,

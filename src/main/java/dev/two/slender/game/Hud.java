@@ -45,6 +45,20 @@ public final class Hud {
         this.bar.progress(Math.max(0.0F, Math.min(1.0F, var2)));
     }
 
+    /** El color de la partida (1.19): la bruma, que coge el del cielo, y el rojo de la huida. Van con la barra. */
+    public void mood(boolean haze, boolean red) {
+        this.flag(BossBar.Flag.CREATE_WORLD_FOG, haze);
+        this.flag(BossBar.Flag.DARKEN_SCREEN, red);
+    }
+
+    private void flag(BossBar.Flag flag, boolean on) {
+        if (on) {
+            this.bar.addFlag(flag);
+        } else {
+            this.bar.removeFlag(flag);
+        }
+    }
+
     public void hideAll() {
         Iterator var1 = (new ArrayList(this.viewers)).iterator();
 

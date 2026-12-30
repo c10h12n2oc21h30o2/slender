@@ -41,6 +41,8 @@ class PhaseHooksContractTest {
         assertTrue(h.targetable(UUID.randomUUID()));
         assertEquals(1.0, h.staticRate(UUID.randomUUID()));
         assertFalse(h.onUseItem(null, null, null));
+        // la hora (1.19): en una partida suelta, la de sus páginas
+        assertEquals(0.4, h.dusk(0.4), 1e-9);
     }
 
     @Test

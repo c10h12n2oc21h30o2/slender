@@ -165,6 +165,11 @@ public final class NightPhase implements PhaseHooks {
     }
 
     @Override
+    public double dusk(double done) {
+        return dev.two.slender.logic.Dusk.night(this.phase, done);
+    }
+
+    @Override
     public boolean dormantAllowed() {
         return this.plan.dormantAllowed(this.phase);
     }

@@ -90,10 +90,20 @@ asim:
   grab-cooldown: 3
   cooldown-reduction-per-page: 0.05
 
+# El ambiente de cada mapa. Nada de esto cambia los mapas ni las reglas.
+ambiente:
+  hora: true                  # empieza al anochecer, cada página trae la noche y la huida es con el cielo rojo
+  niebla: normal              # poca, normal o mucha
+  luces: true                 # se apagan cuando Slender anda cerca, y alrededor de cada página que cogéis
+  puertas: true               # alguna se cierra sola; al acabar, todas vuelven a como estaban
+  fondo: true                 # un sonido largo y flojo propio de cada mapa
+  susto-propio: true          # el susto de cada mapa, una vez por partida (con game.scares: 0 no sale ninguno)
+  rescate-segundos: 5         # quien cae donde no hay salida vuelve solo a un sitio seguro; 0 = no
+
 # Estación de Valdemora (vestíbulo)
 vestibulo:
   # Niebla: distancia de visión en la estación, en chunks (0 = sin niebla; 2 = la más espesa).
-  # En las partidas va de 6 a 2 según las páginas.
+  # La de las partidas es ambiente.niebla.
   niebla: 2
   # Bruma baja de humo sobre el andén y las vías
   bruma: true
@@ -343,6 +353,8 @@ messages:
   lago-orilla: "<gray>La corriente te deja en la orilla.</gray>"
   niebla-aviso: "<gray><italic>La niebla no te deja pasar...</italic></gray>"
   niebla-vuelta: "<gray>La niebla te devuelve al camino.</gray>"
+  rescate: "<gray><italic>Algo te ha sacado de ahí.</italic></gray>"
+  su-nombre: "<gray><italic>{nombre}…</italic></gray>"
   objeto-casa-gryffindor: "Gryffindor"
   objeto-casa-ravenclaw: "Ravenclaw"
   objeto-casa-hufflepuff: "Hufflepuff"

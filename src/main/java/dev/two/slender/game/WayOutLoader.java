@@ -2,17 +2,24 @@ package dev.two.slender.game;
 
 import dev.two.slender.logic.BlockShape;
 import dev.two.slender.logic.ChunkArea;
+import dev.two.slender.logic.DoorSlam;
+import dev.two.slender.logic.Lamps;
 import dev.two.slender.logic.WayOut;
 import dev.two.slender.map.ArenaMap;
 import dev.two.slender.map.BlockPos;
 import dev.two.slender.map.LakeZone;
 import dev.two.slender.map.Loc;
+import dev.two.slender.map.MapLight;
 import dev.two.slender.map.Zone;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 import org.bukkit.ChunkSnapshot;
 import org.bukkit.Material;
@@ -24,7 +31,8 @@ import org.bukkit.scheduler.BukkitTask;
 
 /**
  * Busca el camino a la salida de un mapa sin parar el servidor (1.16): fotografía sus trozos (la partida ya los tiene
- * cargados) repartidos entre ticks y calcula fuera del hilo principal, con la verja como quedará al abrirse.
+ * cargados) repartidos entre ticks y calcula fuera del hilo principal, con la verja como quedará al abrirse. De la misma foto
+ * saca las lámparas y las puertas que hay por donde se anda (1.19).
  */
 final class WayOutLoader {
     /** Lo que se gasta por tick fotografiando trozos. */
@@ -34,11 +42,18 @@ final class WayOutLoader {
     }
 
     /**
+     * @param lamps las luces que se pueden apagar, con su estado (sin las del mapa, que van a su aire)
+     * @param doors la mitad de abajo de las puertas que se abren con la mano
+     */
+    record Found(WayOut way, Map<BlockPos, String> lamps, List<BlockPos> doors) {
+    }
+
+    /**
      * @param lake  la zona de juego de Terrenos, o null
      * @param ready se llama en el hilo principal; si algo falla, no se llama y la flecha sigue en línea recta
      * @return la tarea que fotografía, por si la partida acaba antes
      */
-    static BukkitTask load(Plugin plugin, World world, ArenaMap map, LakeZone lake, Consumer<WayOut> ready) {
+    static BukkitTask load(Plugin plugin, World world, ArenaMap map, LakeZone lake, Consumer<Found> ready) {
         Zone bounds = new Zone(new BlockPos(map.min().x() - 1, map.fallY(), map.min().z() - 1),
                 new BlockPos(map.max().x() + 1, map.max().y(), map.max().z() + 1));
         Zone exit = Zone.of(map.exitMin(), map.exitMax());
@@ -66,11 +81,12 @@ final class WayOutLoader {
             plugin.getServer().getScheduler().runTaskAsynchronously(plugin, () -> {
                 long t0 = System.nanoTime();
                 WayOut way = WayOut.compute(cells, starts, bounds, exit, allowed);
+                Found found = cells.around(way, map);
                 long ms = (System.nanoTime() - t0) / 1_000_000;
                 plugin.getServer().getScheduler().runTask(plugin, () -> {
-                    plugin.getLogger().info("Camino a la salida de " + map.id() + ": " + way.size() + " sitios en " + ms
-                            + " ms.");
-                    ready.accept(way);
+                    plugin.getLogger().info("Camino a la salida de " + map.id() + ": " + way.size() + " sitios, "
+                            + found.lamps().size() + " lámparas y " + found.doors().size() + " puertas en " + ms + " ms.");
+                    ready.accept(found);
                 });
             });
         }, 1L, 1L);
@@ -142,6 +158,41 @@ final class WayOutLoader {
                 section[i] = this.look(x, y, z);
             }
             return section[i];
+        }
+
+        /** Las lámparas y las puertas de por donde se anda. */
+        Found around(WayOut way, ArenaMap map) {
+            Set<BlockPos> skip = new HashSet<>(map.gate());
+            map.ambience().lights().stream().map(MapLight::pos).forEach(skip::add);
+            Map<BlockPos, String> lamps = new HashMap<>();
+            List<BlockPos> doors = new ArrayList<>();
+            Map<Material, Boolean> wanted = new EnumMap<>(Material.class);
+            for (BlockPos s : way.sections()) {
+                ChunkSnapshot shot = this.shots.get(chunk(s.x(), s.z()));
+                if (shot == null || s.y() << 4 < this.minY || s.y() << 4 >= this.maxY || shot.isSectionEmpty(s.y() - (this.minY >> 4))) {
+                    continue;
+                }
+                for (int i = 0; i < 4096; i++) {
+                    BlockPos at = new BlockPos(s.x() << 4 | i & 15, s.y() << 4 | i >> 8, s.z() << 4 | i >> 4 & 15);
+                    Material type = shot.getBlockType(i & 15, at.y(), i >> 4 & 15);
+                    if (type == Material.AIR || !wanted.computeIfAbsent(type, m -> interesting(m.getKey().getKey())) || skip.contains(at)) {
+                        continue;
+                    }
+                    String state = shot.getBlockData(i & 15, at.y(), i >> 4 & 15).getAsString();
+                    if (DoorSlam.door(type.getKey().getKey())) {
+                        if (state.contains("half=lower")) {
+                            doors.add(at);
+                        }
+                    } else if (Lamps.out(state) != null) {
+                        lamps.put(at, state);
+                    }
+                }
+            }
+            return new Found(way, lamps, doors);
+        }
+
+        private static boolean interesting(String name) {
+            return DoorSlam.door(name) || Lamps.candidate(name);
         }
 
         private int look(int x, int y, int z) {

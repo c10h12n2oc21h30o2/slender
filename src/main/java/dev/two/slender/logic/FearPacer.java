@@ -82,6 +82,17 @@ public final class FearPacer {
         this.scareAt = now + this.between(4, 7);
     }
 
+    /** Se espera a que pase por donde quepa (1.19): se mira cada segundo, y en silencio. */
+    public void lookOut(double now) {
+        this.showing = false;
+        this.scareAt = now + 0.9;
+    }
+
+    /** ¿Vale ahora uno que se quedó sin su turno (1.19)? Ni en la calma ni pegado a otro. */
+    public boolean ripe(double now) {
+        return this.frequency > 0 && !this.showing && now >= this.calmUntil && now - this.lastScare >= APART;
+    }
+
     /** El de verdad anda cerca: ese ya es el susto. */
     public void real(double now) {
         this.lastScare = now;

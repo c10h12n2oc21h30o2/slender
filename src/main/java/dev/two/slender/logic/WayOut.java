@@ -5,10 +5,12 @@ import dev.two.slender.map.Zone;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.PriorityQueue;
+import java.util.Set;
 
 /**
  * El camino andando hasta la salida (1.16): desde cada sitio al que se llega desde los spawns, cuánto queda y por
@@ -31,6 +33,9 @@ public final class WayOut {
     public record Way(double distance, double effort, double x, double y, double z) {
     }
 
+    /** Lo que se sabe de un sitio (1.19): con salida, sin ella o nada (en el aire, o encima de algo que no se pisa). */
+    public enum Place { OUT, TRAPPED, UNKNOWN }
+
     private static final int PLAYER = 29;
     private static final int JUMP = 20;
     private static final double SWIM_COST = 2.2;
@@ -40,6 +45,9 @@ public final class WayOut {
     private static final float DROP_PENALTY = 200;
     /** Cuántos pasos por delante se miran para apuntar. */
     private static final int LOOK = 10;
+    /** Medio cuerpo del jugador, y a cuánto de sus pies puede quedar lo que pisa (nadando, la casilla de debajo). */
+    private static final double HALF_BODY = 0.3;
+    private static final double UNDERFOOT = 1.0;
 
     private final int[] xs;
     private final int[] zs;
@@ -78,6 +86,44 @@ public final class WayOut {
                         }
                     }
                 }
+            }
+        }
+        return out;
+    }
+
+    /** ¿Se llega a la salida desde donde está? Cuenta solo lo que pisa: el borde de un hoyo no saca a quien está dentro. */
+    public Place place(double x, double y, double z) {
+        int best = -1;
+        double gap = UNDERFOOT;
+        for (int cx = (int) Math.floor(x - HALF_BODY); cx <= x + HALF_BODY; cx++) {
+            for (int cz = (int) Math.floor(z - HALF_BODY); cz <= z + HALF_BODY; cz++) {
+                for (int n : this.columns.getOrDefault(column(cx, cz), List.of())) {
+                    double dy = Math.abs(this.heights[n] / 16.0 - y);
+                    if (dy < gap - 1e-6 || dy <= gap + 1e-6 && Float.isFinite(this.distance[n])) {
+                        best = n;
+                        gap = dy;
+                    }
+                }
+            }
+        }
+        return best < 0 ? Place.UNKNOWN : Float.isFinite(this.distance[best]) ? Place.OUT : Place.TRAPPED;
+    }
+
+    /**
+     * Los trozos de 16×16×16 por donde se anda con salida, y los de alrededor (x, y y z de trozo): ahí están las lámparas y
+     * las puertas que importan (1.19).
+     */
+    public Set<BlockPos> sections() {
+        Set<BlockPos> walked = new HashSet<>();
+        for (int i = 0; i < this.xs.length; i++) {
+            if (Float.isFinite(this.distance[i])) {
+                walked.add(new BlockPos(this.xs[i] >> 4, this.heights[i] >> 8, this.zs[i] >> 4));
+            }
+        }
+        Set<BlockPos> out = new HashSet<>();
+        for (BlockPos s : walked) {
+            for (int i = 0; i < 27; i++) {
+                out.add(s.offset(i % 3 - 1, i / 3 % 3 - 1, i / 9 - 1));
             }
         }
         return out;

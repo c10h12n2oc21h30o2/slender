@@ -126,6 +126,34 @@ class FearPacerTest {
         assertEquals(Beat.SCARE, f.beat(107.1, 0));
     }
 
+    /** 1.19: el propio de cada mapa espera a que pase por donde quepa; con mirar cada pocos segundos se le escapaba. */
+    @Test
+    void waitingForAGoodSpotItLooksEverySecond() {
+        FearPacer f = new FearPacer(1, new Random(1), 0);
+        for (double t = 100; t < 120; t++) {
+            f.lookOut(t);
+            assertTrue(f.quiet(t + 0.5), "en silencio");
+            assertEquals(Beat.SCARE, f.beat(t + 1, 0));
+        }
+    }
+
+    /** 1.19: si se le pasó el turno, sale en cuanto haya sitio; pero ni nada más empezar ni pegado a otro. */
+    @Test
+    void aLateScareStillKeepsItsDistance() {
+        FearPacer f = new FearPacer(1, new Random(1), 0);
+        assertFalse(f.ripe(5), "nada más empezar, no");
+        assertTrue(f.ripe(40));
+        f.launched(40);
+        assertFalse(f.ripe(41), "hay otro en marcha");
+        f.seen(45, 0);
+        assertFalse(f.ripe(74));
+        assertTrue(f.ripe(81));
+        f.real(100);
+        assertFalse(f.ripe(125), "el de verdad cuenta");
+        assertTrue(f.ripe(131));
+        assertFalse(new FearPacer(0, new Random(1), 0).ripe(500), "sin sustos, ninguno");
+    }
+
     @Test
     void theRealOneCountsAsAScare() {
         FearPacer f = new FearPacer(1, new Random(1), 0);

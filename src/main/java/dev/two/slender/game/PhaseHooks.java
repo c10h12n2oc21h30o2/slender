@@ -20,6 +20,11 @@ public interface PhaseHooks {
     /** @param secsSincePage al ritmo del reloj de la partida: con el tiempo ×1,5, cada segundo cuenta 1/1,5 */
     double aggression(int collected, int total, double secsSincePage, boolean escape, SoloRules rules);
 
+    /** Cómo va la noche, de 0 a 1, con {@code done} de 0 a 1 en esta partida: la hora que se ve en el cielo (1.19). */
+    default double dusk(double done) {
+        return done;
+    }
+
     default boolean dormantAllowed() {
         return true;
     }

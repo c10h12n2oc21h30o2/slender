@@ -32,21 +32,14 @@ public final class Atmosphere {
 
     private final Map<UUID, Track> tracks = new HashMap<>();
 
-    /** Trozos que se ven: la niebla se cierra con las páginas, sin llegar a tapar el mapa. */
-    public static int viewDistance(int pages, boolean escape) {
-        return escape ? 3 : Math.max(4, 7 - pages / 2);
-    }
-
-    public void applyFog(Player var1, int var2, boolean var3) {
-        int var4 = viewDistance(var2, var3);
-        if (var1.getViewDistance() != var4) {
-            var1.setViewDistance(var4);
+    /** Hasta dónde ve, en trozos de mapa (Mist). */
+    public void applyFog(Player p, int chunks) {
+        if (p.getViewDistance() != chunks) {
+            p.setViewDistance(chunks);
         }
-
-        if (var1.getSendViewDistance() != var4) {
-            var1.setSendViewDistance(var4);
+        if (p.getSendViewDistance() != chunks) {
+            p.setSendViewDistance(chunks);
         }
-
     }
 
     public void darkness(Player var1) {

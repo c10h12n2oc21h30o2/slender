@@ -1,5 +1,6 @@
 package dev.two.slender.config;
 
+import dev.two.slender.logic.Mist;
 import dev.two.slender.logic.SoloRules;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
@@ -46,6 +47,31 @@ class ConfigFileTest {
                 "libro-sin-jugador")) {
             assertNotNull(y.getString("messages." + k), "falta messages." + k);
         }
+    }
+
+    /** 1.19: el ambiente de cada mapa, puesto; y cada cosa se puede quitar. */
+    @Test
+    void ambienceIsOnByDefault() {
+        for (YamlConfiguration y : List.of(load(), new YamlConfiguration())) {
+            SlenderConfig c = new SlenderConfig(y);
+            assertTrue(c.dusk && c.lampsGoOut && c.doorsMove && c.soundBed && c.ownScares);
+            assertEquals(Mist.NORMAL, c.mist);
+            assertEquals(5, c.rescueSeconds, 1e-9);
+        }
+        YamlConfiguration off = load();
+        for (String k : List.of("hora", "luces", "puertas", "fondo", "susto-propio")) {
+            assertTrue(off.isSet("ambiente." + k), "a la vista en el config.yml: " + k);
+            off.set("ambiente." + k, false);
+        }
+        off.set("ambiente.niebla", "Mucha");
+        off.set("ambiente.rescate-segundos", 0);
+        SlenderConfig c = new SlenderConfig(off);
+        assertFalse(c.dusk || c.lampsGoOut || c.doorsMove || c.soundBed || c.ownScares);
+        assertEquals(Mist.MUCHA, c.mist);
+        assertEquals(0, c.rescueSeconds, 1e-9);
+        off.set("ambiente.rescate-segundos", 1);
+        assertEquals(3, new SlenderConfig(off).rescueSeconds, 1e-9, "menos de 3 s sacaría a quien solo pasa");
+        assertNotNull(load().getString("messages.rescate"));
     }
 
     /** 1.18: la figura y la nieve, puestas; y se pueden quitar. */

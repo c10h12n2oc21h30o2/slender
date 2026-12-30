@@ -1,5 +1,6 @@
 package dev.two.slender.config;
 
+import dev.two.slender.logic.Mist;
 import dev.two.slender.logic.SoloRules;
 import java.util.List;
 import org.bukkit.configuration.ConfigurationSection;
@@ -79,6 +80,15 @@ public final class SlenderConfig {
     public final double angerSeconds;
     /** Cuántos sustos: 1 = lo normal, 2 = el doble, 0 = ninguno (1.17). */
     public final double scares;
+    /** El ambiente de cada mapa (1.19): la hora, la niebla, las lámparas, las puertas, el fondo sonoro y su propio susto. */
+    public final boolean dusk;
+    public final Mist mist;
+    public final boolean lampsGoOut;
+    public final boolean doorsMove;
+    public final boolean soundBed;
+    public final boolean ownScares;
+    /** Segundos donde no hay salida hasta que algo te saca de ahí; 0 = nunca (1.19). */
+    public final double rescueSeconds;
 
     public SlenderConfig(FileConfiguration var1) {
         this.world = var1.getString("world", "slender");
@@ -145,6 +155,14 @@ public final class SlenderConfig {
                 var1.getDouble("game.solo.escape-aggression", 6.0), Math.max(0, var1.getDouble("game.solo.max-anger", 3.0)));
         this.angerSeconds = Math.max(10, var1.getDouble("game.anger-seconds", 90.0));
         this.scares = Math.max(0, Math.min(4, var1.getDouble("game.scares", 1.0)));
+        this.dusk = var1.getBoolean("ambiente.hora", true);
+        this.mist = Mist.of(var1.getString("ambiente.niebla", "normal"));
+        this.lampsGoOut = var1.getBoolean("ambiente.luces", true);
+        this.doorsMove = var1.getBoolean("ambiente.puertas", true);
+        this.soundBed = var1.getBoolean("ambiente.fondo", true);
+        this.ownScares = var1.getBoolean("ambiente.susto-propio", true);
+        double rescue = var1.getDouble("ambiente.rescate-segundos", 5.0);
+        this.rescueSeconds = rescue <= 0 ? 0 : Math.max(3, rescue);
         List var2 = var1.getStringList("page-phrases");
         this.pagePhrases = var2.isEmpty() ? List.of("SIEMPRE MIRA") : List.copyOf(var2);
     }

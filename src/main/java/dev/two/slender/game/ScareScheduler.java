@@ -2,44 +2,36 @@ package dev.two.slender.game;
 
 import dev.two.slender.config.Msg;
 import dev.two.slender.config.SlenderConfig;
+import dev.two.slender.game.ScareKit.Sting;
 import dev.two.slender.logic.Cue;
 import dev.two.slender.logic.Deck;
 import dev.two.slender.logic.DeathShot;
 import dev.two.slender.logic.FearPacer;
 import dev.two.slender.logic.FigureShape;
-import dev.two.slender.logic.LightDiff;
-import dev.two.slender.logic.Loudness;
+import dev.two.slender.logic.Mood;
 import dev.two.slender.logic.Stage;
 import dev.two.slender.map.PageSpot;
-import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Random;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.bukkit.Bukkit;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
-import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
-import org.bukkit.Registry;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
-import org.bukkit.World;
-import org.bukkit.block.Block;
-import org.bukkit.block.data.Levelled;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
-import org.bukkit.potion.PotionEffect;
-import org.bukkit.potion.PotionEffectType;
-import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
@@ -50,12 +42,12 @@ import org.bukkit.util.Vector;
 public final class ScareScheduler {
     /**
      * Lejos y a un lado; a la espalda tras unos pasos; delante al volver la luz; de lado a lado; detrás de una página; y
-     * en plena cara (solo el imitador de la noche).
+     * en plena cara (solo el imitador de la noche). El propio de cada mapa lleva su guion ({@link OwnScares}, 1.19).
      */
     public enum Scare {
         FAR("lejos", 14, 16, 160, 0.12, 0), BEHIND("espalda", 26, 12, 180, 0.4, 0.5), BLACKOUT("apagón", 40, 14, 20, 0.8, 0.35),
         CROSSING("cruce", 40, 0, 0, 0.7, 0), PAGE("página", 26, 14, 200, 0.4, 0.5),
-        FACE("cara", 0, 12, 0, 1.2, 1);
+        FACE("cara", 0, 12, 0, 1.2, 1), MAP("propio", 0, 0, 0, 0, 0);
 
         final String label;
         /** A cuántos grados del centro cuenta como visto, cuánto se queda desde entonces y cuánto espera (ticks). */
@@ -76,35 +68,6 @@ public final class ScareScheduler {
         }
     }
 
-    /** El golpe de sonido al tenerlo cerca: dos capas, y no siempre las mismas. */
-    private enum Sting {
-        CURSE(Sound.ENTITY_ELDER_GUARDIAN_CURSE, 1F, 1F, Sound.BLOCK_END_PORTAL_SPAWN, 0.8F, 1.3F),
-        SHRIEK(Sound.ENTITY_ENDERMAN_DEATH, 1F, 0.5F, Sound.ITEM_TRIDENT_THUNDER, 0.8F, 0.7F),
-        WAIL(Sound.ENTITY_GHAST_HURT, 1F, 0.5F, Sound.ENTITY_WITHER_SPAWN, 0.3F, 1.6F),
-        FACE(Sound.ENTITY_GHAST_SCREAM, 1F, 0.6F, Sound.ENTITY_ENDERMAN_SCREAM, 1F, 0.5F);
-
-        final Sound high;
-        final float highVolume;
-        final float highPitch;
-        final Sound low;
-        final float lowVolume;
-        final float lowPitch;
-
-        Sting(Sound high, float highVolume, float highPitch, Sound low, float lowVolume, float lowPitch) {
-            this.high = high;
-            this.highVolume = highVolume;
-            this.highPitch = highPitch;
-            this.low = low;
-            this.lowVolume = lowVolume;
-            this.lowPitch = lowPitch;
-        }
-
-        void play(Player p, Location at) {
-            p.playSound(at, this.high, SoundCategory.HOSTILE, this.highVolume, this.highPitch);
-            p.playSound(at, this.low, SoundCategory.HOSTILE, this.lowVolume, this.lowPitch);
-        }
-    }
-
     /** Hasta dónde se buscan sitios, y a qué distancia el de verdad ya da miedo de sobra. */
     static final double RADIUS = 26;
     private static final double REAL_NEAR = 18;
@@ -112,8 +75,8 @@ public final class ScareScheduler {
     private static final int TURN = 6;
     /** Los que tarda en echársele encima con los tentáculos al verlo. */
     private static final int UNFOLD = 8;
-    /** El falso no sube la estática por encima de esto: asusta, no mata. */
-    private static final double STATIC_CAP = 55;
+    /** Lo que se espera a que pase por donde quepa el susto propio del mapa; si no, saldrá en cuanto pase (ticks). */
+    private static final long PATIENCE = 200;
     private final Plugin plugin;
     private final SlenderConfig cfg;
     private final Msg msg;
@@ -125,13 +88,15 @@ public final class ScareScheduler {
     private final Supplier<SlenderBody> real;
     /** Los sitios andables alrededor de un punto: {x, y, z} de los pies. */
     private final Function<Location, List<double[]>> floor;
+    private final ScareKit kit;
+    private final MapDoors doors;
+    private final OwnScares own;
     private final Map<UUID, Haunted> haunted = new HashMap<>();
-    private final List<BukkitTask> tasks = new ArrayList<>();
     private final Map<Scare, int[]> count = new EnumMap<>(Scare.class);
 
     public ScareScheduler(Plugin plugin, SlenderConfig cfg, Msg msg, SightService sight, Flashlights flashlights, PageManager pages,
             Function<UUID, SurvivorState> states, Supplier<List<PageSpot>> freeSpots, Supplier<SlenderBody> real,
-            Function<Location, List<double[]>> floor) {
+            Function<Location, List<double[]>> floor, Mood mood, MapLamps lamps, MapDoors doors) {
         this.plugin = plugin;
         this.cfg = cfg;
         this.msg = msg;
@@ -142,6 +107,14 @@ public final class ScareScheduler {
         this.freeSpots = freeSpots;
         this.real = real;
         this.floor = floor;
+        this.kit = new ScareKit(plugin, sight, flashlights, pages, states, floor);
+        this.doors = doors;
+        this.own = new OwnScares(this.kit, msg, mood, lamps, doors);
+    }
+
+    /** Dónde no puede poner su luz la linterna. */
+    java.util.Set<Long> reserved() {
+        return this.kit.reserved();
     }
 
     /** Lo de un jugador: su ritmo, sus barajas y su falso Slender, que espera bajo el suelo con la cara ya cargada. */
@@ -152,15 +125,20 @@ public final class ScareScheduler {
         final Deck<Sting> stings;
         final SlenderBody body = new SlenderBody(ScareScheduler.this.plugin, ScareScheduler.this.cfg);
         Show show;
+        /** Desde cuándo se espera a que pase por donde quepa el propio, y si ya se le ha pasado el turno. */
+        long waiting = -1;
+        boolean overdue;
 
         Haunted(long tick, Random rnd) {
             this.pacer = new FearPacer(ScareScheduler.this.cfg.scares, rnd, tick / 20.0);
-            this.scares = new Deck<>(List.of(Scare.FAR, Scare.BEHIND, Scare.BLACKOUT, Scare.CROSSING), rnd);
+            List<Scare> usual = List.of(Scare.FAR, Scare.BEHIND, Scare.BLACKOUT, Scare.CROSSING);
+            this.scares = ScareScheduler.this.cfg.ownScares
+                    ? new Deck<>(Stream.concat(usual.stream(), Stream.of(Scare.MAP)).toList(), rnd).early(Scare.MAP, 2) : new Deck<>(usual, rnd);
             this.cues = new Deck<>(List.of(Cue.values()), rnd);
             this.stings = new Deck<>(List.of(Sting.CURSE, Sting.SHRIEK, Sting.WAIL), rnd);
         }
 
-        /** Lo deja esperando bajo él, y lo va llevando con él. */
+        /** Lo deja esperando bajo él, y lo va llevando con él; también durante los propios, que son largos. */
         void park(Player p) {
             Location at = p.getLocation();
             if (!this.body.alive()) {
@@ -170,7 +148,8 @@ public final class ScareScheduler {
             }
             Location b = this.body.location();
             double down = at.getY() - b.getY() - SlenderBody.BELOW;
-            if (this.show == null && (Math.abs(down) > 8 || Math.hypot(at.getX() - b.getX(), at.getZ() - b.getZ()) > 32)) {
+            boolean waiting = this.show == null || this.show.act != null && at.getY() - b.getY() > SlenderBody.BELOW / 2;
+            if (waiting && (Math.abs(down) > 8 || Math.hypot(at.getX() - b.getX(), at.getZ() - b.getZ()) > 32)) {
                 this.body.sink(at);
             }
         }
@@ -185,6 +164,8 @@ public final class ScareScheduler {
         int onScreen;
         List<double[]> walk = List.of();
         Location lamp;
+        /** El propio del mapa, que lleva su guion. */
+        OwnAct act;
 
         Show(Scare kind, long due) {
             this.kind = kind;
@@ -194,7 +175,7 @@ public final class ScareScheduler {
 
     /** Cada segundo. tension: de 0 a 1 según las páginas; huyendo no hay falsos, solo lo que persigue. */
     public void tick(List<Player> players, double tension, boolean escape, long tick, Random rnd) {
-        this.tasks.removeIf(t -> t.isCancelled() || !Bukkit.getScheduler().isQueued(t.getTaskId()));
+        this.kit.tidy();
         double now = tick / 20.0;
         for (Player p : players) {
             Haunted h = this.haunted(p, tick, rnd);
@@ -202,7 +183,13 @@ public final class ScareScheduler {
             if (this.realOne(p)) {
                 h.pacer.real(now);
             }
-            if (h.show != null) {
+            if (h.show != null && h.show.act != null && (escape || this.close(p))) {
+                // si el de verdad se lo corta antes de que lo note, volverá
+                h.overdue = h.show.seen < 0;
+                this.finish(h, p, tick, tension);
+            }
+            if (h.show != null || h.overdue && !escape && h.pacer.ripe(now)
+                    && this.launchOwn(h, p, this.floor.apply(p.getLocation()), tick, rnd)) {
                 continue;
             }
             switch (h.pacer.beat(now, tension)) {
@@ -211,7 +198,11 @@ public final class ScareScheduler {
                     if (escape) {
                         h.pacer.missed(now);
                     } else if (!this.launch(h, p, tick, rnd)) {
-                        h.pacer.retry(now);
+                        if (h.waiting < 0) {
+                            h.pacer.retry(now);
+                        } else {
+                            h.pacer.lookOut(now);
+                        }
                     }
                 }
                 default -> {
@@ -233,8 +224,12 @@ public final class ScareScheduler {
     /** El de verdad cerca y sin pared por medio, o la estática subiendo: ese ya es el susto. */
     private boolean realOne(Player p) {
         SurvivorState st = this.states.apply(p.getUniqueId());
+        return st != null && st.stat.level() >= 1 || this.close(p);
+    }
+
+    private boolean close(Player p) {
         SlenderBody b = this.real.get();
-        return st != null && st.stat.level() >= 1 || b != null && b.alive() && b.location().getWorld() == p.getWorld()
+        return b != null && b.alive() && b.location().getWorld() == p.getWorld()
                 && b.location().distance(p.getLocation()) < REAL_NEAR && this.sight.lineOfSight(p.getEyeLocation(), b.center());
     }
 
@@ -244,11 +239,43 @@ public final class ScareScheduler {
 
     // ---- los sustos ----
 
-    /** El siguiente de la baraja que quepa donde está. */
+    /** El siguiente de la baraja que quepa donde está; al propio del mapa se le espera un poco y luego se le guarda el turno (1.19). */
     private boolean launch(Haunted h, Player p, long tick, Random rnd) {
         List<double[]> cells = this.floor.apply(p.getLocation());
-        return h.scares.next(k -> (k != Scare.BLACKOUT || this.flashlights.isOn(p.getUniqueId()))
-                && !this.places(k, p, cells, rnd).isEmpty()).map(k -> this.begin(h, p, k, tick, rnd)).orElse(false);
+        Predicate<Scare> fits = k -> k != Scare.MAP && (k != Scare.BLACKOUT || this.flashlights.isOn(p.getUniqueId()))
+                && !this.places(k, p, cells, rnd).isEmpty();
+        if (!h.overdue && h.scares.peek(k -> k == Scare.MAP || fits.test(k)).filter(k -> k == Scare.MAP).isPresent()) {
+            if (this.launchOwn(h, p, cells, tick, rnd)) {
+                return true;
+            }
+            h.waiting = h.waiting < 0 ? tick : h.waiting;
+            if (tick - h.waiting < PATIENCE) {
+                return false;
+            }
+            h.overdue = true;
+        }
+        h.waiting = -1;
+        return h.scares.next(fits).map(k -> this.begin(h, p, k, tick, rnd)).orElse(false);
+    }
+
+    private boolean launchOwn(Haunted h, Player p, List<double[]> cells, long tick, Random rnd) {
+        Optional<OwnAct> act = this.own.open(p, h.body, cells, rnd);
+        if (act.isEmpty()) {
+            return false;
+        }
+        h.waiting = -1;
+        h.overdue = false;
+        h.scares.next(k -> k == Scare.MAP);
+        return this.begin(h, act.get(), tick);
+    }
+
+    private boolean begin(Haunted h, OwnAct act, long tick) {
+        h.show = new Show(Scare.MAP, tick);
+        h.show.act = act;
+        h.body.grow();
+        h.pacer.launched(tick / 20.0);
+        this.placed(h.show, tick);
+        return true;
     }
 
     private boolean begin(Haunted h, Player p, Scare kind, long tick, Random rnd) {
@@ -256,13 +283,13 @@ public final class ScareScheduler {
             case BEHIND -> 46;
             case BLACKOUT -> 44;
             case PAGE, FAR -> 8;
-            case CROSSING, FACE -> TURN;
+            case CROSSING, FACE, MAP -> TURN;
         };
         h.show = new Show(kind, tick + delay);
         h.body.grow();
         h.pacer.launched(tick / 20.0);
         if (kind == Scare.BEHIND) {
-            this.steps(p, 9, 1.5, 5, 9);
+            this.kit.steps(p, 9, 1.5, 5, 9);
         } else if (kind == Scare.FAR) {
             // la luz falla un momento, y al volver hay alguien
             this.flashlights.flicker(p.getUniqueId(), delay + 2);
@@ -296,8 +323,8 @@ public final class ScareScheduler {
         double y = p.getLocation().getY();
         if (kind == Scare.CROSSING) {
             List<double[]> walk = Stage.crossing(cells, eye.getX(), y, eye.getZ(), eye.getYaw(), rnd);
-            long visible = walk.stream().filter(c -> this.visible(eye, c)).count();
-            return walk.stream().allMatch(c -> fits(eye.getWorld(), c)) && visible >= 0.6 * walk.size() ? walk : List.of();
+            long visible = walk.stream().filter(c -> this.kit.visible(eye, c)).count();
+            return walk.stream().allMatch(c -> ScareKit.fits(eye.getWorld(), c)) && visible >= 0.6 * walk.size() ? walk : List.of();
         }
         List<Stage.Zone> zones = switch (kind) {
             case BEHIND -> List.of(Stage.BEHIND);
@@ -306,24 +333,7 @@ public final class ScareScheduler {
             default -> List.of(Stage.FAR);
         };
         return zones.stream().flatMap(z -> Stage.pick(cells, eye.getX(), y, eye.getZ(), eye.getYaw(), z, rnd).stream())
-                .filter(c -> fits(eye.getWorld(), c) && this.visible(eye, c)).limit(1).toList();
-    }
-
-    /** Mide 2,7: hacen falta casi tres bloques libres y secos. */
-    private static boolean fits(World w, double[] c) {
-        for (double up : new double[]{0.1, 1.1, 2.1, 2.65}) {
-            Block b = w.getBlockAt((int) Math.floor(c[0]), (int) Math.floor(c[1] + up), (int) Math.floor(c[2]));
-            if (!b.isPassable() || b.isLiquid()) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /** Se le ven la cara y el pecho. */
-    private boolean visible(Location eye, double[] c) {
-        return this.sight.lineOfSight(eye, new Location(eye.getWorld(), c[0], c[1] + 2.35, c[2]))
-                && this.sight.lineOfSight(eye, new Location(eye.getWorld(), c[0], c[1] + 1.5, c[2]));
+                .filter(c -> ScareKit.fits(eye.getWorld(), c) && this.kit.visible(eye, c)).limit(1).toList();
     }
 
     /** Cada 2 ticks: lo que esté en marcha. */
@@ -337,6 +347,17 @@ public final class ScareScheduler {
     }
 
     private void step(Haunted h, Show s, Player p, long tick, double tension, Random rnd) {
+        if (s.act != null) {
+            boolean more = s.act.step(tick);
+            if (s.seen < 0 && s.act.noticed()) {
+                s.seen = tick;
+                this.count.get(s.kind)[1]++;
+            }
+            if (!more) {
+                this.finish(h, p, tick, tension);
+            }
+            return;
+        }
         if (s.placed < 0) {
             if (tick < s.due && tick >= s.due - TURN) {
                 boolean behind = s.kind == Scare.BEHIND || s.kind == Scare.PAGE;
@@ -367,7 +388,7 @@ public final class ScareScheduler {
                 this.lure(h, s, p);
             }
         } else if (s.kind != Scare.CROSSING && (tick - s.seen >= s.kind.stay || d < 3 && s.kind != Scare.FACE)) {
-            this.blink(p, tick);
+            this.kit.blink(p, tick);
             this.finish(h, p, tick, tension);
         }
     }
@@ -407,7 +428,8 @@ public final class ScareScheduler {
         // en cada sitio, los tentáculos y la cabeza de otra manera: nunca se le ve moverlos
         ThreadLocalRandom rnd = ThreadLocalRandom.current();
         h.body.pose(new FigureShape.Pose(s.kind.open, rnd.nextDouble(6), rnd.nextBoolean() ? 24 : -24, 0, 0), 0);
-        this.lamp(s, p, at.add(0, 2.3, 0), s.kind == Scare.BLACKOUT ? 12 : 9);
+        this.kit.dark(p, s.lamp);
+        s.lamp = this.kit.light(p, at.add(0, 2.3, 0), s.kind == Scare.BLACKOUT ? 12 : 9);
     }
 
     /** Cruza a saltos, sin mover un pie: asoma 6 ticks, falta 2 y ya está dos casillas más allá; false al acabar. */
@@ -425,26 +447,6 @@ public final class ScareScheduler {
         return true;
     }
 
-    /** Una luz tenue en su cara, que solo ve él. */
-    private void lamp(Show s, Player p, Location at, int level) {
-        this.lampOff(s, p);
-        Block b = at.getBlock();
-        if ((b.getType().isAir() || b.getType() == Material.LIGHT)
-                && !this.pages.framePositions().contains(LightDiff.pack(b.getX(), b.getY(), b.getZ()))) {
-            Levelled light = (Levelled) Material.LIGHT.createBlockData();
-            light.setLevel(level);
-            p.sendBlockChange(b.getLocation(), light);
-            s.lamp = b.getLocation();
-        }
-    }
-
-    private void lampOff(Show s, Player p) {
-        if (s.lamp != null) {
-            p.sendBlockChange(s.lamp, s.lamp.getBlock().getBlockData());
-            s.lamp = null;
-        }
-    }
-
     /** Lo acaba de ver: golpe de sonido y un chispazo de estática. */
     private void sting(Haunted h, Show s, Player p, long tick) {
         Location ear = Atmosphere.towards(p, h.body.head(), 2);
@@ -456,14 +458,7 @@ public final class ScareScheduler {
         } else if (s.kind != Scare.CROSSING) {
             h.stings.next(x -> true).ifPresent(x -> x.play(p, ear));
         }
-        p.playSound(p.getLocation(), Sound.BLOCK_FIRE_EXTINGUISH, SoundCategory.HOSTILE, 0.6F, 0.9F);
-        SurvivorState st = this.states.apply(p.getUniqueId());
-        if (st != null) {
-            st.glitchUntil = tick + 16;
-            if (st.stat.value() < STATIC_CAP) {
-                st.stat.bump(6);
-            }
-        }
+        this.kit.jolt(p, tick);
     }
 
     /** Lleva un rato y no se ha dado cuenta: un crujido por ese lado. */
@@ -471,20 +466,9 @@ public final class ScareScheduler {
         if (s.kind == Scare.FAR) {
             p.playSound(Atmosphere.towards(p, h.body.head(), 5), Sound.ENTITY_CREAKING_SWAY, SoundCategory.HOSTILE, 1F, 0.6F);
         } else if (s.kind == Scare.BEHIND || s.kind == Scare.PAGE) {
-            step(p, Atmosphere.towards(p, h.body.location(), 5), 0.7F);
+            ScareKit.step(p, Atmosphere.towards(p, h.body.location(), 5), 0.7F);
             p.playSound(Atmosphere.towards(p, h.body.head(), 5), Sound.ENTITY_CREAKING_TWITCH, SoundCategory.HOSTILE, 1F, 0.7F);
         }
-    }
-
-    /** Un corte de señal a oscuras y ya no está (la ceguera solo tapa de verdad mientras le quedan más de 20 ticks). */
-    private void blink(Player p, long tick) {
-        SurvivorState st = this.states.apply(p.getUniqueId());
-        if (st != null) {
-            st.cutUntil = tick + 6;
-        }
-        p.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 26, 0, false, false, false));
-        this.flashlights.flicker(p.getUniqueId(), 8);
-        p.playSound(p.getLocation(), Sound.BLOCK_RESPAWN_ANCHOR_DEPLETE, SoundCategory.HOSTILE, 0.5F, 0.6F);
     }
 
     private void finish(Haunted h, Player p, long tick, double tension) {
@@ -502,11 +486,18 @@ public final class ScareScheduler {
     private void takeAway(Haunted h, Player p) {
         Show s = h.show;
         h.show = null;
+        if (s != null && s.act != null) {
+            s.act.stop();
+            if (s.seen >= 0) {
+                // una vez por partida; si se cortó antes de que lo notara, puede volver
+                h.scares.retire(Scare.MAP);
+            }
+        }
         if (s != null) {
             h.body.shrink();
         }
         if (s != null && s.placed >= 0 && p != null) {
-            this.lampOff(s, p);
+            this.kit.dark(p, s.lamp);
             h.body.sink(p.getLocation());
         }
     }
@@ -529,7 +520,7 @@ public final class ScareScheduler {
                 + h.body.lean(p)));
         at.setY(eye.getY() - h.body.faceHeight());
         h.body.moveTo(at, p.getLocation());
-        this.lamp(s, p, at.clone().add(0, h.body.faceHeight(), 0), 15);
+        s.lamp = this.kit.light(p, at.clone().add(0, h.body.faceHeight(), 0), 15);
     }
 
     // ---- los ruidos ----
@@ -538,88 +529,46 @@ public final class ScareScheduler {
         switch (cue) {
             case STEPS -> this.footsteps(p, rnd);
             case WHISPER -> this.whisper(p, rnd);
-            case BREATH -> {
-                this.play(p, behind(p, 1), Sound.ENTITY_PLAYER_BREATH, 1, 0.6);
-                this.later(p, 16, () -> this.play(p, behind(p, 0.7), Sound.ENTITY_PLAYER_BREATH, 1, 0.5));
-            }
+            case BREATH -> this.kit.breath(p);
             case FLICKER -> this.flashlights.flicker(p.getUniqueId(), 8 + rnd.nextInt(12));
-            case SCREAM -> this.play(p, Atmosphere.around(p, rnd, 11), Sound.ENTITY_GHAST_SCREAM, 0.7, 0.5);
+            case SCREAM -> this.kit.play(p, Atmosphere.around(p, rnd, 11), Sound.ENTITY_GHAST_SCREAM, 0.7, 0.5);
             case KNOCKS -> {
                 Location door = Atmosphere.around(p, rnd, 9);
                 for (int i = 0; i < 3; i++) {
-                    this.later(p, i * 11, () -> this.play(p, door, Sound.ENTITY_ZOMBIE_ATTACK_WOODEN_DOOR, 0.35, 0.6));
+                    this.kit.later(p, i * 11, () -> this.kit.play(p, door, Sound.ENTITY_ZOMBIE_ATTACK_WOODEN_DOOR, 0.35, 0.6));
                 }
             }
             case DOOR -> {
+                if (this.doors.stir(p, p.getWorld().getPlayers())) {
+                    break;
+                }
                 Location door = Atmosphere.around(p, rnd, 7);
-                this.play(p, door, Sound.BLOCK_WOODEN_DOOR_OPEN, 1, 0.5);
-                this.later(p, 26, () -> this.play(p, door, Sound.BLOCK_WOODEN_DOOR_CLOSE, 1, 0.6));
+                this.kit.play(p, door, Sound.BLOCK_WOODEN_DOOR_OPEN, 1, 0.5);
+                this.kit.later(p, 26, () -> this.kit.play(p, door, Sound.BLOCK_WOODEN_DOOR_CLOSE, 1, 0.6));
             }
-            case CREAK -> this.play(p, Atmosphere.around(p, rnd, 5), Sound.ENTITY_CREAKING_SWAY, 1, 0.6);
-            case LAUGH -> this.play(p, Atmosphere.around(p, rnd, 8), Sound.ENTITY_WITCH_AMBIENT, 0.6, 0.55);
+            case CREAK -> this.kit.play(p, Atmosphere.around(p, rnd, 5), Sound.ENTITY_CREAKING_SWAY, 1, 0.6);
+            case LAUGH -> this.kit.play(p, Atmosphere.around(p, rnd, 8), Sound.ENTITY_WITCH_AMBIENT, 0.6, 0.55);
             case BRANCH -> {
                 Location at = Atmosphere.around(p, rnd, 5);
-                this.play(p, at, Sound.BLOCK_WOOD_BREAK, 1, 0.7);
-                this.play(p, at, Sound.ENTITY_CREAKING_TWITCH, 1, 0.9);
+                this.kit.play(p, at, Sound.BLOCK_WOOD_BREAK, 1, 0.7);
+                this.kit.play(p, at, Sound.ENTITY_CREAKING_TWITCH, 1, 0.9);
             }
-            case WINGS -> this.play(p, Atmosphere.around(p, rnd, 4).add(0, 3, 0), Sound.ENTITY_BAT_TAKEOFF, 0.7, 0.7);
-            case HOWL -> this.play(p, Atmosphere.around(p, rnd, 6), Sound.ENTITY_FOX_SCREECH, 1, 0.5);
+            case WINGS -> this.kit.play(p, Atmosphere.around(p, rnd, 4).add(0, 3, 0), Sound.ENTITY_BAT_TAKEOFF, 0.7, 0.7);
+            case HOWL -> this.kit.play(p, Atmosphere.around(p, rnd, 6), Sound.ENTITY_FOX_SCREECH, 1, 0.5);
             case FAKE_PAGE -> this.fakePage(p);
         }
     }
 
-    private void play(Player p, Location at, Sound sound, double volume, double pitch) {
-        p.playSound(at, sound, SoundCategory.HOSTILE, (float) volume, (float) pitch);
-    }
-
-    private void later(Player p, long ticks, Runnable r) {
-        this.tasks.add(Bukkit.getScheduler().runTaskLater(this.plugin, () -> {
-            if (p.isOnline()) {
-                r.run();
-            }
-        }, ticks));
-    }
-
-    /** Un punto a su espalda, a la altura de los oídos. */
-    private static Location behind(Player p, double blocks) {
-        Vector back = p.getEyeLocation().getDirection().setY(0);
-        back = back.lengthSquared() < 1e-6 ? new Vector(0, 0, 1) : back.normalize();
-        return p.getEyeLocation().subtract(back.multiply(blocks));
-    }
-
-    /** Alguien pisa ahí, en el mismo suelo que él. */
-    private static void step(Player p, Location at, float pitch) {
-        NamespacedKey floor = Registry.SOUNDS.getKey(
-                p.getLocation().subtract(0, 0.2, 0).getBlock().getBlockData().getSoundGroup().getStepSound());
-        Loudness.Placing how = Loudness.step(floor == null ? "BLOCK_GRASS_STEP" : floor.getKey().toUpperCase(Locale.ROOT).replace('.', '_'));
-        Sound sound = MapAmbience.named(how.sound());
-        if (sound != null) {
-            p.playSound(at, sound, SoundCategory.HOSTILE, (float) how.volume(), pitch);
-        }
-    }
-
-    /** Pasos detrás que se acercan: el del suelo de verdad y, por debajo, el peso. */
-    private void steps(Player p, double from, double to, int howMany, int every) {
-        for (int i = 0; i < howMany; i++) {
-            double back = from + (to - from) * i / Math.max(1, howMany - 1);
-            this.later(p, (long) i * every, () -> {
-                Location at = behind(p, back).subtract(0, 1.4, 0);
-                step(p, at, 0.75F);
-                this.play(p, at, Sound.ENTITY_HOGLIN_STEP, 0.35, 0.6);
-            });
-        }
-    }
-
     public void footsteps(Player p, Random rnd) {
-        this.steps(p, 6, 2, 4, 10);
+        this.kit.steps(p, 6, 2, 4, 10);
     }
 
     public void whisper(Player p, Random rnd) {
-        Location at = behind(p, 1.5);
+        Location at = ScareKit.behind(p, 1.5);
         switch (rnd.nextInt(3)) {
-            case 0 -> this.play(p, at, Sound.ENTITY_ILLUSIONER_PREPARE_BLINDNESS, 0.5, 0.6);
-            case 1 -> this.play(p, at, Sound.ENTITY_EVOKER_PREPARE_WOLOLO, 0.35, 0.5);
-            default -> this.play(p, at, Sound.ENTITY_ELDER_GUARDIAN_AMBIENT, 0.25, 0.5);
+            case 0 -> this.kit.play(p, at, Sound.ENTITY_ILLUSIONER_PREPARE_BLINDNESS, 0.5, 0.6);
+            case 1 -> this.kit.play(p, at, Sound.ENTITY_EVOKER_PREPARE_WOLOLO, 0.35, 0.5);
+            default -> this.kit.play(p, at, Sound.ENTITY_ELDER_GUARDIAN_AMBIENT, 0.25, 0.5);
         }
     }
 
@@ -669,8 +618,7 @@ public final class ScareScheduler {
 
     public void clear() {
         List.copyOf(this.haunted.keySet()).forEach(this::forget);
-        this.tasks.forEach(BukkitTask::cancel);
-        this.tasks.clear();
+        this.kit.clear();
     }
 
     /** «lejos 4/3, espalda 2/2»: cuántos han salido y cuántos se han visto. */

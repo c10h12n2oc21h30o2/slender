@@ -221,6 +221,31 @@ public final class Flashlights {
         }
     }
 
+    /** Le acaba de llegar ese trozo del mapa: las luces que se le mandaron antes que él se perdieron (1.19). */
+    void resend(Player p, int cx, int cz, boolean settled) {
+        java.util.List<Map<Long, Integer>> all = this.states.values().stream().map(s -> s.lit).toList();
+        Map<Position, org.bukkit.block.data.BlockData> now = new HashMap<>();
+        for (Map<Long, Integer> lit : all) {
+            for (long cell : lit.keySet()) {
+                int x = LightDiff.unpackX(cell);
+                int z = LightDiff.unpackZ(cell);
+                if (x >> 4 == cx && z >> 4 == cz) {
+                    now.put(Position.block(x, LightDiff.unpackY(cell), z), this.lightData[LightDiff.brightest(all, cell)]);
+                }
+            }
+        }
+        if (now.isEmpty()) {
+            return;
+        }
+        if (settled) {
+            // ya tiene esos bloques, pero sin alumbrar: solo rehace la luz si el bloque cambia
+            Map<Position, org.bukkit.block.data.BlockData> real = new HashMap<>();
+            now.keySet().forEach(at -> real.put(at, p.getWorld().getBlockData(at.blockX(), at.blockY(), at.blockZ())));
+            p.sendMultiBlockChange(real);
+        }
+        p.sendMultiBlockChange(now);
+    }
+
     public void clear(UUID var1, Collection<Player> var2, World var3) {
         State var4 = (State)this.states.remove(var1);
         if (var4 != null) {

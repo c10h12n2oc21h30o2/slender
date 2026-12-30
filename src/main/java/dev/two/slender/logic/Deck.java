@@ -15,12 +15,36 @@ public final class Deck<T> {
     private T last;
 
     public Deck(List<T> all, Random rnd) {
-        this.all = List.copyOf(all);
+        this.all = new ArrayList<>(all);
         this.rnd = rnd;
+    }
+
+    /** Esa, esta vez, entre las primeras (1.19). */
+    public Deck<T> early(T card, int within) {
+        this.shuffle();
+        this.left.remove(card);
+        this.left.add(this.rnd.nextInt(within), card);
+        return this;
+    }
+
+    /** Esa ya no vuelve a salir (1.19). */
+    public void retire(T card) {
+        this.all.remove(card);
+        this.left.remove(card);
     }
 
     /** La siguiente que valga ahora; las que no, se quedan para luego. */
     public Optional<T> next(Predicate<T> fits) {
+        Optional<T> card = this.peek(fits);
+        card.ifPresent(c -> {
+            this.left.remove(c);
+            this.last = c;
+        });
+        return card;
+    }
+
+    /** La que saldría ahora, sin sacarla. */
+    public Optional<T> peek(Predicate<T> fits) {
         if (this.left.isEmpty()) {
             this.shuffle();
         }
@@ -29,10 +53,6 @@ public final class Deck<T> {
             this.shuffle();
             card = this.first(fits);
         }
-        card.ifPresent(c -> {
-            this.left.remove(c);
-            this.last = c;
-        });
         return card;
     }
 

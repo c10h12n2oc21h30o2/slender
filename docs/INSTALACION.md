@@ -1,8 +1,8 @@
-# Instalar Slender (v1.18.0)
+# Instalar Slender (v1.19.0)
 
 1. Copia `Slender.jar` a la carpeta `plugins/` del servidor (desde tu PC):
    `scp C:\Users\kivi2\IdeaProjects\slender\Slender.jar USUARIO@IP:RUTA_DEL_SERVIDOR/plugins/`
-2. Reinicia el servidor (no uses /reload). `/version Slender` debe decir **1.18.0**.
+2. Reinicia el servidor (no uses /reload). `/version Slender` debe decir **1.19.0**.
 3. No hace falta importar `slender` en Multiverse: el plugin crea y carga el mundo él solo en cada arranque.
    (Si aun así lo quieres en Multiverse: `/mv import slender normal --generator Slender --skip-folder-check`,
    pero entonces Multiverse puede forzar modo supervivencia en ese mundo.)
@@ -22,6 +22,25 @@
      `slender.figura: false`).
 6. Genera el vestíbulo y los mapas (uno detrás de otro): `/slender build all`
    (solo el vestíbulo: `/slender build vestibulo`). Con las 7 secciones de Hogwarts, `all` tarda unos 25–35 min.
+
+## Novedades 1.19.0: cada mapa da miedo a su manera
+
+Para tenerlo: cambia el jar y reinicia. No hay que reconstruir nada, y el config se completa solo.
+Si saltas desde la 1.16.0, haz además el `/slender build hw_ala_este` de la 1.16.1.
+
+- **Nadie se queda atrapado.** Quien cae donde no hay salida (el lago de Terrenos, un foso de las Mazmorras) vuelve solo, a
+  los cinco segundos, a donde estaba antes de caer.
+- **Anochece mientras jugáis:** se empieza al caer la tarde, cada página trae la noche y la huida es con el cielo rojo. Hay
+  bruma, y se ve más lejos que antes.
+- **Las lámparas avisan.** Si Slender anda cerca, los faroles se ponen azules y lo demás se apaga. Las de alrededor de una
+  página cogida ya no vuelven: por ahí ya habéis buscado.
+- **Las puertas se cierran solas** a tu espalda, de vez en cuando. Al acabar la partida, todas vuelven a como estaban.
+- **Cada mapa tiene su sonido de fondo y su susto**, sacado del diario de Filch o de los carteles. Sale una vez por partida.
+  Mejor que lo descubran jugando; están contados en `docs/entrega-ambiente-por-mapa.md`.
+- **La linterna alumbra desde el primer segundo.** Antes, al empezar, no lo hacía hasta que te movías.
+- **Las reglas son las mismas:** ni la dificultad ni el tiempo cambian.
+- **Para ajustarlo o apagarlo**, la sección `ambiente` del config: `hora`, `niebla` (`poca`, `normal` o `mucha`), `luces`,
+  `puertas`, `fondo`, `susto-propio` y `rescate-segundos`. Después, `/slender reload` (corta la partida que haya).
 
 ## Novedades 1.18.0: ya no es un muñeco, y la estática se ve
 

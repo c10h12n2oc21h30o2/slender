@@ -7,12 +7,16 @@ import dev.two.slender.logic.DirectorMath;
 import dev.two.slender.logic.SoloRules;
 import dev.two.slender.logic.EscapeLedger;
 import dev.two.slender.logic.EscapeTime;
+import dev.two.slender.logic.FreshChunks;
 import dev.two.slender.logic.WayOut;
+import dev.two.slender.logic.Mood;
 import dev.two.slender.logic.PageSelector;
+import dev.two.slender.logic.Rescue;
 import dev.two.slender.logic.TimeRules;
 import dev.two.slender.map.ArenaMap;
 import dev.two.slender.map.BlockPos;
 import dev.two.slender.map.Loc;
+import dev.two.slender.map.MapLight;
 import dev.two.slender.map.PageSpot;
 import dev.two.slender.map.SpotRules;
 import dev.two.slender.player.SnapshotStore;
@@ -103,6 +107,15 @@ public final class Game {
     private final LakeCurrent lakeCurrent = new LakeCurrent(4, 6, 3);
     /** Último sitio seguro de cada jugador (1.12): al salirse o caer, de vuelta allí. */
     private final SafeSpots safe = new SafeSpots();
+    /** A quien se queda donde no hay salida lo sacan de ahí (1.19), en los mapas cuyo camino se entiende entero. */
+    private final Rescue rescue;
+    private boolean rescues;
+    /** El ambiente del mapa (1.19): la hora, el fondo sonoro, las lámparas y las puertas. */
+    private final Sky sky;
+    private final SoundBed bed;
+    private final MapLamps lamps;
+    private final FreshChunks fresh = new FreshChunks();
+    private final MapDoors doors;
     /** Pista de la página perdida (1.12); null fuera de partida. */
     private PageWhisper whisper;
     /** Distancia al límite de la zona a la que se empieza a ver el muro de niebla. */
@@ -142,12 +155,14 @@ public final class Game {
         this.effects = new SurvivorEffects(var3);
         this.pages = new PageManager(var1, var4);
         this.batteries = new BatteryManager(var4);
-        Flashlights var10000 = this.flashlights;
-        PageManager var10001 = this.pages;
-        Objects.requireNonNull(var10001);
-        var10000.reserve(var10001::framePositions);
+        this.flashlights.reserve(() -> this.scares == null ? this.pages.framePositions() : this.scares.reserved());
         this.ambience = new MapAmbience(var1, var7, var6.ambience());
         this.snow = new SnowScreen(var2);
+        this.rescue = new Rescue(var2.rescueSeconds);
+        this.sky = new Sky(var2.dusk);
+        this.bed = new SoundBed(Mood.of(var6.id()), var2.soundBed);
+        this.lamps = new MapLamps(var7, var6.ambience().lights().stream().map(MapLight::pos).toList());
+        this.doors = new MapDoors(var7, this.random);
         this.deaths = new DeathScene(var1, var2, this.hud, this.snow, this.pages::framePositions);
     }
 
@@ -344,6 +359,10 @@ public final class Game {
 
             if (var5 != null) {
                 this.atmosphere.forget(var5);
+                this.bed.stop(var5);
+                this.sky.leave(var5);
+                this.lamps.restore(var5);
+                this.fresh.forget(var1);
                 this.snow.clear(var5);
                 this.hud.hide(var5);
                 this.teamRemove(var5);
@@ -488,7 +507,7 @@ public final class Game {
             int wantPages = this.hooks != null ? this.hooks.pages(this.map.pageSpots().size()) : this.cfg.pages;
             this.body = new SlenderBody(this.plugin, this.cfg);
             this.scares = new ScareScheduler(this.plugin, this.cfg, this.msg, this.sight, this.flashlights, this.pages, this::stateOf, this::freePageSpots,
-                    () -> this.body, this::floorAround);
+                    () -> this.body, this::floorAround, Mood.of(this.map.id()), this.lamps, this.doors);
             Collections.shuffle(var1, this.random);
             Player var2 = this.mode == Mode.ASIM && var1.size() >= 2 ? (Player)var1.get(0) : null;
             // el tiempo, según los que buscan: cuantos menos, más
@@ -513,7 +532,7 @@ public final class Game {
                     var5.getInventory().setHeldItemSlot(0);
                     this.flashlights.register(var5.getUniqueId());
                     this.darken(var5);
-                    this.atmosphere.applyFog(var5, 0, false);
+                    this.fog(var5);
                     var5.setLevel(0);
                     Hud.title(var5, this.msg.get(this.mode == Mode.COOP ? "start-coop" : "start-asim-survivor", "pages", String.valueOf(wantPages)), 10, 70, 20);
                     if (this.hooks != null && this.hooks.startsAsSpectator(var5.getUniqueId())) {
@@ -542,6 +561,8 @@ public final class Game {
 
             this.loadFace();
             this.world.setTime(18000L);
+            this.sky.start(this.online(), this.dusk());
+            this.hud.mood(this.cfg.mist.haze(), false);
             if (this.hooks != null) {
                 this.hooks.onStart(this);
             }
@@ -590,6 +611,9 @@ public final class Game {
         });
         if (this.tick % 10L == 0L) {
             this.ambience.lights(this.tick, this.random);
+        }
+        if (this.tick % MapLamps.EVERY_TICKS == 0L) {
+            this.surroundings(var2, var1);
         }
 
         if (var3 && this.beacon != null) {
@@ -692,16 +716,16 @@ public final class Game {
                         } else {
                             this.backToSafety(var8);
                         }
-                    } else if (this.lake != null) {
-                        if (LakeCurrent.due(this.tick)) {
+                    } else {
+                        if (this.lake != null && LakeCurrent.due(this.tick)) {
                             this.lakeStep(var8, var13);
                         }
-                        if (this.tick % 10L == 0L) {
+                        if (this.lake != null && this.tick % 10L == 0L) {
                             this.mistStep(var8, var13);
                         }
-                    } else if (SafeSpots.due(this.tick)) {
-                        this.safe.record(var8.getUniqueId(), var13.getX(), var13.getY(), var13.getZ(), var13.getYaw(),
-                                var13.getPitch(), var8.isOnGround() && !var8.isInWater());
+                        if (Rescue.due(this.tick)) {
+                            this.footing(var8, var13);
+                        }
                     }
                 }
             }
@@ -742,7 +766,35 @@ public final class Game {
         p.getWorld().spawnParticle(org.bukkit.Particle.CLOUD, at.clone().add(0, 1, 0), 8, 0.7, 0.5, 0.7, 0.01);
     }
 
-    /** Fuera del mapa o al vacío: a donde estaba hace unos segundos (si no hay nada apuntado, a un spawn). */
+    /** Apunta por dónde va pisando y, si lleva un rato donde no hay salida, lo saca de ahí (1.19). */
+    private void footing(Player p, Location at) {
+        boolean wet = p.isInWater();
+        boolean standing = p.isOnGround() && !wet;
+        WayOut.Place place = this.rescues && (standing || wet) ? this.wayOut.place(at.getX(), at.getY(), at.getZ()) : WayOut.Place.UNKNOWN;
+        if (SafeSpots.due(this.tick)) {
+            boolean inside = this.lake == null || this.lake.zone().contains(at.getX(), at.getZ());
+            this.safe.record(p.getUniqueId(), at.getX(), at.getY(), at.getZ(), at.getYaw(), at.getPitch(),
+                    standing && inside && (!this.rescues || place == WayOut.Place.OUT));
+        }
+        if (this.rescue.step(p.getUniqueId(), place, Rescue.DT)) {
+            this.pullOut(p);
+        }
+    }
+
+    /** A negro, algo que se lo lleva, y aparece donde estaba antes de caer. */
+    private void pullOut(Player p) {
+        p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.BLINDNESS, 50, 0, false, false, false));
+        p.playSound(p, Sound.ENTITY_ILLUSIONER_PREPARE_BLINDNESS, SoundCategory.HOSTILE, 1.0F, 0.6F);
+        int run = this.wayOutRun;
+        Bukkit.getScheduler().runTaskLater(this.plugin, () -> {
+            if (run == this.wayOutRun && p.isOnline() && this.isAliveSurvivor(p)) {
+                this.backToSafety(p);
+                Hud.title(p, Component.empty(), this.msg.get("rescate"), 5, 50, 15);
+            }
+        }, 16L);
+    }
+
+    /** Fuera del mapa, al vacío o sin salida: a donde estaba hace unos segundos (si no hay nada apuntado, a un spawn). */
     private void backToSafety(Player p) {
         java.util.Optional<double[]> b = this.safe.back(p.getUniqueId());
         p.setFallDistance(0F);
@@ -750,6 +802,9 @@ public final class Game {
             double[] s = b.get();
             p.setVelocity(new org.bukkit.util.Vector(0, 0, 0));
             p.teleport(new Location(this.world, s[0], s[1], s[2], (float) s[3], (float) s[4]));
+            this.lakeCurrent.forget(p.getUniqueId());
+        } else if (this.lake != null) {
+            this.toShore(p);
         } else {
             p.teleport(this.toLocation((Loc) this.map.spawns().get(this.random.nextInt(this.map.spawns().size()))));
         }
@@ -798,19 +853,22 @@ public final class Game {
         Player var6;
         while(var5.hasNext()) {
             var6 = (Player)var5.next();
-            this.atmosphere.ambient(var6, this.tension(), this.scares.quiet(var6.getUniqueId(), this.tick), this.tick, this.random);
+            boolean quiet = this.scares.quiet(var6.getUniqueId(), this.tick);
+            this.atmosphere.ambient(var6, this.tension(), quiet, this.tick, this.random);
+            this.bed.second(var6, quiet, this.tick);
             if (var4 && this.body != null && this.body.alive()) {
                 this.atmosphere.roar(var6, this.body.location(), this.tick, this.random);
             }
         }
 
+        this.sky.second(this.online(), this.dusk(), var4);
         if (this.tick % 200L == 0L) {
             var5 = var3.iterator();
 
             while(var5.hasNext()) {
                 var6 = (Player)var5.next();
                 this.darken(var6);
-                this.atmosphere.applyFog(var6, this.pagesCollected, var4);
+                this.fog(var6);
             }
         }
 
@@ -846,6 +904,40 @@ public final class Game {
         return this.state == GameState.ESCAPE ? 1 : Math.min(1, (double) this.pagesCollected / Math.max(1, this.totalPages));
     }
 
+    /** Las lámparas de alrededor de Slender, fuera mientras ronda (con uno humano no: lo delatarían); y las puertas (1.19). */
+    private void surroundings(List<Player> alive, List<Player> everyone) {
+        if (this.cfg.lampsGoOut && this.director != null && this.body != null && this.body.alive()) {
+            this.lightsOut(this.body.location(), MapLamps.NEAR, this.tick + MapLamps.LINGER);
+        }
+        this.lamps.step(this.tick, everyone);
+        alive.forEach(p -> this.doors.step(p, everyone, this.tick - this.startTick));
+        everyone.forEach(p -> this.fresh.due(p.getUniqueId(), this.tick).forEach(c -> this.relight(p, c.x(), c.z(), true)));
+    }
+
+    /** Le ha llegado un trozo del mapa, con los bloques de verdad: lo que hay cambiado en él, otra vez; y al rato, su luz. */
+    public void chunkSent(Player p, int cx, int cz) {
+        if (this.running() && p.getWorld() == this.world) {
+            this.relight(p, cx, cz, false);
+            this.fresh.sent(p.getUniqueId(), cx, cz, this.tick);
+        }
+    }
+
+    private void relight(Player p, int cx, int cz, boolean settled) {
+        this.lamps.resend(p, cx, cz, settled);
+        this.flashlights.resend(p, cx, cz, settled);
+    }
+
+    /** Cómo va la noche, de 0 a 1: en una partida suelta, las páginas; en LA NOCHE ENTERA, también las fases (1.19). */
+    private double dusk() {
+        double done = (double) this.pagesCollected / Math.max(1, this.totalPages);
+        return this.hooks == null ? done : this.hooks.dusk(done);
+    }
+
+    /** Hasta dónde ve ahora: se cierra con las páginas y en la huida. */
+    private void fog(Player p) {
+        this.atmosphere.applyFog(p, this.cfg.mist.chunks(this.pagesCollected, this.state == GameState.ESCAPE));
+    }
+
     /** Sitios andables alrededor, para los falsos: los del camino a la salida o, mientras no está, tanteando el suelo. */
     private List<double[]> floorAround(Location at) {
         List<double[]> cells = new ArrayList<>();
@@ -877,6 +969,10 @@ public final class Game {
         if (this.isAliveSurvivor(var1)) {
             if (!this.scares.onFakePage(var1, var2, this.random)) {
                 if (this.pages.isPage(var2)) {
+                    if (this.cfg.lampsGoOut) {
+                        // aquí ya se ha buscado: las lámparas de alrededor no vuelven
+                        this.lightsOut(var2.getLocation(), MapLamps.PAGE, Long.MAX_VALUE);
+                    }
                     this.pages.collect(var2);
                     ++this.pagesCollected;
                     this.lastPageTick = this.tick;
@@ -900,12 +996,7 @@ public final class Game {
                     }
 
                     this.broadcast("page-collected", "player", var1.getName(), "pages", String.valueOf(this.pagesCollected), "total", String.valueOf(this.totalPages));
-                    var5 = this.aliveSurvivors().iterator();
-
-                    while(var5.hasNext()) {
-                        var6 = (Player)var5.next();
-                        this.atmosphere.applyFog(var6, this.pagesCollected, false);
-                    }
+                    this.aliveSurvivors().forEach(this::fog);
 
                     if (this.pagesCollected >= this.totalPages) {
                         this.startEscape();
@@ -976,13 +1067,8 @@ public final class Game {
         this.atmosphere.escapeHorn(this.online());
         this.beacon = this.cfg.escapeHint ? EscapeBeacon.openedAfter(this.tick) : null;
         this.beaconColumn = null;
-        var1 = this.aliveSurvivors().iterator();
-
-        while(var1.hasNext()) {
-            Player var3 = (Player)var1.next();
-            this.atmosphere.applyFog(var3, this.pagesCollected, true);
-        }
-
+        this.aliveSurvivors().forEach(this::fog);
+        this.hud.mood(this.cfg.mist.haze(), this.cfg.dusk);
     }
 
     /** Busca en segundo plano el camino a la salida (1.16); mientras no está, la flecha va en línea recta. */
@@ -993,16 +1079,35 @@ public final class Game {
         }
         int run = this.wayOutRun;
         this.wayOutTask = WayOutLoader.load(this.plugin, this.world, this.map, this.lake == null ? null : this.lake.zone(),
-                way -> {
+                found -> {
                     if (run == this.wayOutRun) {
-                        this.wayOut = way;
+                        this.wayOut = found.way();
+                        this.rescues = this.trusts(found.way());
+                        this.lamps.set(this.cfg.lampsGoOut ? found.lamps() : Map.of());
+                        this.doors.set(this.cfg.doorsMove ? found.doors() : List.of());
                     }
                 });
+    }
+
+    /**
+     * Si a algún inicio o página de esta partida no se le ve salida, el mapa tiene algo que el plugin no entiende (un
+     * mecanismo, un ascensor): mejor no sacar a nadie de ningún sitio.
+     */
+    private boolean trusts(WayOut way) {
+        boolean all = this.map.spawns().stream().allMatch(s -> way.place(s.x(), s.y(), s.z()) == WayOut.Place.OUT)
+                && this.pages.activeSpots().stream().allMatch(s -> way.from(s.pos().x() + 0.5, s.pos().y(), s.pos().z() + 0.5).isPresent());
+        if (!all) {
+            this.plugin.getLogger().warning("En " + this.map.id() + " hay inicios o páginas sin camino a la salida:"
+                    + " en esta partida no se saca a nadie de donde caiga.");
+        }
+        return all;
     }
 
     private void dropWayOut() {
         this.wayOutRun++;
         this.wayOut = null;
+        this.rescues = false;
+        this.rescue.clear();
         if (this.wayOutTask != null) {
             this.wayOutTask.cancel();
             this.wayOutTask = null;
@@ -1094,6 +1199,7 @@ public final class Game {
         this.escapes.escaped(var1.getUniqueId());
         this.scares.forget(var1.getUniqueId());
         this.snow.clear(var1);
+        this.bed.stop(var1);
         this.flashlights.clear(var1.getUniqueId(), this.online(), this.world);
         var1.setGameMode(GameMode.SPECTATOR);
         this.broadcast("escaped", "player", var1.getName());
@@ -1110,6 +1216,7 @@ public final class Game {
             this.flashlights.clear(var1.getUniqueId(), this.online(), this.world);
             this.scares.forget(var1.getUniqueId());
             this.snow.clear(var1);
+            this.bed.stop(var1);
             this.causes.merge("static".equals(var2) ? "estática" : "atrapado", 1, Integer::sum);
             List<Entity> hidden = new ArrayList<>();
             Entity corpse = this.spawnCorpse(var1);
@@ -1251,6 +1358,7 @@ public final class Game {
 
     /** Apaga las luces del mapa a ≤ radius de center hasta untilTick (tick de la partida). */
     public void lightsOut(Location center, double radius, long untilTick) {
+        this.lamps.shade(center, radius, untilTick);
         this.ambience.suppress(center, radius, untilTick);
     }
 
@@ -1289,6 +1397,7 @@ public final class Game {
         }
 
         this.hud.hideAll();
+        this.hud.mood(false, false);
         if (this.team != null) {
             try {
                 this.team.unregister();
@@ -1348,7 +1457,7 @@ public final class Game {
         this.flashlights.register(id);
         this.flashlights.set(id, battery);
         this.darken(p);
-        this.atmosphere.applyFog(p, this.pagesCollected, this.state == GameState.ESCAPE);
+        this.fog(p);
     }
 
     /** Clic en un bloque durante una fase de la noche: true = lo ha manejado la fase. */
@@ -1426,6 +1535,9 @@ public final class Game {
 
         this.ambience.reset();
         this.atmosphere.clear();
+        this.bed.clear();
+        this.lamps.clear();
+        this.doors.restore();
         this.holdChunks(false);
         this.director = null;
         this.slenderCtl = null;

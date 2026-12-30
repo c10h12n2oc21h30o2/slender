@@ -337,6 +337,12 @@ public final class GameListener implements Listener {
 
     }
 
+    /** El trozo de mapa que le llega trae las lámparas encendidas: las que su partida tiene apagadas, otra vez (1.19). */
+    @EventHandler
+    public void onChunkSent(io.papermc.paper.event.packet.PlayerChunkLoadEvent e) {
+        this.game(e.getPlayer()).ifPresent(g -> g.chunkSent(e.getPlayer(), e.getChunk().getX(), e.getChunk().getZ()));
+    }
+
     @EventHandler
     public void onQuit(PlayerQuitEvent var1) {
         this.plugin.games().quit(var1.getPlayer());
