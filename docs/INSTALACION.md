@@ -1,9 +1,9 @@
-# Instalar Slender (v1.20.0)
+# Instalar Slender (v1.20.1)
 
 1. Copia `Slender.jar` a la carpeta `plugins/` del servidor (desde tu PC):
    `scp C:\Users\kivi2\IdeaProjects\slender\Slender.jar USUARIO@IP:RUTA_DEL_SERVIDOR/plugins/`
    Y `Slender-Geyser.jar` a la carpeta `extensions/` de Geyser: con él, en el móvil se ve la figura y se oyen las voces.
-2. Reinicia el servidor (no uses /reload) y Geyser. `/version Slender` debe decir **1.20.0**.
+2. Reinicia el servidor (no uses /reload) y Geyser. `/version Slender` debe decir **1.20.1**.
 3. No hace falta importar `slender` en Multiverse: el plugin crea y carga el mundo él solo en cada arranque.
    (Si aun así lo quieres en Multiverse: `/mv import slender normal --generator Slender --skip-folder-check`,
    pero entonces Multiverse puede forzar modo supervivencia en ese mundo.)
@@ -24,6 +24,12 @@
      `slender.figura: false`).
 6. Genera el vestíbulo y los mapas (uno detrás de otro): `/slender build all`
    (solo el vestíbulo: `/slender build vestibulo`). Con las 7 secciones de Hogwarts, `all` tarda unos 25–35 min.
+
+## Novedades 1.20.1: el paquete llega desde el primer arranque
+
+Al pasar de la 1.19.0 o de una anterior a la 1.20.0, el primer arranque leía vacía la dirección del paquete y no se lo mandaba a
+nadie hasta usar `/slender reload` o volver a reiniciar. Ya no pasa.
+Si tienes la 1.20.0 en marcha y el registro dice «Paquete propio (…) publicado», no hace falta cambiarla: en lo demás es igual.
 
 ## Novedades 1.20.0: habla
 

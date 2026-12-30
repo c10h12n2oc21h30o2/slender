@@ -115,8 +115,8 @@ public final class SlenderConfig {
         this.asimMax = var1.getInt("game.asim.max-players", 9);
         this.asimTime = var1.getInt("game.asim.time-limit-seconds", 840);
         this.flashlightRange = var1.getDouble("flashlight.range", 14.0);
-        this.batteryDrainPerSecond = var1.getDouble("flashlight.battery-drain-per-second", 0.6667);
-        this.batteryCharge = var1.getDouble("flashlight.battery-charge", 35.0);
+        this.batteryDrainPerSecond = var1.getDouble("flashlight.battery-drain-per-second", 0.15);
+        this.batteryCharge = var1.getDouble("flashlight.battery-charge", 40.0);
         this.staticLookRate = var1.getDouble("static.look-rate", 18.0);
         this.staticLookHalfAngle = var1.getDouble("static.look-half-angle", 30.0);
         this.staticLookMaxDistance = var1.getDouble("static.look-max-distance", 48.0);
@@ -167,7 +167,7 @@ public final class SlenderConfig {
         this.soundBed = var1.getBoolean("ambiente.fondo", true);
         this.ownScares = var1.getBoolean("ambiente.susto-propio", true);
         this.packSend = var1.getBoolean("paquete.enviar", true);
-        this.packUrl = var1.getString("paquete.url", "");
+        this.packUrl = var1.getString("paquete.url"); // si aún no está en el archivo (recién actualizado), la que trae el jar
         this.packVoices = var1.getBoolean("paquete.voces", true);
         this.packPhone = var1.getBoolean("paquete.figura-movil", true);
         double rescue = var1.getDouble("ambiente.rescate-segundos", 5.0);

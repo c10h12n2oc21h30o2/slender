@@ -5,8 +5,11 @@ import dev.two.slender.logic.SoloRules;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 import java.io.InputStreamReader;
+import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ConfigFileTest {
@@ -37,6 +40,27 @@ class ConfigFileTest {
         assertEquals(120, c.pageHintSeconds, "pista de la página perdida a los 2 min");
         assertFalse(c.permanentDarkness, "1.15: sin el efecto Oscuridad puesto toda la partida");
         assertEquals(8, c.ambientLight, "1.15: luz tenue en Hogwarts");
+    }
+
+    /**
+     * 1.20.1: al actualizar, en el primer arranque el archivo aún no tiene lo nuevo y solo está en el config del jar, que va detrás.
+     * Tiene que leerse lo mismo que en los siguientes (en la 1.20.0, la dirección del paquete salía vacía hasta recargar).
+     */
+    @Test
+    void firstStartAfterUpdatingReadsWhatTheJarBrings() throws IllegalAccessException {
+        YamlConfiguration old = new YamlConfiguration();
+        old.setDefaults(load());
+        old.options().copyDefaults(true); // como lo deja el plugin al cargarlo
+        SlenderConfig first = new SlenderConfig(old);
+        SlenderConfig then = new SlenderConfig(load());
+        List<String> other = new ArrayList<>();
+        for (Field f : SlenderConfig.class.getDeclaredFields()) {
+            f.setAccessible(true);
+            if (!Objects.equals(f.get(then), f.get(first))) {
+                other.add(f.getName() + ": " + f.get(first) + " en vez de " + f.get(then));
+            }
+        }
+        assertEquals(List.of(), other);
     }
 
     /** Avisos del límite de Terrenos: en el agua el lago, en tierra la niebla (1.12). */
