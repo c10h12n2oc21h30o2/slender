@@ -22,6 +22,7 @@ public final class GameManager {
     private final Plugin plugin;
     private final SlenderConfig cfg;
     private final Msg msg;
+    private final Voices voices;
     private final Items items;
     private final HubAccess hub;
     private final Map<String, ArenaMap> maps;
@@ -31,10 +32,11 @@ public final class GameManager {
     /** Integración: quien mira cada partida (el diario); null = nadie. */
     private GameObserver observer;
 
-    public GameManager(Plugin var1, SlenderConfig var2, Msg var3, Items var4, HubAccess var5, Map<String, ArenaMap> var6, Supplier<World> var7) {
+    public GameManager(Plugin var1, SlenderConfig var2, Msg var3, Voices voices, Items var4, HubAccess var5, Map<String, ArenaMap> var6, Supplier<World> var7) {
         this.plugin = var1;
         this.cfg = var2;
         this.msg = var3;
+        this.voices = voices;
         this.items = var4;
         this.hub = var5;
         this.maps = var6;
@@ -103,7 +105,7 @@ public final class GameManager {
 
     private Game gameFor(String id, ArenaMap map, World world) {
         return (Game)this.games.computeIfAbsent(id, k -> {
-            Game g = new Game(this.plugin, this.cfg, this.msg, this.items, this.hub, map, world, this.byPlayer::remove);
+            Game g = new Game(this.plugin, this.cfg, this.msg, this.voices, this.items, this.hub, map, world, this.byPlayer::remove);
             // Terrenos: la corriente del lago (1.10.1)
             if (this.plugin instanceof dev.two.slender.SlenderPlugin sp
                     && sp.builds().builder(id).orElse(null) instanceof dev.two.slender.map.builders.hogwarts.HogwartsBuilder hb) {

@@ -21,6 +21,8 @@ final class StalkerAct implements OwnAct {
     private static final double STRIDE = 3.6;
     private static final double CLOSEST = 3.8;
     private static final double UNSEEN = 62;
+    /** Desde aquí le habla, una vez. */
+    private static final double SPEAKS = 8;
 
     private final ScareKit kit;
     private final Player p;
@@ -31,6 +33,9 @@ final class StalkerAct implements OwnAct {
     private Stalker mind;
     private Reveal reveal;
     private long nextCall;
+    private boolean spoke;
+    /** Cuándo acaba de decirlo: hasta entonces ni cruje ni se descubre. */
+    private long said;
     /** Dónde le va a salir delante, y cuándo. */
     private Location ahead;
     private long show;
@@ -81,10 +86,12 @@ final class StalkerAct implements OwnAct {
                         this.mind.shown(this.show);
                         this.kit.flashlights.flicker(this.p.getUniqueId(), DARK + 4);
                     });
-            case CLOSER -> this.closer(away);
+            case CLOSER -> this.closer(tick, away);
             case REVEAL -> {
-                this.prop.remove();
-                this.reveal = new Reveal(this.kit, this.p, this.body, this.at, ScareKit.Sting.CURSE, tick);
+                if (tick >= this.said) {
+                    this.prop.remove();
+                    this.reveal = new Reveal(this.kit, this.p, this.body, this.at, ScareKit.Sting.CURSE, tick);
+                }
             }
             case LEAVE -> {
                 return false;
@@ -100,14 +107,27 @@ final class StalkerAct implements OwnAct {
     }
 
     /** Un salto hacia él, a donde no esté mirando; de los sitios que hay, el más a mano. */
-    private void closer(double away) {
+    private void closer(long tick, double away) {
         double to = Math.max(CLOSEST + 0.4, away - STRIDE);
         spots(this.kit, this.p, this.kit.floor.apply(this.p.getLocation()), this.prop, new Stage.Zone(Math.max(CLOSEST, to - 1), to + 1, UNSEEN, 180), this.rnd)
                 .min(Comparator.comparingDouble(c -> Math.hypot(c[0] - this.at.getX(), c[2] - this.at.getZ())))
                 .ifPresent(c -> {
                     this.stand(new Location(this.p.getWorld(), c[0], c[1], c[2]));
-                    this.prop.rustle(Atmosphere.towards(this.p, this.at.clone().add(0, 1.2, 0), 7));
+                    if (!this.speak(tick) && tick >= this.said) {
+                        this.prop.rustle(Atmosphere.towards(this.p, this.at.clone().add(0, 1.2, 0), 7));
+                    }
                 });
+    }
+
+    /** Ya está cerca y a su espalda: se lo dice al oído. */
+    private boolean speak(long tick) {
+        if (this.spoke || this.at.distance(this.p.getLocation()) > SPEAKS) {
+            return false;
+        }
+        long says = this.kit.voices.say(this.p, Atmosphere.towards(this.p, this.at.clone().add(0, 1.8, 0), 3), this.prop.line(), -17);
+        this.spoke = says > 0;
+        this.said = tick + says;
+        return this.spoke;
     }
 
     private void stand(Location to) {

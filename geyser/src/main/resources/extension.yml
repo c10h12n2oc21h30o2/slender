@@ -1,0 +1,6 @@
+id: slender
+name: Slender
+main: dev.two.slender.geyser.SlenderExtension
+api: 2.11.0
+version: ${version}
+authors: [Two]

@@ -1,0 +1,17 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Slender",
+    "description": "Voces, estática y la figura de Slender en el móvil",
+    "uuid": "9b0157fd-217a-40ae-b97f-2e5d199183f1",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 21, 0]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "b578427e-a7ec-441f-b9f2-4940e184ead7",
+      "version": [1, 0, 0]
+    }
+  ]
+}

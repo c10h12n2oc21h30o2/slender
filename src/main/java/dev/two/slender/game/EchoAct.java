@@ -27,7 +27,9 @@ final class EchoAct implements OwnAct {
         if (now.kind() == Echo.Kind.STEP) {
             this.kit.tread(this.p, now.back());
         } else if (now.kind() == Echo.Kind.BREATH) {
-            this.kit.breath(this.p);
+            if (this.kit.voices.say(this.p, ScareKit.behind(this.p, 1), "voz.echo", -17) == 0) {
+                this.kit.breath(this.p);
+            }
             this.kit.flashlights.flicker(this.p.getUniqueId(), 14);
             this.kit.jolt(this.p, tick);
         }

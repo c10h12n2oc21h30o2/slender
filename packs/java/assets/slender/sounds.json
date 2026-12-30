@@ -1,0 +1,1492 @@
+{
+ "chispazo": {
+  "subtitle": "subtitles.slender.chispazo",
+  "sounds": [
+   {
+    "name": "slender:chispazo/1"
+   },
+   {
+    "name": "slender:chispazo/2"
+   }
+  ]
+ },
+ "corte": {
+  "subtitle": "subtitles.slender.corte",
+  "sounds": [
+   {
+    "name": "slender:corte/1"
+   }
+  ]
+ },
+ "estatica.1": {
+  "subtitle": "subtitles.slender.estatica.1",
+  "sounds": [
+   {
+    "name": "slender:estatica/1a"
+   },
+   {
+    "name": "slender:estatica/1b"
+   },
+   {
+    "name": "slender:estatica/1c"
+   }
+  ]
+ },
+ "estatica.2": {
+  "subtitle": "subtitles.slender.estatica.2",
+  "sounds": [
+   {
+    "name": "slender:estatica/2a"
+   },
+   {
+    "name": "slender:estatica/2b"
+   },
+   {
+    "name": "slender:estatica/2c"
+   }
+  ]
+ },
+ "estatica.3": {
+  "subtitle": "subtitles.slender.estatica.3",
+  "sounds": [
+   {
+    "name": "slender:estatica/3a"
+   },
+   {
+    "name": "slender:estatica/3b"
+   },
+   {
+    "name": "slender:estatica/3c"
+   }
+  ]
+ },
+ "estatica.4": {
+  "subtitle": "subtitles.slender.estatica.4",
+  "sounds": [
+   {
+    "name": "slender:estatica/4a"
+   },
+   {
+    "name": "slender:estatica/4b"
+   },
+   {
+    "name": "slender:estatica/4c"
+   }
+  ]
+ },
+ "fondo.coro": {
+  "subtitle": "subtitles.slender.fondo.coro",
+  "sounds": [
+   {
+    "name": "slender:fondo/coro",
+    "stream": true
+   }
+  ]
+ },
+ "fondo.cuerdas": {
+  "subtitle": "subtitles.slender.fondo.cuerdas",
+  "sounds": [
+   {
+    "name": "slender:fondo/cuerdas",
+    "stream": true
+   }
+  ]
+ },
+ "fondo.hondo": {
+  "subtitle": "subtitles.slender.fondo.hondo",
+  "sounds": [
+   {
+    "name": "slender:fondo/hondo",
+    "stream": true
+   }
+  ]
+ },
+ "fondo.maquina": {
+  "subtitle": "subtitles.slender.fondo.maquina",
+  "sounds": [
+   {
+    "name": "slender:fondo/maquina",
+    "stream": true
+   }
+  ]
+ },
+ "fondo.metal": {
+  "subtitle": "subtitles.slender.fondo.metal",
+  "sounds": [
+   {
+    "name": "slender:fondo/metal",
+    "stream": true
+   }
+  ]
+ },
+ "fondo.multitud": {
+  "subtitle": "subtitles.slender.fondo.multitud",
+  "sounds": [
+   {
+    "name": "slender:fondo/multitud",
+    "stream": true
+   }
+  ]
+ },
+ "garganta": {
+  "subtitle": "subtitles.slender.garganta",
+  "sounds": [
+   {
+    "name": "slender:garganta/1"
+   },
+   {
+    "name": "slender:garganta/2"
+   }
+  ]
+ },
+ "golpe.1": {
+  "subtitle": "subtitles.slender.golpe.1",
+  "sounds": [
+   {
+    "name": "slender:golpe/1"
+   }
+  ]
+ },
+ "golpe.2": {
+  "subtitle": "subtitles.slender.golpe.2",
+  "sounds": [
+   {
+    "name": "slender:golpe/2"
+   }
+  ]
+ },
+ "golpe.3": {
+  "subtitle": "subtitles.slender.golpe.3",
+  "sounds": [
+   {
+    "name": "slender:golpe/3"
+   }
+  ]
+ },
+ "golpe.cara": {
+  "subtitle": "subtitles.slender.golpe.cara",
+  "sounds": [
+   {
+    "name": "slender:golpe/cara"
+   }
+  ]
+ },
+ "grito.lejos": {
+  "subtitle": "subtitles.slender.grito.lejos",
+  "sounds": [
+   {
+    "name": "slender:grito/lejos_1"
+   },
+   {
+    "name": "slender:grito/lejos_2"
+   }
+  ]
+ },
+ "grito.muerte": {
+  "subtitle": "subtitles.slender.grito.muerte",
+  "sounds": [
+   {
+    "name": "slender:grito/muerte"
+   }
+  ]
+ },
+ "mirada": {
+  "subtitle": "subtitles.slender.mirada",
+  "sounds": [
+   {
+    "name": "slender:mirada/1",
+    "stream": true
+   }
+  ]
+ },
+ "musica.caja": {
+  "subtitle": "subtitles.slender.musica.caja",
+  "sounds": [
+   {
+    "name": "slender:musica/caja",
+    "stream": true
+   }
+  ]
+ },
+ "musica.gramofono": {
+  "subtitle": "subtitles.slender.musica.gramofono",
+  "sounds": [
+   {
+    "name": "slender:musica/gramofono",
+    "stream": true
+   }
+  ]
+ },
+ "pagina.a_la_cama_ahora": {
+  "subtitle": "subtitles.slender.pagina.a_la_cama_ahora",
+  "sounds": [
+   {
+    "name": "slender:pagina/a_la_cama_ahora"
+   }
+  ]
+ },
+ "pagina.algo_gotea_en_la_oscuridad": {
+  "subtitle": "subtitles.slender.pagina.algo_gotea_en_la_oscuridad",
+  "sounds": [
+   {
+    "name": "slender:pagina/algo_gotea_en_la_oscuridad"
+   }
+  ]
+ },
+ "pagina.alguien_afina_el_piano": {
+  "subtitle": "subtitles.slender.pagina.alguien_afina_el_piano",
+  "sounds": [
+   {
+    "name": "slender:pagina/alguien_afina_el_piano"
+   }
+  ]
+ },
+ "pagina.alguien_pasa_lista": {
+  "subtitle": "subtitles.slender.pagina.alguien_pasa_lista",
+  "sounds": [
+   {
+    "name": "slender:pagina/alguien_pasa_lista"
+   }
+  ]
+ },
+ "pagina.alguien_sube_la_escalera": {
+  "subtitle": "subtitles.slender.pagina.alguien_sube_la_escalera",
+  "sounds": [
+   {
+    "name": "slender:pagina/alguien_sube_la_escalera"
+   }
+  ]
+ },
+ "pagina.alumnos_fuera_de_la_cama": {
+  "subtitle": "subtitles.slender.pagina.alumnos_fuera_de_la_cama",
+  "sounds": [
+   {
+    "name": "slender:pagina/alumnos_fuera_de_la_cama"
+   }
+  ]
+ },
+ "pagina.ayudame": {
+  "subtitle": "subtitles.slender.pagina.ayudame",
+  "sounds": [
+   {
+    "name": "slender:pagina/ayudame"
+   }
+  ]
+ },
+ "pagina.bajo_el_lago_hay_algo": {
+  "subtitle": "subtitles.slender.pagina.bajo_el_lago_hay_algo",
+  "sounds": [
+   {
+    "name": "slender:pagina/bajo_el_lago_hay_algo"
+   }
+  ]
+ },
+ "pagina.bajo_el_patio_hay_agua": {
+  "subtitle": "subtitles.slender.pagina.bajo_el_patio_hay_agua",
+  "sounds": [
+   {
+    "name": "slender:pagina/bajo_el_patio_hay_agua"
+   }
+  ]
+ },
+ "pagina.dejame_salir": {
+  "subtitle": "subtitles.slender.pagina.dejame_salir",
+  "sounds": [
+   {
+    "name": "slender:pagina/dejame_salir"
+   }
+  ]
+ },
+ "pagina.desde_arriba_se_ve_todo": {
+  "subtitle": "subtitles.slender.pagina.desde_arriba_se_ve_todo",
+  "sounds": [
+   {
+    "name": "slender:pagina/desde_arriba_se_ve_todo"
+   }
+  ]
+ },
+ "pagina.detras_de_ti": {
+  "subtitle": "subtitles.slender.pagina.detras_de_ti",
+  "sounds": [
+   {
+    "name": "slender:pagina/detras_de_ti"
+   }
+  ]
+ },
+ "pagina.dia_40_sigo_aqui": {
+  "subtitle": "subtitles.slender.pagina.dia_40_sigo_aqui",
+  "sounds": [
+   {
+    "name": "slender:pagina/dia_40_sigo_aqui"
+   }
+  ]
+ },
+ "pagina.el_bosque_te_llama": {
+  "subtitle": "subtitles.slender.pagina.el_bosque_te_llama",
+  "sounds": [
+   {
+    "name": "slender:pagina/el_bosque_te_llama"
+   }
+  ]
+ },
+ "pagina.el_camino_cambia": {
+  "subtitle": "subtitles.slender.pagina.el_camino_cambia",
+  "sounds": [
+   {
+    "name": "slender:pagina/el_camino_cambia"
+   }
+  ]
+ },
+ "pagina.el_director_no_contesta": {
+  "subtitle": "subtitles.slender.pagina.el_director_no_contesta",
+  "sounds": [
+   {
+    "name": "slender:pagina/el_director_no_contesta"
+   }
+  ]
+ },
+ "pagina.el_encerado_se_borra_solo": {
+  "subtitle": "subtitles.slender.pagina.el_encerado_se_borra_solo",
+  "sounds": [
+   {
+    "name": "slender:pagina/el_encerado_se_borra_solo"
+   }
+  ]
+ },
+ "pagina.el_gramofono_no_tiene_disco": {
+  "subtitle": "subtitles.slender.pagina.el_gramofono_no_tiene_disco",
+  "sounds": [
+   {
+    "name": "slender:pagina/el_gramofono_no_tiene_disco"
+   }
+  ]
+ },
+ "pagina.el_lago_esta_quieto": {
+  "subtitle": "subtitles.slender.pagina.el_lago_esta_quieto",
+  "sounds": [
+   {
+    "name": "slender:pagina/el_lago_esta_quieto"
+   }
+  ]
+ },
+ "pagina.el_maiz_susurra": {
+  "subtitle": "subtitles.slender.pagina.el_maiz_susurra",
+  "sounds": [
+   {
+    "name": "slender:pagina/el_maiz_susurra"
+   }
+  ]
+ },
+ "pagina.el_metronomo_no_se_para": {
+  "subtitle": "subtitles.slender.pagina.el_metronomo_no_se_para",
+  "sounds": [
+   {
+    "name": "slender:pagina/el_metronomo_no_se_para"
+   }
+  ]
+ },
+ "pagina.el_molino_gira_solo": {
+  "subtitle": "subtitles.slender.pagina.el_molino_gira_solo",
+  "sounds": [
+   {
+    "name": "slender:pagina/el_molino_gira_solo"
+   }
+  ]
+ },
+ "pagina.el_puente_cruje": {
+  "subtitle": "subtitles.slender.pagina.el_puente_cruje",
+  "sounds": [
+   {
+    "name": "slender:pagina/el_puente_cruje"
+   }
+  ]
+ },
+ "pagina.el_reloj_te_espera": {
+  "subtitle": "subtitles.slender.pagina.el_reloj_te_espera",
+  "sounds": [
+   {
+    "name": "slender:pagina/el_reloj_te_espera"
+   }
+  ]
+ },
+ "pagina.el_tambien_te_ve": {
+  "subtitle": "subtitles.slender.pagina.el_tambien_te_ve",
+  "sounds": [
+   {
+    "name": "slender:pagina/el_tambien_te_ve"
+   }
+  ]
+ },
+ "pagina.el_techo_no_muestra_estrellas": {
+  "subtitle": "subtitles.slender.pagina.el_techo_no_muestra_estrellas",
+  "sounds": [
+   {
+    "name": "slender:pagina/el_techo_no_muestra_estrellas"
+   }
+  ]
+ },
+ "pagina.el_timbre_no_suena": {
+  "subtitle": "subtitles.slender.pagina.el_timbre_no_suena",
+  "sounds": [
+   {
+    "name": "slender:pagina/el_timbre_no_suena"
+   }
+  ]
+ },
+ "pagina.el_tren_no_para_aqui": {
+  "subtitle": "subtitles.slender.pagina.el_tren_no_para_aqui",
+  "sounds": [
+   {
+    "name": "slender:pagina/el_tren_no_para_aqui"
+   }
+  ]
+ },
+ "pagina.el_viento_silba_en_la_torre": {
+  "subtitle": "subtitles.slender.pagina.el_viento_silba_en_la_torre",
+  "sounds": [
+   {
+    "name": "slender:pagina/el_viento_silba_en_la_torre"
+   }
+  ]
+ },
+ "pagina.esta_detras_de_ti": {
+  "subtitle": "subtitles.slender.pagina.esta_detras_de_ti",
+  "sounds": [
+   {
+    "name": "slender:pagina/esta_detras_de_ti"
+   }
+  ]
+ },
+ "pagina.esta_en_el_circulo": {
+  "subtitle": "subtitles.slender.pagina.esta_en_el_circulo",
+  "sounds": [
+   {
+    "name": "slender:pagina/esta_en_el_circulo"
+   }
+  ]
+ },
+ "pagina.esta_en_el_pasillo": {
+  "subtitle": "subtitles.slender.pagina.esta_en_el_pasillo",
+  "sounds": [
+   {
+    "name": "slender:pagina/esta_en_el_pasillo"
+   }
+  ]
+ },
+ "pagina.filch_nunca_llego": {
+  "subtitle": "subtitles.slender.pagina.filch_nunca_llego",
+  "sounds": [
+   {
+    "name": "slender:pagina/filch_nunca_llego"
+   }
+  ]
+ },
+ "pagina.fuera_de_aqui": {
+  "subtitle": "subtitles.slender.pagina.fuera_de_aqui",
+  "sounds": [
+   {
+    "name": "slender:pagina/fuera_de_aqui"
+   }
+  ]
+ },
+ "pagina.hay_un_plato_de_mas_en_la_mesa": {
+  "subtitle": "subtitles.slender.pagina.hay_un_plato_de_mas_en_la_mesa",
+  "sounds": [
+   {
+    "name": "slender:pagina/hay_un_plato_de_mas_en_la_mesa"
+   }
+  ]
+ },
+ "pagina.huele_a_pocion_quemada": {
+  "subtitle": "subtitles.slender.pagina.huele_a_pocion_quemada",
+  "sounds": [
+   {
+    "name": "slender:pagina/huele_a_pocion_quemada"
+   }
+  ]
+ },
+ "pagina.la_armadura_ha_girado_la_cabeza": {
+  "subtitle": "subtitles.slender.pagina.la_armadura_ha_girado_la_cabeza",
+  "sounds": [
+   {
+    "name": "slender:pagina/la_armadura_ha_girado_la_cabeza"
+   }
+  ]
+ },
+ "pagina.la_biblioteca_esta_abierta": {
+  "subtitle": "subtitles.slender.pagina.la_biblioteca_esta_abierta",
+  "sounds": [
+   {
+    "name": "slender:pagina/la_biblioteca_esta_abierta"
+   }
+  ]
+ },
+ "pagina.la_campana_sono_sola": {
+  "subtitle": "subtitles.slender.pagina.la_campana_sono_sola",
+  "sounds": [
+   {
+    "name": "slender:pagina/la_campana_sono_sola"
+   }
+  ]
+ },
+ "pagina.la_cena_se_enfria": {
+  "subtitle": "subtitles.slender.pagina.la_cena_se_enfria",
+  "sounds": [
+   {
+    "name": "slender:pagina/la_cena_se_enfria"
+   }
+  ]
+ },
+ "pagina.la_ciudad_hundida": {
+  "subtitle": "subtitles.slender.pagina.la_ciudad_hundida",
+  "sounds": [
+   {
+    "name": "slender:pagina/la_ciudad_hundida"
+   }
+  ]
+ },
+ "pagina.la_enfermeria_esta_vacia": {
+  "subtitle": "subtitles.slender.pagina.la_enfermeria_esta_vacia",
+  "sounds": [
+   {
+    "name": "slender:pagina/la_enfermeria_esta_vacia"
+   }
+  ]
+ },
+ "pagina.la_escalera_no_termina": {
+  "subtitle": "subtitles.slender.pagina.la_escalera_no_termina",
+  "sounds": [
+   {
+    "name": "slender:pagina/la_escalera_no_termina"
+   }
+  ]
+ },
+ "pagina.la_fuente_esta_seca": {
+  "subtitle": "subtitles.slender.pagina.la_fuente_esta_seca",
+  "sounds": [
+   {
+    "name": "slender:pagina/la_fuente_esta_seca"
+   }
+  ]
+ },
+ "pagina.la_laguna_vuelve": {
+  "subtitle": "subtitles.slender.pagina.la_laguna_vuelve",
+  "sounds": [
+   {
+    "name": "slender:pagina/la_laguna_vuelve"
+   }
+  ]
+ },
+ "pagina.la_morgue_esta_abierta": {
+  "subtitle": "subtitles.slender.pagina.la_morgue_esta_abierta",
+  "sounds": [
+   {
+    "name": "slender:pagina/la_morgue_esta_abierta"
+   }
+  ]
+ },
+ "pagina.la_musica_no_para": {
+  "subtitle": "subtitles.slender.pagina.la_musica_no_para",
+  "sounds": [
+   {
+    "name": "slender:pagina/la_musica_no_para"
+   }
+  ]
+ },
+ "pagina.la_puerta_de_piedra_se_cierra": {
+  "subtitle": "subtitles.slender.pagina.la_puerta_de_piedra_se_cierra",
+  "sounds": [
+   {
+    "name": "slender:pagina/la_puerta_de_piedra_se_cierra"
+   }
+  ]
+ },
+ "pagina.la_puerta_se_cierra_sola": {
+  "subtitle": "subtitles.slender.pagina.la_puerta_se_cierra_sola",
+  "sounds": [
+   {
+    "name": "slender:pagina/la_puerta_se_cierra_sola"
+   }
+  ]
+ },
+ "pagina.la_ronda_no_termina": {
+  "subtitle": "subtitles.slender.pagina.la_ronda_no_termina",
+  "sounds": [
+   {
+    "name": "slender:pagina/la_ronda_no_termina"
+   }
+  ]
+ },
+ "pagina.la_seccion_prohibida_espera": {
+  "subtitle": "subtitles.slender.pagina.la_seccion_prohibida_espera",
+  "sounds": [
+   {
+    "name": "slender:pagina/la_seccion_prohibida_espera"
+   }
+  ]
+ },
+ "pagina.la_tiza_escribe_tu_nombre": {
+  "subtitle": "subtitles.slender.pagina.la_tiza_escribe_tu_nombre",
+  "sounds": [
+   {
+    "name": "slender:pagina/la_tiza_escribe_tu_nombre"
+   }
+  ]
+ },
+ "pagina.la_torre_sigue_emitiendo": {
+  "subtitle": "subtitles.slender.pagina.la_torre_sigue_emitiendo",
+  "sounds": [
+   {
+    "name": "slender:pagina/la_torre_sigue_emitiendo"
+   }
+  ]
+ },
+ "pagina.la_ultima_vela_se_apaga": {
+  "subtitle": "subtitles.slender.pagina.la_ultima_vela_se_apaga",
+  "sounds": [
+   {
+    "name": "slender:pagina/la_ultima_vela_se_apaga"
+   }
+  ]
+ },
+ "pagina.las_cadenas_se_mueven": {
+  "subtitle": "subtitles.slender.pagina.las_cadenas_se_mueven",
+  "sounds": [
+   {
+    "name": "slender:pagina/las_cadenas_se_mueven"
+   }
+  ]
+ },
+ "pagina.las_camas_estan_calientes": {
+  "subtitle": "subtitles.slender.pagina.las_camas_estan_calientes",
+  "sounds": [
+   {
+    "name": "slender:pagina/las_camas_estan_calientes"
+   }
+  ]
+ },
+ "pagina.las_camas_estan_vacias": {
+  "subtitle": "subtitles.slender.pagina.las_camas_estan_vacias",
+  "sounds": [
+   {
+    "name": "slender:pagina/las_camas_estan_vacias"
+   }
+  ]
+ },
+ "pagina.las_campanas_suenan_solas": {
+  "subtitle": "subtitles.slender.pagina.las_campanas_suenan_solas",
+  "sounds": [
+   {
+    "name": "slender:pagina/las_campanas_suenan_solas"
+   }
+  ]
+ },
+ "pagina.las_cocinas_estan_frias": {
+  "subtitle": "subtitles.slender.pagina.las_cocinas_estan_frias",
+  "sounds": [
+   {
+    "name": "slender:pagina/las_cocinas_estan_frias"
+   }
+  ]
+ },
+ "pagina.las_dos_y_trece": {
+  "subtitle": "subtitles.slender.pagina.las_dos_y_trece",
+  "sounds": [
+   {
+    "name": "slender:pagina/las_dos_y_trece"
+   }
+  ]
+ },
+ "pagina.las_gallinas_callaron": {
+  "subtitle": "subtitles.slender.pagina.las_gallinas_callaron",
+  "sounds": [
+   {
+    "name": "slender:pagina/las_gallinas_callaron"
+   }
+  ]
+ },
+ "pagina.las_huellas_van_hacia_el_agua": {
+  "subtitle": "subtitles.slender.pagina.las_huellas_van_hacia_el_agua",
+  "sounds": [
+   {
+    "name": "slender:pagina/las_huellas_van_hacia_el_agua"
+   }
+  ]
+ },
+ "pagina.las_lechuzas_no_vuelven": {
+  "subtitle": "subtitles.slender.pagina.las_lechuzas_no_vuelven",
+  "sounds": [
+   {
+    "name": "slender:pagina/las_lechuzas_no_vuelven"
+   }
+  ]
+ },
+ "pagina.las_luces_no_se_apagan": {
+  "subtitle": "subtitles.slender.pagina.las_luces_no_se_apagan",
+  "sounds": [
+   {
+    "name": "slender:pagina/las_luces_no_se_apagan"
+   }
+  ]
+ },
+ "pagina.las_mazmorras_no_tienen_salida": {
+  "subtitle": "subtitles.slender.pagina.las_mazmorras_no_tienen_salida",
+  "sounds": [
+   {
+    "name": "slender:pagina/las_mazmorras_no_tienen_salida"
+   }
+  ]
+ },
+ "pagina.las_ranas_se_callan": {
+  "subtitle": "subtitles.slender.pagina.las_ranas_se_callan",
+  "sounds": [
+   {
+    "name": "slender:pagina/las_ranas_se_callan"
+   }
+  ]
+ },
+ "pagina.las_velas_bajan": {
+  "subtitle": "subtitles.slender.pagina.las_velas_bajan",
+  "sounds": [
+   {
+    "name": "slender:pagina/las_velas_bajan"
+   }
+  ]
+ },
+ "pagina.lo_vi_en_el_puente": {
+  "subtitle": "subtitles.slender.pagina.lo_vi_en_el_puente",
+  "sounds": [
+   {
+    "name": "slender:pagina/lo_vi_en_el_puente"
+   }
+  ]
+ },
+ "pagina.lockhart_no_sonrie": {
+  "subtitle": "subtitles.slender.pagina.lockhart_no_sonrie",
+  "sounds": [
+   {
+    "name": "slender:pagina/lockhart_no_sonrie"
+   }
+  ]
+ },
+ "pagina.los_arboles_observan": {
+  "subtitle": "subtitles.slender.pagina.los_arboles_observan",
+  "sounds": [
+   {
+    "name": "slender:pagina/los_arboles_observan"
+   }
+  ]
+ },
+ "pagina.los_arboles_se_mueven": {
+  "subtitle": "subtitles.slender.pagina.los_arboles_se_mueven",
+  "sounds": [
+   {
+    "name": "slender:pagina/los_arboles_se_mueven"
+   }
+  ]
+ },
+ "pagina.los_duendecillos_se_esconden": {
+  "subtitle": "subtitles.slender.pagina.los_duendecillos_se_esconden",
+  "sounds": [
+   {
+    "name": "slender:pagina/los_duendecillos_se_esconden"
+   }
+  ]
+ },
+ "pagina.los_espantapajaros_miran": {
+  "subtitle": "subtitles.slender.pagina.los_espantapajaros_miran",
+  "sounds": [
+   {
+    "name": "slender:pagina/los_espantapajaros_miran"
+   }
+  ]
+ },
+ "pagina.los_libros_susurran": {
+  "subtitle": "subtitles.slender.pagina.los_libros_susurran",
+  "sounds": [
+   {
+    "name": "slender:pagina/los_libros_susurran"
+   }
+  ]
+ },
+ "pagina.los_retratos_se_han_ido": {
+  "subtitle": "subtitles.slender.pagina.los_retratos_se_han_ido",
+  "sounds": [
+   {
+    "name": "slender:pagina/los_retratos_se_han_ido"
+   }
+  ]
+ },
+ "pagina.mama_me_llama_del_maiz": {
+  "subtitle": "subtitles.slender.pagina.mama_me_llama_del_maiz",
+  "sounds": [
+   {
+    "name": "slender:pagina/mama_me_llama_del_maiz"
+   }
+  ]
+ },
+ "pagina.me_ha_visto": {
+  "subtitle": "subtitles.slender.pagina.me_ha_visto",
+  "sounds": [
+   {
+    "name": "slender:pagina/me_ha_visto"
+   }
+  ]
+ },
+ "pagina.me_llama_por_mi_nombre": {
+  "subtitle": "subtitles.slender.pagina.me_llama_por_mi_nombre",
+  "sounds": [
+   {
+    "name": "slender:pagina/me_llama_por_mi_nombre"
+   }
+  ]
+ },
+ "pagina.me_sigue": {
+  "subtitle": "subtitles.slender.pagina.me_sigue",
+  "sounds": [
+   {
+    "name": "slender:pagina/me_sigue"
+   }
+  ]
+ },
+ "pagina.nadie_baja_aqui_de_noche": {
+  "subtitle": "subtitles.slender.pagina.nadie_baja_aqui_de_noche",
+  "sounds": [
+   {
+    "name": "slender:pagina/nadie_baja_aqui_de_noche"
+   }
+  ]
+ },
+ "pagina.nadie_en_la_torre": {
+  "subtitle": "subtitles.slender.pagina.nadie_en_la_torre",
+  "sounds": [
+   {
+    "name": "slender:pagina/nadie_en_la_torre"
+   }
+  ]
+ },
+ "pagina.nadie_llamo_a_la_puerta": {
+  "subtitle": "subtitles.slender.pagina.nadie_llamo_a_la_puerta",
+  "sounds": [
+   {
+    "name": "slender:pagina/nadie_llamo_a_la_puerta"
+   }
+  ]
+ },
+ "pagina.nadie_pasa_lista": {
+  "subtitle": "subtitles.slender.pagina.nadie_pasa_lista",
+  "sounds": [
+   {
+    "name": "slender:pagina/nadie_pasa_lista"
+   }
+  ]
+ },
+ "pagina.nadie_se_sienta_a_la_mesa": {
+  "subtitle": "subtitles.slender.pagina.nadie_se_sienta_a_la_mesa",
+  "sounds": [
+   {
+    "name": "slender:pagina/nadie_se_sienta_a_la_mesa"
+   }
+  ]
+ },
+ "pagina.niebla_sobre_el_agua": {
+  "subtitle": "subtitles.slender.pagina.niebla_sobre_el_agua",
+  "sounds": [
+   {
+    "name": "slender:pagina/niebla_sobre_el_agua"
+   }
+  ]
+ },
+ "pagina.ninguna_calabaza_sonrie": {
+  "subtitle": "subtitles.slender.pagina.ninguna_calabaza_sonrie",
+  "sounds": [
+   {
+    "name": "slender:pagina/ninguna_calabaza_sonrie"
+   }
+  ]
+ },
+ "pagina.no_apagueis_las_luces": {
+  "subtitle": "subtitles.slender.pagina.no_apagueis_las_luces",
+  "sounds": [
+   {
+    "name": "slender:pagina/no_apagueis_las_luces"
+   }
+  ]
+ },
+ "pagina.no_apagues_la_linterna": {
+  "subtitle": "subtitles.slender.pagina.no_apagues_la_linterna",
+  "sounds": [
+   {
+    "name": "slender:pagina/no_apagues_la_linterna"
+   }
+  ]
+ },
+ "pagina.no_bajes_al_sotano": {
+  "subtitle": "subtitles.slender.pagina.no_bajes_al_sotano",
+  "sounds": [
+   {
+    "name": "slender:pagina/no_bajes_al_sotano"
+   }
+  ]
+ },
+ "pagina.no_entres_en_el_maiz": {
+  "subtitle": "subtitles.slender.pagina.no_entres_en_el_maiz",
+  "sounds": [
+   {
+    "name": "slender:pagina/no_entres_en_el_maiz"
+   }
+  ]
+ },
+ "pagina.no_estas_solo": {
+  "subtitle": "subtitles.slender.pagina.no_estas_solo",
+  "sounds": [
+   {
+    "name": "slender:pagina/no_estas_solo"
+   }
+  ]
+ },
+ "pagina.no_grites": {
+  "subtitle": "subtitles.slender.pagina.no_grites",
+  "sounds": [
+   {
+    "name": "slender:pagina/no_grites"
+   }
+  ]
+ },
+ "pagina.no_hay_adonde_ir": {
+  "subtitle": "subtitles.slender.pagina.no_hay_adonde_ir",
+  "sounds": [
+   {
+    "name": "slender:pagina/no_hay_adonde_ir"
+   }
+  ]
+ },
+ "pagina.no_hay_clase_esta_noche": {
+  "subtitle": "subtitles.slender.pagina.no_hay_clase_esta_noche",
+  "sounds": [
+   {
+    "name": "slender:pagina/no_hay_clase_esta_noche"
+   }
+  ]
+ },
+ "pagina.no_hay_salida": {
+  "subtitle": "subtitles.slender.pagina.no_hay_salida",
+  "sounds": [
+   {
+    "name": "slender:pagina/no_hay_salida"
+   }
+  ]
+ },
+ "pagina.no_mires_al_hombre_sin_cara": {
+  "subtitle": "subtitles.slender.pagina.no_mires_al_hombre_sin_cara",
+  "sounds": [
+   {
+    "name": "slender:pagina/no_mires_al_hombre_sin_cara"
+   }
+  ]
+ },
+ "pagina.no_mires_o_te_lleva": {
+  "subtitle": "subtitles.slender.pagina.no_mires_o_te_lleva",
+  "sounds": [
+   {
+    "name": "slender:pagina/no_mires_o_te_lleva"
+   }
+  ]
+ },
+ "pagina.no_mires_por_la_ventana": {
+  "subtitle": "subtitles.slender.pagina.no_mires_por_la_ventana",
+  "sounds": [
+   {
+    "name": "slender:pagina/no_mires_por_la_ventana"
+   }
+  ]
+ },
+ "pagina.no_puedes_correr": {
+  "subtitle": "subtitles.slender.pagina.no_puedes_correr",
+  "sounds": [
+   {
+    "name": "slender:pagina/no_puedes_correr"
+   }
+  ]
+ },
+ "pagina.no_tiene_cara": {
+  "subtitle": "subtitles.slender.pagina.no_tiene_cara",
+  "sounds": [
+   {
+    "name": "slender:pagina/no_tiene_cara"
+   }
+  ]
+ },
+ "pagina.no_vuelvas_a_la_cabana": {
+  "subtitle": "subtitles.slender.pagina.no_vuelvas_a_la_cabana",
+  "sounds": [
+   {
+    "name": "slender:pagina/no_vuelvas_a_la_cabana"
+   }
+  ]
+ },
+ "pagina.norris_donde_estas": {
+  "subtitle": "subtitles.slender.pagina.norris_donde_estas",
+  "sounds": [
+   {
+    "name": "slender:pagina/norris_donde_estas"
+   }
+  ]
+ },
+ "pagina.norris_no_vuelve": {
+  "subtitle": "subtitles.slender.pagina.norris_no_vuelve",
+  "sounds": [
+   {
+    "name": "slender:pagina/norris_no_vuelve"
+   }
+  ]
+ },
+ "pagina.paciente_14_lo_dibuja": {
+  "subtitle": "subtitles.slender.pagina.paciente_14_lo_dibuja",
+  "sounds": [
+   {
+    "name": "slender:pagina/paciente_14_lo_dibuja"
+   }
+  ]
+ },
+ "pagina.papa_no_volvio": {
+  "subtitle": "subtitles.slender.pagina.papa_no_volvio",
+  "sounds": [
+   {
+    "name": "slender:pagina/papa_no_volvio"
+   }
+  ]
+ },
+ "pagina.pisadas_en_el_patio": {
+  "subtitle": "subtitles.slender.pagina.pisadas_en_el_patio",
+  "sounds": [
+   {
+    "name": "slender:pagina/pisadas_en_el_patio"
+   }
+  ]
+ },
+ "pagina.prohibido_correr": {
+  "subtitle": "subtitles.slender.pagina.prohibido_correr",
+  "sounds": [
+   {
+    "name": "slender:pagina/prohibido_correr"
+   }
+  ]
+ },
+ "pagina.se_llevo_al_pabellon_a": {
+  "subtitle": "subtitles.slender.pagina.se_llevo_al_pabellon_a",
+  "sounds": [
+   {
+    "name": "slender:pagina/se_llevo_al_pabellon_a"
+   }
+  ]
+ },
+ "pagina.si_lo_miras_te_mira": {
+  "subtitle": "subtitles.slender.pagina.si_lo_miras_te_mira",
+  "sounds": [
+   {
+    "name": "slender:pagina/si_lo_miras_te_mira"
+   }
+  ]
+ },
+ "pagina.siempre_mira": {
+  "subtitle": "subtitles.slender.pagina.siempre_mira",
+  "sounds": [
+   {
+    "name": "slender:pagina/siempre_mira"
+   }
+  ]
+ },
+ "pagina.silencio_en_clase": {
+  "subtitle": "subtitles.slender.pagina.silencio_en_clase",
+  "sounds": [
+   {
+    "name": "slender:pagina/silencio_en_clase"
+   }
+  ]
+ },
+ "pagina.silencio_en_la_sala_del_ruido": {
+  "subtitle": "subtitles.slender.pagina.silencio_en_la_sala_del_ruido",
+  "sounds": [
+   {
+    "name": "slender:pagina/silencio_en_la_sala_del_ruido"
+   }
+  ]
+ },
+ "pagina.solo_hay_estatica": {
+  "subtitle": "subtitles.slender.pagina.solo_hay_estatica",
+  "sounds": [
+   {
+    "name": "slender:pagina/solo_hay_estatica"
+   }
+  ]
+ },
+ "pagina.sube_y_no_mires_abajo": {
+  "subtitle": "subtitles.slender.pagina.sube_y_no_mires_abajo",
+  "sounds": [
+   {
+    "name": "slender:pagina/sube_y_no_mires_abajo"
+   }
+  ]
+ },
+ "pagina.te_espera_en_la_orilla": {
+  "subtitle": "subtitles.slender.pagina.te_espera_en_la_orilla",
+  "sounds": [
+   {
+    "name": "slender:pagina/te_espera_en_la_orilla"
+   }
+  ]
+ },
+ "pagina.te_esta_mirando": {
+  "subtitle": "subtitles.slender.pagina.te_esta_mirando",
+  "sounds": [
+   {
+    "name": "slender:pagina/te_esta_mirando"
+   }
+  ]
+ },
+ "pagina.te_ha_oido": {
+  "subtitle": "subtitles.slender.pagina.te_ha_oido",
+  "sounds": [
+   {
+    "name": "slender:pagina/te_ha_oido"
+   }
+  ]
+ },
+ "pagina.te_ha_visto": {
+  "subtitle": "subtitles.slender.pagina.te_ha_visto",
+  "sounds": [
+   {
+    "name": "slender:pagina/te_ha_visto"
+   }
+  ]
+ },
+ "pagina.te_sigue": {
+  "subtitle": "subtitles.slender.pagina.te_sigue",
+  "sounds": [
+   {
+    "name": "slender:pagina/te_sigue"
+   }
+  ]
+ },
+ "pagina.vuelve_al_castillo": {
+  "subtitle": "subtitles.slender.pagina.vuelve_al_castillo",
+  "sounds": [
+   {
+    "name": "slender:pagina/vuelve_al_castillo"
+   }
+  ]
+ },
+ "pagina.xose_cierra_las_puertas": {
+  "subtitle": "subtitles.slender.pagina.xose_cierra_las_puertas",
+  "sounds": [
+   {
+    "name": "slender:pagina/xose_cierra_las_puertas"
+   }
+  ]
+ },
+ "pagina.ya_esta_aqui": {
+  "subtitle": "subtitles.slender.pagina.ya_esta_aqui",
+  "sounds": [
+   {
+    "name": "slender:pagina/ya_esta_aqui"
+   }
+  ]
+ },
+ "radio.1": {
+  "subtitle": "subtitles.slender.radio.1",
+  "sounds": [
+   {
+    "name": "slender:radio/1"
+   }
+  ]
+ },
+ "radio.2": {
+  "subtitle": "subtitles.slender.radio.2",
+  "sounds": [
+   {
+    "name": "slender:radio/2"
+   }
+  ]
+ },
+ "radio.3": {
+  "subtitle": "subtitles.slender.radio.3",
+  "sounds": [
+   {
+    "name": "slender:radio/3"
+   }
+  ]
+ },
+ "radio.4": {
+  "subtitle": "subtitles.slender.radio.4",
+  "sounds": [
+   {
+    "name": "slender:radio/4"
+   }
+  ]
+ },
+ "radio.5": {
+  "subtitle": "subtitles.slender.radio.5",
+  "sounds": [
+   {
+    "name": "slender:radio/5"
+   }
+  ]
+ },
+ "radio.6": {
+  "subtitle": "subtitles.slender.radio.6",
+  "sounds": [
+   {
+    "name": "slender:radio/6"
+   }
+  ]
+ },
+ "radio.7": {
+  "subtitle": "subtitles.slender.radio.7",
+  "sounds": [
+   {
+    "name": "slender:radio/7"
+   }
+  ]
+ },
+ "radio.8": {
+  "subtitle": "subtitles.slender.radio.8",
+  "sounds": [
+   {
+    "name": "slender:radio/8"
+   }
+  ]
+ },
+ "respira": {
+  "subtitle": "subtitles.slender.respira",
+  "sounds": [
+   {
+    "name": "slender:respira/1"
+   },
+   {
+    "name": "slender:respira/2"
+   },
+   {
+    "name": "slender:respira/3"
+   }
+  ]
+ },
+ "sirena": {
+  "subtitle": "subtitles.slender.sirena",
+  "sounds": [
+   {
+    "name": "slender:sirena/1",
+    "stream": true
+   }
+  ]
+ },
+ "susurro.1": {
+  "subtitle": "subtitles.slender.susurro.1",
+  "sounds": [
+   {
+    "name": "slender:susurro/1"
+   }
+  ]
+ },
+ "susurro.10": {
+  "subtitle": "subtitles.slender.susurro.10",
+  "sounds": [
+   {
+    "name": "slender:susurro/10"
+   }
+  ]
+ },
+ "susurro.11": {
+  "subtitle": "subtitles.slender.susurro.11",
+  "sounds": [
+   {
+    "name": "slender:susurro/11"
+   }
+  ]
+ },
+ "susurro.12": {
+  "subtitle": "subtitles.slender.susurro.12",
+  "sounds": [
+   {
+    "name": "slender:susurro/12"
+   }
+  ]
+ },
+ "susurro.13": {
+  "subtitle": "subtitles.slender.susurro.13",
+  "sounds": [
+   {
+    "name": "slender:susurro/13"
+   }
+  ]
+ },
+ "susurro.14": {
+  "subtitle": "subtitles.slender.susurro.14",
+  "sounds": [
+   {
+    "name": "slender:susurro/14"
+   }
+  ]
+ },
+ "susurro.2": {
+  "subtitle": "subtitles.slender.susurro.2",
+  "sounds": [
+   {
+    "name": "slender:susurro/2"
+   }
+  ]
+ },
+ "susurro.3": {
+  "subtitle": "subtitles.slender.susurro.3",
+  "sounds": [
+   {
+    "name": "slender:susurro/3"
+   }
+  ]
+ },
+ "susurro.4": {
+  "subtitle": "subtitles.slender.susurro.4",
+  "sounds": [
+   {
+    "name": "slender:susurro/4"
+   }
+  ]
+ },
+ "susurro.5": {
+  "subtitle": "subtitles.slender.susurro.5",
+  "sounds": [
+   {
+    "name": "slender:susurro/5"
+   }
+  ]
+ },
+ "susurro.6": {
+  "subtitle": "subtitles.slender.susurro.6",
+  "sounds": [
+   {
+    "name": "slender:susurro/6"
+   }
+  ]
+ },
+ "susurro.7": {
+  "subtitle": "subtitles.slender.susurro.7",
+  "sounds": [
+   {
+    "name": "slender:susurro/7"
+   }
+  ]
+ },
+ "susurro.8": {
+  "subtitle": "subtitles.slender.susurro.8",
+  "sounds": [
+   {
+    "name": "slender:susurro/8"
+   }
+  ]
+ },
+ "susurro.9": {
+  "subtitle": "subtitles.slender.susurro.9",
+  "sounds": [
+   {
+    "name": "slender:susurro/9"
+   }
+  ]
+ },
+ "voz.armor": {
+  "subtitle": "subtitles.slender.voz.armor",
+  "sounds": [
+   {
+    "name": "slender:voz/armor"
+   }
+  ]
+ },
+ "voz.dame_tu_cara": {
+  "subtitle": "subtitles.slender.voz.dame_tu_cara",
+  "sounds": [
+   {
+    "name": "slender:voz/dame_tu_cara"
+   }
+  ]
+ },
+ "voz.echo": {
+  "subtitle": "subtitles.slender.voz.echo",
+  "sounds": [
+   {
+    "name": "slender:voz/echo",
+    "stream": true
+   }
+  ]
+ },
+ "voz.fall": {
+  "subtitle": "subtitles.slender.voz.fall",
+  "sounds": [
+   {
+    "name": "slender:voz/fall"
+   }
+  ]
+ },
+ "voz.filch": {
+  "subtitle": "subtitles.slender.voz.filch",
+  "sounds": [
+   {
+    "name": "slender:voz/filch"
+   }
+  ]
+ },
+ "voz.gramophone": {
+  "subtitle": "subtitles.slender.voz.gramophone",
+  "sounds": [
+   {
+    "name": "slender:voz/gramophone"
+   }
+  ]
+ },
+ "voz.lights": {
+  "subtitle": "subtitles.slender.voz.lights",
+  "sounds": [
+   {
+    "name": "slender:voz/lights"
+   }
+  ]
+ },
+ "voz.pupil": {
+  "subtitle": "subtitles.slender.voz.pupil",
+  "sounds": [
+   {
+    "name": "slender:voz/pupil"
+   }
+  ]
+ },
+ "voz.queda_una": {
+  "subtitle": "subtitles.slender.voz.queda_una",
+  "sounds": [
+   {
+    "name": "slender:voz/queda_una"
+   }
+  ]
+ },
+ "voz.scarecrow": {
+  "subtitle": "subtitles.slender.voz.scarecrow",
+  "sounds": [
+   {
+    "name": "slender:voz/scarecrow"
+   }
+  ]
+ },
+ "voz.table": {
+  "subtitle": "subtitles.slender.voz.table",
+  "sounds": [
+   {
+    "name": "slender:voz/table"
+   }
+  ]
+ },
+ "voz.tree": {
+  "subtitle": "subtitles.slender.voz.tree",
+  "sounds": [
+   {
+    "name": "slender:voz/tree"
+   }
+  ]
+ }
+}

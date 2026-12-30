@@ -1,0 +1,2048 @@
+{
+ "format_version": "1.14.0",
+ "sound_definitions": {
+  "slender:chispazo": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/chispazo/1",
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/slender/chispazo/2",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:corte": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/corte/1",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:estatica.1": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/estatica/1a",
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/slender/estatica/1b",
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/slender/estatica/1c",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:estatica.2": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/estatica/2a",
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/slender/estatica/2b",
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/slender/estatica/2c",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:estatica.3": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/estatica/3a",
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/slender/estatica/3b",
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/slender/estatica/3c",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:estatica.4": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/estatica/4a",
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/slender/estatica/4b",
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/slender/estatica/4c",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:fondo.coro": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/fondo/coro",
+     "load_on_low_memory": true,
+     "stream": true
+    }
+   ]
+  },
+  "slender:fondo.cuerdas": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/fondo/cuerdas",
+     "load_on_low_memory": true,
+     "stream": true
+    }
+   ]
+  },
+  "slender:fondo.hondo": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/fondo/hondo",
+     "load_on_low_memory": true,
+     "stream": true
+    }
+   ]
+  },
+  "slender:fondo.maquina": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/fondo/maquina",
+     "load_on_low_memory": true,
+     "stream": true
+    }
+   ]
+  },
+  "slender:fondo.metal": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/fondo/metal",
+     "load_on_low_memory": true,
+     "stream": true
+    }
+   ]
+  },
+  "slender:fondo.multitud": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/fondo/multitud",
+     "load_on_low_memory": true,
+     "stream": true
+    }
+   ]
+  },
+  "slender:garganta": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/garganta/1",
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/slender/garganta/2",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:golpe.1": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/golpe/1",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:golpe.2": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/golpe/2",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:golpe.3": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/golpe/3",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:golpe.cara": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/golpe/cara",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:grito.lejos": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/grito/lejos_1",
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/slender/grito/lejos_2",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:grito.muerte": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/grito/muerte",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:mirada": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/mirada/1",
+     "load_on_low_memory": true,
+     "stream": true
+    }
+   ]
+  },
+  "slender:musica.caja": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/musica/caja",
+     "load_on_low_memory": true,
+     "stream": true
+    }
+   ]
+  },
+  "slender:musica.gramofono": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/musica/gramofono",
+     "load_on_low_memory": true,
+     "stream": true
+    }
+   ]
+  },
+  "slender:pagina.a_la_cama_ahora": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/a_la_cama_ahora",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.algo_gotea_en_la_oscuridad": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/algo_gotea_en_la_oscuridad",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.alguien_afina_el_piano": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/alguien_afina_el_piano",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.alguien_pasa_lista": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/alguien_pasa_lista",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.alguien_sube_la_escalera": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/alguien_sube_la_escalera",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.alumnos_fuera_de_la_cama": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/alumnos_fuera_de_la_cama",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.ayudame": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/ayudame",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.bajo_el_lago_hay_algo": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/bajo_el_lago_hay_algo",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.bajo_el_patio_hay_agua": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/bajo_el_patio_hay_agua",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.dejame_salir": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/dejame_salir",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.desde_arriba_se_ve_todo": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/desde_arriba_se_ve_todo",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.detras_de_ti": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/detras_de_ti",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.dia_40_sigo_aqui": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/dia_40_sigo_aqui",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.el_bosque_te_llama": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/el_bosque_te_llama",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.el_camino_cambia": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/el_camino_cambia",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.el_director_no_contesta": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/el_director_no_contesta",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.el_encerado_se_borra_solo": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/el_encerado_se_borra_solo",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.el_gramofono_no_tiene_disco": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/el_gramofono_no_tiene_disco",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.el_lago_esta_quieto": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/el_lago_esta_quieto",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.el_maiz_susurra": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/el_maiz_susurra",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.el_metronomo_no_se_para": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/el_metronomo_no_se_para",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.el_molino_gira_solo": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/el_molino_gira_solo",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.el_puente_cruje": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/el_puente_cruje",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.el_reloj_te_espera": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/el_reloj_te_espera",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.el_tambien_te_ve": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/el_tambien_te_ve",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.el_techo_no_muestra_estrellas": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/el_techo_no_muestra_estrellas",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.el_timbre_no_suena": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/el_timbre_no_suena",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.el_tren_no_para_aqui": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/el_tren_no_para_aqui",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.el_viento_silba_en_la_torre": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/el_viento_silba_en_la_torre",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.esta_detras_de_ti": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/esta_detras_de_ti",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.esta_en_el_circulo": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/esta_en_el_circulo",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.esta_en_el_pasillo": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/esta_en_el_pasillo",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.filch_nunca_llego": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/filch_nunca_llego",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.fuera_de_aqui": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/fuera_de_aqui",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.hay_un_plato_de_mas_en_la_mesa": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/hay_un_plato_de_mas_en_la_mesa",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.huele_a_pocion_quemada": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/huele_a_pocion_quemada",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.la_armadura_ha_girado_la_cabeza": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/la_armadura_ha_girado_la_cabeza",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.la_biblioteca_esta_abierta": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/la_biblioteca_esta_abierta",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.la_campana_sono_sola": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/la_campana_sono_sola",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.la_cena_se_enfria": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/la_cena_se_enfria",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.la_ciudad_hundida": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/la_ciudad_hundida",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.la_enfermeria_esta_vacia": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/la_enfermeria_esta_vacia",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.la_escalera_no_termina": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/la_escalera_no_termina",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.la_fuente_esta_seca": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/la_fuente_esta_seca",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.la_laguna_vuelve": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/la_laguna_vuelve",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.la_morgue_esta_abierta": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/la_morgue_esta_abierta",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.la_musica_no_para": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/la_musica_no_para",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.la_puerta_de_piedra_se_cierra": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/la_puerta_de_piedra_se_cierra",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.la_puerta_se_cierra_sola": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/la_puerta_se_cierra_sola",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.la_ronda_no_termina": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/la_ronda_no_termina",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.la_seccion_prohibida_espera": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/la_seccion_prohibida_espera",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.la_tiza_escribe_tu_nombre": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/la_tiza_escribe_tu_nombre",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.la_torre_sigue_emitiendo": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/la_torre_sigue_emitiendo",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.la_ultima_vela_se_apaga": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/la_ultima_vela_se_apaga",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.las_cadenas_se_mueven": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/las_cadenas_se_mueven",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.las_camas_estan_calientes": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/las_camas_estan_calientes",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.las_camas_estan_vacias": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/las_camas_estan_vacias",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.las_campanas_suenan_solas": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/las_campanas_suenan_solas",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.las_cocinas_estan_frias": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/las_cocinas_estan_frias",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.las_dos_y_trece": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/las_dos_y_trece",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.las_gallinas_callaron": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/las_gallinas_callaron",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.las_huellas_van_hacia_el_agua": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/las_huellas_van_hacia_el_agua",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.las_lechuzas_no_vuelven": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/las_lechuzas_no_vuelven",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.las_luces_no_se_apagan": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/las_luces_no_se_apagan",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.las_mazmorras_no_tienen_salida": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/las_mazmorras_no_tienen_salida",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.las_ranas_se_callan": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/las_ranas_se_callan",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.las_velas_bajan": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/las_velas_bajan",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.lo_vi_en_el_puente": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/lo_vi_en_el_puente",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.lockhart_no_sonrie": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/lockhart_no_sonrie",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.los_arboles_observan": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/los_arboles_observan",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.los_arboles_se_mueven": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/los_arboles_se_mueven",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.los_duendecillos_se_esconden": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/los_duendecillos_se_esconden",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.los_espantapajaros_miran": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/los_espantapajaros_miran",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.los_libros_susurran": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/los_libros_susurran",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.los_retratos_se_han_ido": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/los_retratos_se_han_ido",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.mama_me_llama_del_maiz": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/mama_me_llama_del_maiz",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.me_ha_visto": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/me_ha_visto",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.me_llama_por_mi_nombre": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/me_llama_por_mi_nombre",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.me_sigue": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/me_sigue",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.nadie_baja_aqui_de_noche": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/nadie_baja_aqui_de_noche",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.nadie_en_la_torre": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/nadie_en_la_torre",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.nadie_llamo_a_la_puerta": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/nadie_llamo_a_la_puerta",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.nadie_pasa_lista": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/nadie_pasa_lista",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.nadie_se_sienta_a_la_mesa": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/nadie_se_sienta_a_la_mesa",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.niebla_sobre_el_agua": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/niebla_sobre_el_agua",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.ninguna_calabaza_sonrie": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/ninguna_calabaza_sonrie",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.no_apagueis_las_luces": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/no_apagueis_las_luces",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.no_apagues_la_linterna": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/no_apagues_la_linterna",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.no_bajes_al_sotano": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/no_bajes_al_sotano",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.no_entres_en_el_maiz": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/no_entres_en_el_maiz",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.no_estas_solo": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/no_estas_solo",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.no_grites": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/no_grites",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.no_hay_adonde_ir": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/no_hay_adonde_ir",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.no_hay_clase_esta_noche": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/no_hay_clase_esta_noche",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.no_hay_salida": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/no_hay_salida",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.no_mires_al_hombre_sin_cara": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/no_mires_al_hombre_sin_cara",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.no_mires_o_te_lleva": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/no_mires_o_te_lleva",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.no_mires_por_la_ventana": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/no_mires_por_la_ventana",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.no_puedes_correr": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/no_puedes_correr",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.no_tiene_cara": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/no_tiene_cara",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.no_vuelvas_a_la_cabana": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/no_vuelvas_a_la_cabana",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.norris_donde_estas": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/norris_donde_estas",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.norris_no_vuelve": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/norris_no_vuelve",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.paciente_14_lo_dibuja": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/paciente_14_lo_dibuja",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.papa_no_volvio": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/papa_no_volvio",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.pisadas_en_el_patio": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/pisadas_en_el_patio",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.prohibido_correr": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/prohibido_correr",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.se_llevo_al_pabellon_a": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/se_llevo_al_pabellon_a",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.si_lo_miras_te_mira": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/si_lo_miras_te_mira",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.siempre_mira": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/siempre_mira",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.silencio_en_clase": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/silencio_en_clase",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.silencio_en_la_sala_del_ruido": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/silencio_en_la_sala_del_ruido",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.solo_hay_estatica": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/solo_hay_estatica",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.sube_y_no_mires_abajo": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/sube_y_no_mires_abajo",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.te_espera_en_la_orilla": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/te_espera_en_la_orilla",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.te_esta_mirando": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/te_esta_mirando",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.te_ha_oido": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/te_ha_oido",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.te_ha_visto": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/te_ha_visto",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.te_sigue": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/te_sigue",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.vuelve_al_castillo": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/vuelve_al_castillo",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.xose_cierra_las_puertas": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/xose_cierra_las_puertas",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:pagina.ya_esta_aqui": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/pagina/ya_esta_aqui",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:radio.1": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/radio/1",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:radio.2": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/radio/2",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:radio.3": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/radio/3",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:radio.4": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/radio/4",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:radio.5": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/radio/5",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:radio.6": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/radio/6",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:radio.7": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/radio/7",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:radio.8": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/radio/8",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:respira": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/respira/1",
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/slender/respira/2",
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/slender/respira/3",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:sirena": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/sirena/1",
+     "load_on_low_memory": true,
+     "stream": true
+    }
+   ]
+  },
+  "slender:susurro.1": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/susurro/1",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:susurro.10": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/susurro/10",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:susurro.11": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/susurro/11",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:susurro.12": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/susurro/12",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:susurro.13": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/susurro/13",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:susurro.14": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/susurro/14",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:susurro.2": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/susurro/2",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:susurro.3": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/susurro/3",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:susurro.4": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/susurro/4",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:susurro.5": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/susurro/5",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:susurro.6": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/susurro/6",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:susurro.7": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/susurro/7",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:susurro.8": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/susurro/8",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:susurro.9": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/susurro/9",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:voz.armor": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/voz/armor",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:voz.dame_tu_cara": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/voz/dame_tu_cara",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:voz.echo": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/voz/echo",
+     "load_on_low_memory": true,
+     "stream": true
+    }
+   ]
+  },
+  "slender:voz.fall": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/voz/fall",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:voz.filch": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/voz/filch",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:voz.gramophone": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/voz/gramophone",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:voz.lights": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/voz/lights",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:voz.pupil": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/voz/pupil",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:voz.queda_una": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/voz/queda_una",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:voz.scarecrow": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/voz/scarecrow",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:voz.table": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/voz/table",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "slender:voz.tree": {
+   "category": "hostile",
+   "min_distance": 0.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/slender/voz/tree",
+     "load_on_low_memory": true
+    }
+   ]
+  }
+ }
+}

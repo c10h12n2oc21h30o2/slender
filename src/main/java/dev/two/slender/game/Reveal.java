@@ -25,7 +25,7 @@ final class Reveal {
         body.moveTo(at, p.getLocation());
         body.pose(new FigureShape.Pose(0.5, ThreadLocalRandom.current().nextDouble(6), 24, 0, 0), 0);
         this.lamp = kit.light(p, at.clone().add(0, 2.3, 0), 12);
-        sting.play(p, Atmosphere.towards(p, body.head(), 2));
+        kit.sting(p, Atmosphere.towards(p, body.head(), 2), sting);
         kit.jolt(p, tick);
     }
 

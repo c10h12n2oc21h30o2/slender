@@ -3,9 +3,8 @@ package dev.two.slender.game;
 import dev.two.slender.logic.Deck;
 import dev.two.slender.logic.Drone;
 import dev.two.slender.logic.Loudness;
-import java.util.Collection;
+import java.util.Arrays;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
@@ -21,16 +20,31 @@ public final class Atmosphere {
     /** Lo que le suena a cada uno. */
     private static final class Track {
         final Deck<Drone> deck;
-        Sound playing;
+        Drone playing;
+        /** Ya se ha callado todo: viene un susto. */
+        boolean hushed;
         long next;
         long nextRoar;
 
-        Track(Random rnd) {
-            this.deck = new Deck<>(List.of(Drone.values()), rnd);
+        Track(boolean own, Random rnd) {
+            this.deck = new Deck<>(Arrays.stream(Drone.values()).filter(d -> own || !d.own()).toList(), rnd);
         }
     }
 
+    /** La de juguete (1.20): larga, así que se corta en seco como el fondo. */
+    static final String MUSIC_BOX = "musica.caja";
+    private static final String SIREN = "sirena";
+
+    private final Voices voices;
     private final Map<UUID, Track> tracks = new HashMap<>();
+
+    public Atmosphere(Voices voices) {
+        this.voices = voices;
+    }
+
+    private Track track(Player p, Random rnd) {
+        return this.tracks.computeIfAbsent(p.getUniqueId(), id -> new Track(this.voices.has(p), rnd));
+    }
 
     /** Hasta dónde ve, en trozos de mapa (Mist). */
     public void applyFog(Player p, int chunks) {
@@ -51,18 +65,27 @@ public final class Atmosphere {
      * cuantas más páginas. Con quiet, ninguna: viene un susto y tiene que oírse el silencio.
      */
     public void ambient(Player p, double tension, boolean quiet, long tick, Random rnd) {
-        Track t = this.tracks.computeIfAbsent(p.getUniqueId(), id -> new Track(rnd));
+        Track t = this.track(p, rnd);
         if (tick % 100 == 0 && !bedrock(p)) {
             // la música del juego (pianos) rompe el miedo; en Bedrock esta orden callaría todo
             p.stopSound(SoundCategory.MUSIC);
         }
         if (quiet) {
-            this.stop(p, t);
+            if (!t.hushed) {
+                this.stop(p, t);
+            }
+            t.hushed = true;
             t.next = tick + 60;
         } else if (tick >= t.next) {
+            t.hushed = false;
             t.deck.next(d -> d.from <= tension).ifPresent(d -> {
-                t.playing = MapAmbience.named(d.sound);
-                play(p, d.blocks == 0 ? p.getLocation() : around(p, rnd, d.blocks), t.playing, (float) d.volume(), (float) d.pitch);
+                t.playing = d;
+                Location at = d.blocks == 0 ? p.getLocation() : around(p, rnd, d.blocks);
+                if (d.own()) {
+                    this.voices.play(p, at, SoundCategory.AMBIENT, d.sound, Drone.LEVEL);
+                } else {
+                    play(p, at, MapAmbience.named(d.sound), (float) d.volume(), (float) d.pitch);
+                }
                 t.next = tick + d.ticks() + Math.round((2 + rnd.nextDouble() * 8) * (1 - 0.6 * tension) * 20);
             });
         }
@@ -70,19 +93,26 @@ public final class Atmosphere {
 
     /** Huyendo: cada tanto ruge, y desde donde está de verdad. */
     public void roar(Player p, Location real, long tick, Random rnd) {
-        Track t = this.tracks.computeIfAbsent(p.getUniqueId(), id -> new Track(rnd));
+        Track t = this.track(p, rnd);
         if (t.nextRoar == 0) {
             t.nextRoar = tick + 160;
         } else if (tick >= t.nextRoar && real.getWorld() == p.getWorld() && real.distance(p.getLocation()) > 16) {
             t.nextRoar = tick + 20L * (12 + rnd.nextInt(14));
-            p.playSound(towards(p, real, 8), Sound.ENTITY_ENDER_DRAGON_GROWL, SoundCategory.HOSTILE,
-                    (float) Loudness.volume(-6.2, -19, 8), 0.5F);
+            if (rnd.nextBoolean() || !this.voices.play(p, towards(p, real, 5), "grito.lejos", -19)) {
+                p.playSound(towards(p, real, 8), Sound.ENTITY_ENDER_DRAGON_GROWL, SoundCategory.HOSTILE,
+                        (float) Loudness.volume(-6.2, -19, 8), 0.5F);
+            }
         }
     }
 
     private void stop(Player p, Track t) {
+        this.voices.stop(p, MUSIC_BOX, SoundCategory.HOSTILE);
         if (t.playing != null) {
-            p.stopSound(t.playing, SoundCategory.AMBIENT);
+            if (t.playing.own()) {
+                this.voices.stop(p, t.playing.sound, SoundCategory.AMBIENT);
+            } else {
+                p.stopSound(MapAmbience.named(t.playing.sound), SoundCategory.AMBIENT);
+            }
             t.playing = null;
         }
     }
@@ -93,6 +123,8 @@ public final class Atmosphere {
         if (t != null) {
             this.stop(p, t);
             p.stopSound(Sound.ENTITY_ENDERMAN_STARE, SoundCategory.HOSTILE);
+            this.voices.stop(p, SurvivorEffects.STARE_TONE, SoundCategory.HOSTILE);
+            this.voices.stop(p, SIREN, SoundCategory.MASTER);
         }
     }
 
@@ -112,9 +144,9 @@ public final class Atmosphere {
         }
     }
 
-    /** Se abre la salida: un cuerno que oye todo el mundo (el de los asaltos, de antes, llegaba mudo). */
-    public void escapeHorn(Collection<Player> players) {
-        for (Player p : players) {
+    /** Se abre la salida: un cuerno (el de los asaltos, de antes, llegaba mudo); con el paquete, una sirena. */
+    public void escapeHorn(Player p) {
+        if (!this.voices.with(p, SoundCategory.MASTER, SIREN, -12)) {
             p.playSound(p.getLocation(), Sound.ITEM_GOAT_HORN_SOUND_3, SoundCategory.MASTER, 1F, 0.6F);
         }
     }

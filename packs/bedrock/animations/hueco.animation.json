@@ -1,0 +1,259 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "animation.slender.hueco.postura": {
+   "loop": true,
+   "bones": {
+    "cadera": {
+     "position": ["0.0", "-10.24 * variable.agacha", "2.88 * variable.agacha"],
+     "rotation": ["8.876 * variable.agacha", "0.0", "0.0"]
+    },
+    "cadera_largo": {
+     "scale": [1.0, "1 + 0.0205 * variable.agacha", 1.0]
+    },
+    "torso": {
+     "position": ["0.0", "-10.24 * variable.agacha", "1.92 * variable.agacha"],
+     "rotation": ["12.873 * variable.agacha", "0.0", "0.0"]
+    },
+    "torso_largo": {
+     "scale": [1.0, "1 + 0.0439 * variable.agacha", 1.0]
+    },
+    "jirones": {
+     "position": ["0.0", "-10.24 * variable.agacha", "1.92 * variable.agacha"]
+    },
+    "alto": {
+     "position": ["0.0", "-10.88 * variable.agacha", "0.0"]
+    },
+    "brazo_derecha": {
+     "rotation": ["-math.asin(variable.bz / variable.bl) + 10.716", "0.0", "-math.atan2(-variable.bx, variable.by) + 166.715"]
+    },
+    "brazo_derecha_largo": {
+     "scale": [1.0, "variable.bl / 12.0469", 1.0]
+    },
+    "antebrazo_derecha": {
+     "position": ["-2.4 * variable.agacha - 3.04 * variable.alarga + 2.4 * variable.ambas", "3.84 * variable.agacha + 5.12 * variable.alarga - 3.84 * variable.ambas", "-1.28 * variable.agacha - 7.68 * variable.alarga + 1.28 * variable.ambas"],
+     "rotation": ["-math.asin(variable.az / variable.al) - 24.158", "0.0", "-math.atan2(-variable.ax, variable.ay) - 174.369"]
+    },
+    "antebrazo_derecha_largo": {
+     "scale": [1.0, "variable.al / 12.5107", 1.0]
+    },
+    "mano_derecha": {
+     "position": ["-0.48 * variable.agacha + 0.8 * variable.alarga + 0.48 * variable.ambas", "9.76 * variable.agacha + 28 * variable.alarga - 9.76 * variable.ambas", "-3.2 * variable.agacha - 8.64 * variable.alarga + 3.2 * variable.ambas"],
+     "rotation": ["-math.atan2(variable.mz * variable.gl, variable.mz * variable.fm - variable.fz) - 17.055", "-math.asin(variable.gz / variable.gl) + 0.002", "-math.atan2(variable.gy, variable.gx) - 175.601"]
+    },
+    "muslo_derecha": {
+     "position": ["-0.48 * variable.agacha", "-10.24 * variable.agacha", "2.88 * variable.agacha"],
+     "rotation": ["-math.asin(variable.pz / variable.pl) - 25.686", "0.0", "-math.atan2(-variable.px, variable.py) + 175.073"]
+    },
+    "muslo_derecha_largo": {
+     "scale": [1.0, "variable.pl / 10.3358", 1.0]
+    },
+    "espinilla_derecha": {
+     "position": ["-2.88 * variable.agacha", "0.32 * variable.agacha", "-1.6 * variable.agacha"],
+     "rotation": ["-math.asin(variable.ez / variable.el) + 20.374", "0.0", "-math.atan2(-variable.ex, variable.ey) - 179.182"]
+    },
+    "espinilla_derecha_largo": {
+     "scale": [1.0, "variable.el / 11.9486", 1.0]
+    },
+    "pie_derecha": {
+     "position": ["-0.8 * variable.agacha", "0.0", "0.16 * variable.agacha"],
+     "rotation": ["0.0", "3.908 * variable.agacha", "0.0"]
+    },
+    "brazo_izquierda": {
+     "rotation": ["-math.asin(variable.bz / variable.bl) + 10.716", "0.0", "math.atan2(-variable.bx, variable.by) - 166.715"]
+    },
+    "brazo_izquierda_largo": {
+     "scale": [1.0, "variable.bl / 12.0469", 1.0]
+    },
+    "antebrazo_izquierda": {
+     "position": ["2.4 * variable.agacha + 3.04 * variable.alarga - 2.4 * variable.ambas", "3.84 * variable.agacha + 5.12 * variable.alarga - 3.84 * variable.ambas", "-1.28 * variable.agacha - 7.68 * variable.alarga + 1.28 * variable.ambas"],
+     "rotation": ["-math.asin(variable.az / variable.al) - 24.158", "0.0", "math.atan2(-variable.ax, variable.ay) + 174.369"]
+    },
+    "antebrazo_izquierda_largo": {
+     "scale": [1.0, "variable.al / 12.5107", 1.0]
+    },
+    "mano_izquierda": {
+     "position": ["0.48 * variable.agacha - 0.8 * variable.alarga - 0.48 * variable.ambas", "9.76 * variable.agacha + 28 * variable.alarga - 9.76 * variable.ambas", "-3.2 * variable.agacha - 8.64 * variable.alarga + 3.2 * variable.ambas"],
+     "rotation": ["-math.atan2(variable.mz * variable.gl, variable.mz * variable.fm - variable.fz) - 17.055", "math.asin(variable.gz / variable.gl) - 0.002", "math.atan2(variable.gy, variable.gx) + 175.601"]
+    },
+    "muslo_izquierda": {
+     "position": ["0.48 * variable.agacha", "-10.24 * variable.agacha", "2.88 * variable.agacha"],
+     "rotation": ["-math.asin(variable.pz / variable.pl) - 25.686", "0.0", "math.atan2(-variable.px, variable.py) - 175.073"]
+    },
+    "muslo_izquierda_largo": {
+     "scale": [1.0, "variable.pl / 10.3358", 1.0]
+    },
+    "espinilla_izquierda": {
+     "position": ["2.88 * variable.agacha", "0.32 * variable.agacha", "-1.6 * variable.agacha"],
+     "rotation": ["-math.asin(variable.ez / variable.el) + 20.374", "0.0", "math.atan2(-variable.ex, variable.ey) + 179.182"]
+    },
+    "espinilla_izquierda_largo": {
+     "scale": [1.0, "variable.el / 11.9486", 1.0]
+    },
+    "pie_izquierda": {
+     "position": ["0.8 * variable.agacha", "0.0", "0.16 * variable.agacha"],
+     "rotation": ["0.0", "-3.908 * variable.agacha", "0.0"]
+    },
+    "raiz": {
+     "rotation": [0.0, "query.target_y_rotation", 0.0],
+     "scale": ["variable.listo", "variable.listo", "variable.listo"]
+    },
+    "mascara": {
+     "rotation": [0.0, 0.0, "-variable.ladea"]
+    },
+    "tentaculo_1": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 88 + 0)", 0.0, "variable.mece * math.sin(query.life_time * 68 + 60)"],
+     "scale": ["math.max(0.06, variable.abre)", "math.max(0.06, variable.abre)", "math.max(0.06, variable.abre)"]
+    },
+    "tentaculo_1_2": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 88 + 322)", 0.0, "variable.mece * math.sin(query.life_time * 68 + 344)"]
+    },
+    "tentaculo_1_3": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 88 + 284)", 0.0, "variable.mece * math.sin(query.life_time * 68 + 268)"]
+    },
+    "tentaculo_1_4": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 88 + 246)", 0.0, "variable.mece * math.sin(query.life_time * 68 + 192)"]
+    },
+    "tentaculo_1_5": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 88 + 208)", 0.0, "variable.mece * math.sin(query.life_time * 68 + 116)"]
+    },
+    "tentaculo_1_6": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 88 + 170)", 0.0, "variable.mece * math.sin(query.life_time * 68 + 40)"]
+    },
+    "tentaculo_2": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 115 + 97)", 0.0, "variable.mece * math.sin(query.life_time * 89 + 254)"],
+     "scale": ["math.max(0.06, variable.abre)", "math.max(0.06, variable.abre)", "math.max(0.06, variable.abre)"]
+    },
+    "tentaculo_2_2": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 115 + 59)", 0.0, "variable.mece * math.sin(query.life_time * 89 + 178)"]
+    },
+    "tentaculo_2_3": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 115 + 21)", 0.0, "variable.mece * math.sin(query.life_time * 89 + 102)"]
+    },
+    "tentaculo_2_4": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 115 + 343)", 0.0, "variable.mece * math.sin(query.life_time * 89 + 26)"]
+    },
+    "tentaculo_2_5": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 115 + 305)", 0.0, "variable.mece * math.sin(query.life_time * 89 + 310)"]
+    },
+    "tentaculo_2_6": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 115 + 267)", 0.0, "variable.mece * math.sin(query.life_time * 89 + 234)"]
+    },
+    "tentaculo_3": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 142 + 194)", 0.0, "variable.mece * math.sin(query.life_time * 109 + 88)"],
+     "scale": ["math.max(0.06, variable.abre)", "math.max(0.06, variable.abre)", "math.max(0.06, variable.abre)"]
+    },
+    "tentaculo_3_2": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 142 + 156)", 0.0, "variable.mece * math.sin(query.life_time * 109 + 12)"]
+    },
+    "tentaculo_3_3": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 142 + 118)", 0.0, "variable.mece * math.sin(query.life_time * 109 + 296)"]
+    },
+    "tentaculo_3_4": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 142 + 80)", 0.0, "variable.mece * math.sin(query.life_time * 109 + 220)"]
+    },
+    "tentaculo_3_5": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 142 + 42)", 0.0, "variable.mece * math.sin(query.life_time * 109 + 144)"]
+    },
+    "tentaculo_3_6": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 142 + 4)", 0.0, "variable.mece * math.sin(query.life_time * 109 + 68)"]
+    },
+    "tentaculo_4": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 97 + 291)", 0.0, "variable.mece * math.sin(query.life_time * 75 + 282)"],
+     "scale": ["math.max(0.06, variable.abre)", "math.max(0.06, variable.abre)", "math.max(0.06, variable.abre)"]
+    },
+    "tentaculo_4_2": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 97 + 253)", 0.0, "variable.mece * math.sin(query.life_time * 75 + 206)"]
+    },
+    "tentaculo_4_3": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 97 + 215)", 0.0, "variable.mece * math.sin(query.life_time * 75 + 130)"]
+    },
+    "tentaculo_4_4": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 97 + 177)", 0.0, "variable.mece * math.sin(query.life_time * 75 + 54)"]
+    },
+    "tentaculo_4_5": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 97 + 139)", 0.0, "variable.mece * math.sin(query.life_time * 75 + 338)"]
+    },
+    "tentaculo_4_6": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 97 + 101)", 0.0, "variable.mece * math.sin(query.life_time * 75 + 262)"]
+    },
+    "tentaculo_5": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 124 + 28)", 0.0, "variable.mece * math.sin(query.life_time * 95 + 116)"],
+     "scale": ["math.max(0.06, variable.abre)", "math.max(0.06, variable.abre)", "math.max(0.06, variable.abre)"]
+    },
+    "tentaculo_5_2": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 124 + 350)", 0.0, "variable.mece * math.sin(query.life_time * 95 + 40)"]
+    },
+    "tentaculo_5_3": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 124 + 312)", 0.0, "variable.mece * math.sin(query.life_time * 95 + 324)"]
+    },
+    "tentaculo_5_4": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 124 + 274)", 0.0, "variable.mece * math.sin(query.life_time * 95 + 248)"]
+    },
+    "tentaculo_5_5": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 124 + 236)", 0.0, "variable.mece * math.sin(query.life_time * 95 + 172)"]
+    },
+    "tentaculo_5_6": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 124 + 198)", 0.0, "variable.mece * math.sin(query.life_time * 95 + 96)"]
+    },
+    "tentaculo_6": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 151 + 125)", 0.0, "variable.mece * math.sin(query.life_time * 116 + 310)"],
+     "scale": ["math.max(0.06, variable.abre)", "math.max(0.06, variable.abre)", "math.max(0.06, variable.abre)"]
+    },
+    "tentaculo_6_2": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 151 + 87)", 0.0, "variable.mece * math.sin(query.life_time * 116 + 234)"]
+    },
+    "tentaculo_6_3": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 151 + 49)", 0.0, "variable.mece * math.sin(query.life_time * 116 + 158)"]
+    },
+    "tentaculo_6_4": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 151 + 11)", 0.0, "variable.mece * math.sin(query.life_time * 116 + 82)"]
+    },
+    "tentaculo_6_5": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 151 + 333)", 0.0, "variable.mece * math.sin(query.life_time * 116 + 6)"]
+    },
+    "tentaculo_6_6": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 151 + 295)", 0.0, "variable.mece * math.sin(query.life_time * 116 + 290)"]
+    },
+    "tentaculo_7": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 106 + 222)", 0.0, "variable.mece * math.sin(query.life_time * 82 + 144)"],
+     "scale": ["math.max(0.06, variable.abre)", "math.max(0.06, variable.abre)", "math.max(0.06, variable.abre)"]
+    },
+    "tentaculo_7_2": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 106 + 184)", 0.0, "variable.mece * math.sin(query.life_time * 82 + 68)"]
+    },
+    "tentaculo_7_3": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 106 + 146)", 0.0, "variable.mece * math.sin(query.life_time * 82 + 352)"]
+    },
+    "tentaculo_7_4": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 106 + 108)", 0.0, "variable.mece * math.sin(query.life_time * 82 + 276)"]
+    },
+    "tentaculo_7_5": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 106 + 70)", 0.0, "variable.mece * math.sin(query.life_time * 82 + 200)"]
+    },
+    "tentaculo_7_6": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 106 + 32)", 0.0, "variable.mece * math.sin(query.life_time * 82 + 124)"]
+    },
+    "tentaculo_8": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 133 + 319)", 0.0, "variable.mece * math.sin(query.life_time * 102 + 338)"],
+     "scale": ["math.max(0.06, variable.abre)", "math.max(0.06, variable.abre)", "math.max(0.06, variable.abre)"]
+    },
+    "tentaculo_8_2": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 133 + 281)", 0.0, "variable.mece * math.sin(query.life_time * 102 + 262)"]
+    },
+    "tentaculo_8_3": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 133 + 243)", 0.0, "variable.mece * math.sin(query.life_time * 102 + 186)"]
+    },
+    "tentaculo_8_4": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 133 + 205)", 0.0, "variable.mece * math.sin(query.life_time * 102 + 110)"]
+    },
+    "tentaculo_8_5": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 133 + 167)", 0.0, "variable.mece * math.sin(query.life_time * 102 + 34)"]
+    },
+    "tentaculo_8_6": {
+     "rotation": ["variable.mece * math.sin(query.life_time * 133 + 129)", 0.0, "variable.mece * math.sin(query.life_time * 102 + 318)"]
+    }
+   }
+  }
+ }
+}

@@ -25,9 +25,11 @@ import org.bukkit.profile.PlayerTextures;
 final class ImpostorAct implements OwnAct {
     /** Quién parece: la piel (de las que trae el juego), la talla, la ropa, lo que se le oye y la luz que lleva. */
     enum Guise {
-        PUPIL("entity/player/slim/noor", PlayerTextures.SkinModel.SLIM, 0.88, 0x14121B, false, Sound.ENTITY_GHAST_AMBIENT, -19.7, 1.75, 9),
-        FILCH("entity/player/wide/zuri", PlayerTextures.SkinModel.CLASSIC, 1, 0x2B1D13, true, Sound.ENTITY_CAT_STRAY_AMBIENT, -28.3, 0.75, 11);
+        PUPIL("voz.pupil", "entity/player/slim/noor", PlayerTextures.SkinModel.SLIM, 0.88, 0x14121B, false, Sound.ENTITY_GHAST_AMBIENT, -19.7, 1.75, 9),
+        FILCH("voz.filch", "entity/player/wide/zuri", PlayerTextures.SkinModel.CLASSIC, 1, 0x2B1D13, true, Sound.ENTITY_CAT_STRAY_AMBIENT, -28.3, 0.75, 11);
 
+        /** Lo que dice antes de volverse. */
+        final String line;
         final String skin;
         final PlayerTextures.SkinModel model;
         final double scale;
@@ -38,8 +40,9 @@ final class ImpostorAct implements OwnAct {
         final double pitch;
         final int glow;
 
-        Guise(String skin, PlayerTextures.SkinModel model, double scale, int cloth, boolean lantern, Sound voice, double source, double pitch,
+        Guise(String line, String skin, PlayerTextures.SkinModel model, double scale, int cloth, boolean lantern, Sound voice, double source, double pitch,
                 int glow) {
+            this.line = line;
             this.skin = skin;
             this.model = model;
             this.scale = scale;
@@ -79,6 +82,8 @@ final class ImpostorAct implements OwnAct {
     private static final int LOAD = 10;
     private static final int DARK = 8;
     private static final double NEAR = 8;
+    /** Lo que se queda callado antes de volverse (ticks). */
+    private static final int PAUSE = 8;
 
     private final ScareKit kit;
     private final Player p;
@@ -93,6 +98,8 @@ final class ImpostorAct implements OwnAct {
     /** Dónde le va a salir delante, y cuándo. */
     private double[] inView;
     private long show;
+    /** Cuándo se vuelve, si ya lo han descubierto. */
+    private long turns = -1;
     private Reveal reveal;
 
     private ImpostorAct(ScareKit kit, Player p, SlenderBody body, Guise guise, Random rnd) {
@@ -135,7 +142,7 @@ final class ImpostorAct implements OwnAct {
                 return false;
             }
             this.stand(c);
-            this.mind = new Impostor(tick);
+            this.mind = new Impostor(tick, this.kit.voices.takes(this.p, this.guise.line));
         }
         if (this.inView != null && tick >= this.show) {
             this.kit.dark(this.p, this.lamp);
@@ -144,6 +151,18 @@ final class ImpostorAct implements OwnAct {
         }
         Location head = this.at.clone().add(0, 1.6 * this.guise.scale, 0);
         double away = Math.hypot(this.at.getX() - this.p.getX(), this.at.getZ() - this.p.getZ());
+        if (this.turns < 0 && !this.lure(tick, head, away)) {
+            return false;
+        }
+        if (this.turns >= 0 && (tick >= this.turns || away < Impostor.TOUCH)) {
+            this.leave();
+            this.reveal = new Reveal(this.kit, this.p, this.body, away > NEAR ? this.ahead() : this.at, ScareKit.Sting.SHRIEK, tick);
+        }
+        return true;
+    }
+
+    /** De espaldas, esperando a que se acerque o lo mire de más; false si se cansa. */
+    private boolean lure(long tick, Location head, double away) {
         switch (this.mind.step(tick, this.kit.sight.looksAt(this.p, 40, 40, head, this.at.clone().add(0, 0.9, 0)), away)) {
             case SOB -> {
                 double near = Math.min(8, away);
@@ -152,8 +171,8 @@ final class ImpostorAct implements OwnAct {
             }
             case SHOW -> this.stepOut(tick);
             case REVEAL -> {
-                this.leave();
-                this.reveal = new Reveal(this.kit, this.p, this.body, away > NEAR ? this.ahead() : this.at, ScareKit.Sting.SHRIEK, tick);
+                long says = this.kit.voices.say(this.p, Atmosphere.towards(this.p, head, 3), this.guise.line, -17);
+                this.turns = says > 0 ? tick + says + PAUSE : tick;
             }
             case LEAVE -> {
                 return false;

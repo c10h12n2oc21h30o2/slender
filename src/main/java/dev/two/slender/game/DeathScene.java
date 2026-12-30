@@ -3,7 +3,7 @@ package dev.two.slender.game;
 import dev.two.slender.config.SlenderConfig;
 import dev.two.slender.logic.DeathShot;
 import dev.two.slender.logic.LightDiff;
-import dev.two.slender.logic.Snow;
+import dev.two.slender.logic.Signal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -40,30 +40,38 @@ import org.bukkit.util.Vector;
 public final class DeathScene {
     private static final double EYES = 1.62;
     private static final int SIDES = 24;
+    private static final String SCREAM = "grito.muerte";
+    /** Lo que aguanta la nieve sobre el negro: el juego tarda algún fotograma en pintarlo, y se vería la sala (ticks). */
+    private static final int COVERS = 2;
+    /** Lo que tarda en oírsele, ya en negro (ticks). */
+    private static final int SAYS = 5;
     private final Plugin plugin;
     private final SlenderConfig cfg;
     private final Hud hud;
     /** Celdas donde no se puede poner una luz falsa (los marcos de las páginas). */
     private final Supplier<Set<Long>> reserved;
     private final SnowScreen snow;
+    private final Voices voices;
     private final Map<UUID, Shot> shots = new HashMap<>();
 
-    DeathScene(Plugin plugin, SlenderConfig cfg, Hud hud, SnowScreen snow, Supplier<Set<Long>> reserved) {
+    DeathScene(Plugin plugin, SlenderConfig cfg, Hud hud, SnowScreen snow, Voices voices, Supplier<Set<Long>> reserved) {
         this.plugin = plugin;
         this.cfg = cfg;
         this.hud = hud;
         this.snow = snow;
+        this.voices = voices;
         this.reserved = reserved;
     }
 
     /**
      * @param killer por dónde está el de verdad (null si anda lejos): se le gira hacia él si por ahí cabe
      * @param hidden lo que no pinta nada en el plano: el de verdad y el cadáver
+     * @param real   el de verdad, para los móviles, a los que se les cambia de soporte sobre la marcha; null si no lo hay
      * @param onEnd  al recobrar la vista
      */
-    public void play(Player p, Location killer, List<Entity> hidden, Runnable onEnd) {
+    public void play(Player p, Location killer, List<Entity> hidden, SlenderBody real, Runnable onEnd) {
         this.stop(p.getUniqueId());
-        Shot s = new Shot(p, killer, hidden, onEnd);
+        Shot s = new Shot(p, killer, hidden, real, onEnd);
         this.shots.put(p.getUniqueId(), s);
         s.task = Bukkit.getScheduler().runTaskTimer(this.plugin, s::tick, 1L, 1L);
         s.tick();
@@ -104,20 +112,24 @@ public final class DeathScene {
         final boolean bedrock;
         final SlenderBody actor;
         final List<Entity> hidden;
+        final SlenderBody real;
         final Runnable onEnd;
         final List<Runnable> later = new ArrayList<>();
         final Map<Location, BlockData> fakes = new HashMap<>();
         Location lamp;
         int level;
+        /** ¿Veía al de verdad con la figura de los móviles? */
+        boolean saw;
         BukkitTask task;
         int t;
 
-        Shot(Player p, Location killer, List<Entity> hidden, Runnable onEnd) {
+        Shot(Player p, Location killer, List<Entity> hidden, SlenderBody real, Runnable onEnd) {
             this.p = p;
             this.at = p.getLocation();
             this.eye = this.at.toVector().add(new Vector(0, EYES, 0));
             this.bedrock = Atmosphere.bedrock(p);
             this.hidden = hidden.stream().filter(p::canSee).toList();
+            this.real = real;
             this.onEnd = onEnd;
             double wanted = this.at.getYaw();
             if (killer != null && killer.getWorld() == this.at.getWorld()) {
@@ -129,7 +141,7 @@ public final class DeathScene {
             DeathShot.Side side = DeathShot.side(this.room(), wanted);
             this.yaw = side.yaw();
             this.start = side.start();
-            this.actor = new SlenderBody(DeathScene.this.plugin, DeathScene.this.cfg);
+            this.actor = new SlenderBody(DeathScene.this.plugin, DeathScene.this.cfg, DeathScene.this.voices);
         }
 
         void tick() {
@@ -143,11 +155,17 @@ public final class DeathScene {
             if (this.t < DeathShot.BLACK) {
                 this.look();
                 this.pose();
-                DeathScene.this.snow.show(this.p, Snow.dying(this.t));
+                DeathScene.this.snow.dying(this.p, this.t);
+            }
+            if (this.t == Signal.DYING && this.bedrock && DeathScene.this.voices.has(this.p)) {
+                // en un móvil, los bordes rojos y la estática son dos brumas, y las dos a la vez no se ven
+                this.p.setWorldBorder(null);
             }
             if (this.t == DeathShot.LUNGE) {
-                this.sound(Sound.ENTITY_GHAST_SCREAM, 1F, 0.55F);
-                this.sound(Sound.ENTITY_ENDERMAN_SCREAM, 1F, 0.5F);
+                if (!DeathScene.this.voices.with(this.p, SoundCategory.MASTER, SCREAM, Voices.FULL)) {
+                    this.sound(Sound.ENTITY_GHAST_SCREAM, 1F, 0.55F);
+                    this.sound(Sound.ENTITY_ENDERMAN_SCREAM, 1F, 0.5F);
+                }
                 this.sound(Sound.ENTITY_WARDEN_SONIC_BOOM, 1F, 0.65F);
                 this.others();
             } else if (this.t >= DeathShot.HIT && this.t < DeathShot.BLACK && (this.t - DeathShot.HIT) % 10 == 0) {
@@ -157,6 +175,10 @@ public final class DeathScene {
                 this.p.sendHurtAnimation(0F);
             } else if (this.t == DeathShot.BLACK) {
                 this.black();
+            } else if (this.t == DeathShot.BLACK + COVERS) {
+                DeathScene.this.snow.clear(this.p);
+            } else if (this.t == DeathShot.BLACK + SAYS) {
+                DeathScene.this.voices.tell(this.p, "voz.dame_tu_cara", -15);
             } else if (this.t == DeathShot.RESULT) {
                 List.copyOf(this.later).forEach(Runnable::run);
             } else if (this.t >= DeathShot.END) {
@@ -178,6 +200,7 @@ public final class DeathScene {
             DeathScene.this.hud.hide(this.p);
             this.p.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, DeathShot.END + 40, 0, false, false, false));
             this.hidden.forEach(e -> this.p.hideEntity(DeathScene.this.plugin, e));
+            this.saw = this.real != null && this.real.leave(this.p);
             this.actor.prepare(this.place(0, 0), false);
             this.actor.showTo(this.p);
             this.actor.grow();
@@ -267,12 +290,13 @@ public final class DeathScene {
             this.p.setWorldBorder(b);
         }
 
-        /** Portazo y negro: seis bloques falsos alrededor de los ojos. */
+        /** Portazo (con el paquete, se corta la señal) y negro: seis bloques falsos alrededor de los ojos. */
         void black() {
             this.p.stopAllSounds();
-            this.sound(Sound.ENTITY_ZOMBIE_BREAK_WOODEN_DOOR, 1F, 0.5F);
+            if (!DeathScene.this.voices.with(this.p, SoundCategory.MASTER, "corte", Voices.FULL)) {
+                this.sound(Sound.ENTITY_ZOMBIE_BREAK_WOODEN_DOOR, 1F, 0.5F);
+            }
             this.actor.remove();
-            DeathScene.this.snow.clear(this.p);
             this.p.setWorldBorder(null);
             this.dark();
             Location cell = this.eye.toLocation(this.at.getWorld()).getBlock().getLocation();
@@ -305,13 +329,17 @@ public final class DeathScene {
             this.p.removePotionEffect(PotionEffectType.BLINDNESS);
             this.p.setFlySpeed(0.1F);
             this.hidden.forEach(e -> this.p.showEntity(DeathScene.this.plugin, e));
+            if (this.saw) {
+                this.real.back(this.p);
+            }
             DeathScene.this.hud.show(this.p);
         }
 
         /** Los demás oyen el grito desde allí. */
         void others() {
             for (Player o : this.at.getWorld().getPlayers()) {
-                if (o != this.p && !DeathScene.this.playing(o.getUniqueId())) {
+                if (o != this.p && !DeathScene.this.playing(o.getUniqueId())
+                        && !DeathScene.this.voices.far(o, this.at, SoundCategory.HOSTILE, SCREAM, 1.8)) {
                     o.playSound(this.at, Sound.ENTITY_GHAST_SCREAM, SoundCategory.HOSTILE, 1.8F, 0.55F);
                 }
             }

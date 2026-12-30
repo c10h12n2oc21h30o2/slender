@@ -1,0 +1,16 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.slender.hueco": {
+      "geometry": "Geometry.default",
+      "materials": [{"*": "Material.default"}],
+      "textures": ["Texture.default"]
+    },
+    "controller.render.slender.hueco_palido": {
+      "geometry": "Geometry.palido",
+      "materials": [{"*": "Material.default"}],
+      "textures": ["Texture.default"],
+      "ignore_lighting": true
+    }
+  }
+}

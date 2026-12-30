@@ -225,7 +225,7 @@ public final class ItemEffects {
     // ---------------------------------------------------------------- Poción multijugos
 
     private boolean potion(Game g, Player p) {
-        SlenderBody fake = new SlenderBody(org.bukkit.plugin.java.JavaPlugin.getProvidingPlugin(ItemEffects.class), this.cfg);
+        SlenderBody fake = new SlenderBody(org.bukkit.plugin.java.JavaPlugin.getProvidingPlugin(ItemEffects.class), this.cfg, g.voices());
         fake.spawn(p.getLocation(), true);
         fake.entities().forEach(e -> e.getScoreboardTags().add(dev.two.slender.night.NightPowers.TAG));
         fake.hideFrom(p);

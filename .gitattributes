@@ -1,0 +1,3 @@
+# Los paquetes, byte a byte: si cambiara un salto de línea, cambiaría la huella con la que se bajan.
+packs/** -text
+paquete/** -text

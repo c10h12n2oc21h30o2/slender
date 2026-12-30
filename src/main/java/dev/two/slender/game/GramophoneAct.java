@@ -12,6 +12,7 @@ import org.bukkit.entity.Player;
 /** Ala Este: «el gramófono suena sin disco; he oído mi nombre entre la música» (1.19). */
 final class GramophoneAct implements OwnAct {
     private static final Sound RECORD = Sound.MUSIC_DISC_MELLOHI;
+    private static final String OWN_RECORD = "musica.gramofono";
     /** Lo fuerte que lo trae el juego y a cuánto le llega (dB), y a cuántos bloques está. */
     private static final double SOURCE = -10;
     private static final double LEVEL = -23;
@@ -42,15 +43,19 @@ final class GramophoneAct implements OwnAct {
     public boolean step(long tick) {
         if (this.start < 0) {
             this.start = tick;
-            this.kit.play(this.p, this.where, RECORD, Loudness.volume(SOURCE, LEVEL, AWAY), 0.56);
+            if (!this.kit.voices.play(this.p, this.where, OWN_RECORD, LEVEL)) {
+                this.kit.play(this.p, this.where, RECORD, Loudness.volume(SOURCE, LEVEL, AWAY), 0.56);
+            }
         }
         this.t = tick - this.start;
         if (this.t == STOP) {
-            this.p.stopSound(RECORD, SoundCategory.HOSTILE);
+            this.stop();
             this.kit.play(this.p, this.where, Sound.ITEM_AXE_SCRAPE, 1, 0.6);
             this.kit.flashlights.flicker(this.p.getUniqueId(), 10);
         } else if (this.t == NAME) {
-            this.kit.play(this.p, ScareKit.behind(this.p, 0.8), Sound.ENTITY_ILLUSIONER_PREPARE_BLINDNESS, 0.6, 0.6);
+            if (this.kit.voices.say(this.p, ScareKit.behind(this.p, 0.8), "voz.gramophone", -17) == 0) {
+                this.kit.play(this.p, ScareKit.behind(this.p, 0.8), Sound.ENTITY_ILLUSIONER_PREPARE_BLINDNESS, 0.6, 0.6);
+            }
             Hud.title(this.p, Component.empty(), this.msg.get("su-nombre", "nombre", this.p.getName()), 12, 26, 20);
             this.kit.jolt(this.p, tick);
         } else if (this.t == DOOR && !this.doors.stir(this.p, this.p.getWorld().getPlayers())) {
@@ -67,5 +72,6 @@ final class GramophoneAct implements OwnAct {
     @Override
     public void stop() {
         this.p.stopSound(RECORD, SoundCategory.HOSTILE);
+        this.kit.voices.stop(this.p, OWN_RECORD, SoundCategory.HOSTILE);
     }
 }

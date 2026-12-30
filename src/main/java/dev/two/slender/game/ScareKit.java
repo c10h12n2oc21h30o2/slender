@@ -30,11 +30,13 @@ import org.bukkit.util.Vector;
 final class ScareKit {
     /** El golpe de sonido al tenerlo cerca: dos capas, y no siempre las mismas. */
     enum Sting {
-        CURSE(Sound.ENTITY_ELDER_GUARDIAN_CURSE, 1F, 1F, Sound.BLOCK_END_PORTAL_SPAWN, 0.8F, 1.3F),
-        SHRIEK(Sound.ENTITY_ENDERMAN_DEATH, 1F, 0.5F, Sound.ITEM_TRIDENT_THUNDER, 0.8F, 0.7F),
-        WAIL(Sound.ENTITY_GHAST_HURT, 1F, 0.5F, Sound.ENTITY_WITHER_SPAWN, 0.3F, 1.6F),
-        FACE(Sound.ENTITY_GHAST_SCREAM, 1F, 0.6F, Sound.ENTITY_ENDERMAN_SCREAM, 1F, 0.5F);
+        CURSE("golpe.1", Sound.ENTITY_ELDER_GUARDIAN_CURSE, 1F, 1F, Sound.BLOCK_END_PORTAL_SPAWN, 0.8F, 1.3F),
+        SHRIEK("golpe.2", Sound.ENTITY_ENDERMAN_DEATH, 1F, 0.5F, Sound.ITEM_TRIDENT_THUNDER, 0.8F, 0.7F),
+        WAIL("golpe.3", Sound.ENTITY_GHAST_HURT, 1F, 0.5F, Sound.ENTITY_WITHER_SPAWN, 0.3F, 1.6F),
+        FACE("golpe.cara", Sound.ENTITY_GHAST_SCREAM, 1F, 0.6F, Sound.ENTITY_ENDERMAN_SCREAM, 1F, 0.5F);
 
+        /** El del paquete propio (1.20). */
+        final String own;
         final Sound high;
         final float highVolume;
         final float highPitch;
@@ -42,7 +44,8 @@ final class ScareKit {
         final float lowVolume;
         final float lowPitch;
 
-        Sting(Sound high, float highVolume, float highPitch, Sound low, float lowVolume, float lowPitch) {
+        Sting(String own, Sound high, float highVolume, float highPitch, Sound low, float lowVolume, float lowPitch) {
+            this.own = own;
             this.high = high;
             this.highVolume = highVolume;
             this.highPitch = highPitch;
@@ -51,7 +54,7 @@ final class ScareKit {
             this.lowPitch = lowPitch;
         }
 
-        void play(Player p, Location at) {
+        private void play(Player p, Location at) {
             p.playSound(at, this.high, SoundCategory.HOSTILE, this.highVolume, this.highPitch);
             p.playSound(at, this.low, SoundCategory.HOSTILE, this.lowVolume, this.lowPitch);
         }
@@ -64,6 +67,7 @@ final class ScareKit {
     final Plugin plugin;
     final SightService sight;
     final Flashlights flashlights;
+    final Voices voices;
     /** Los sitios andables alrededor de un punto: {x, y, z} de los pies. */
     final Function<Location, List<double[]>> floor;
     private final PageManager pages;
@@ -72,9 +76,10 @@ final class ScareKit {
     /** Bloques que solo existen en la pantalla de alguien: la linterna no puede poner ahí su luz, o les haría un agujero. */
     private final Set<Long> painted = new HashSet<>();
 
-    ScareKit(Plugin plugin, SightService sight, Flashlights flashlights, PageManager pages, Function<UUID, SurvivorState> states,
-            Function<Location, List<double[]>> floor) {
+    ScareKit(Plugin plugin, Voices voices, SightService sight, Flashlights flashlights, PageManager pages,
+            Function<UUID, SurvivorState> states, Function<Location, List<double[]>> floor) {
         this.plugin = plugin;
+        this.voices = voices;
         this.sight = sight;
         this.flashlights = flashlights;
         this.pages = pages;
@@ -129,7 +134,19 @@ final class ScareKit {
         }
     }
 
+    /** El golpe de sonido al verlo; si alguien le estaba hablando, se corta ahí. */
+    void sting(Player p, Location at, Sting sting) {
+        this.voices.hush(p);
+        if (!this.voices.play(p, at, sting.own, Voices.FULL)) {
+            sting.play(p, at);
+        }
+    }
+
+    /** Aspira, espera y suelta, en su nuca. */
     void breath(Player p) {
+        if (this.voices.play(p, behind(p, 0.8), "respira", -20)) {
+            return;
+        }
         this.play(p, behind(p, 1), Sound.ENTITY_PLAYER_BREATH, 1, 0.6);
         this.later(p, 16, () -> this.play(p, behind(p, 0.7), Sound.ENTITY_PLAYER_BREATH, 1, 0.5));
     }
@@ -198,7 +215,9 @@ final class ScareKit {
 
     /** El chispazo de estática al verlo. */
     void jolt(Player p, long tick) {
-        p.playSound(p.getLocation(), Sound.BLOCK_FIRE_EXTINGUISH, SoundCategory.HOSTILE, 0.6F, 0.9F);
+        if (!this.voices.with(p, SoundCategory.HOSTILE, "chispazo", -23)) {
+            p.playSound(p.getLocation(), Sound.BLOCK_FIRE_EXTINGUISH, SoundCategory.HOSTILE, 0.6F, 0.9F);
+        }
         SurvivorState st = this.states.apply(p.getUniqueId());
         if (st != null) {
             st.glitchUntil = tick + 16;
@@ -216,7 +235,9 @@ final class ScareKit {
         }
         p.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 26, 0, false, false, false));
         this.flashlights.flicker(p.getUniqueId(), 8);
-        p.playSound(p.getLocation(), Sound.BLOCK_RESPAWN_ANCHOR_DEPLETE, SoundCategory.HOSTILE, 0.5F, 0.6F);
+        if (!this.voices.with(p, SoundCategory.HOSTILE, "corte", -18)) {
+            p.playSound(p.getLocation(), Sound.BLOCK_RESPAWN_ANCHOR_DEPLETE, SoundCategory.HOSTILE, 0.5F, 0.6F);
+        }
     }
 
     // ---- recoger ----

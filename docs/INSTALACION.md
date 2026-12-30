@@ -1,8 +1,9 @@
-# Instalar Slender (v1.19.0)
+# Instalar Slender (v1.20.0)
 
 1. Copia `Slender.jar` a la carpeta `plugins/` del servidor (desde tu PC):
    `scp C:\Users\kivi2\IdeaProjects\slender\Slender.jar USUARIO@IP:RUTA_DEL_SERVIDOR/plugins/`
-2. Reinicia el servidor (no uses /reload). `/version Slender` debe decir **1.19.0**.
+   Y `Slender-Geyser.jar` a la carpeta `extensions/` de Geyser: con él, en el móvil se ve la figura y se oyen las voces.
+2. Reinicia el servidor (no uses /reload) y Geyser. `/version Slender` debe decir **1.20.0**.
 3. No hace falta importar `slender` en Multiverse: el plugin crea y carga el mundo él solo en cada arranque.
    (Si aun así lo quieres en Multiverse: `/mv import slender normal --generator Slender --skip-folder-check`,
    pero entonces Multiverse puede forzar modo supervivencia en ese mundo.)
@@ -10,7 +11,8 @@
    `/mvinv create-group slender slender all`
    El plugin ya guarda y devuelve tu inventario al entrar y salir, así que esto es solo una capa extra.
 5. Slender sale ya con su figura de tentáculos y la máscara de El Hueco (`docs/el-hueco.png`), que va dentro del
-   plugin: no hay que hacer nada. Los de Bedrock ven a El Hueco entero.
+   plugin: no hay que hacer nada. Los de Bedrock ven la misma figura si Geyser lleva `Slender-Geyser.jar`; si no, a El
+   Hueco entero.
    (Opcional) Para ponerle otra skin, aunque el servidor sea offline / AuthMe (la figura usa solo la cara):
    1. Con una cuenta de Java **comprada** (tuya o de un amigo), en el launcher oficial → Skins → añade la que quieras
       (modelo clásico) y póntela.
@@ -22,6 +24,24 @@
      `slender.figura: false`).
 6. Genera el vestíbulo y los mapas (uno detrás de otro): `/slender build all`
    (solo el vestíbulo: `/slender build vestibulo`). Con las 7 secciones de Hogwarts, `all` tarda unos 25–35 min.
+
+## Novedades 1.20.0: habla
+
+Para tenerlo: el paquete (`paquete/Slender-….zip`) tiene que estar ya en GitHub; cambia el jar, pon `Slender-Geyser.jar` en
+las extensiones de Geyser y reinicia los dos. No hay que reconstruir nada, y el config se completa solo.
+Si saltas desde la 1.16.0, haz además el `/slender build hw_ala_este` de la 1.16.1.
+
+- **Slender habla:** alguien lee cada página que cogéis, los susurros se entienden y en cada mapa dice una frase suya. Las voces
+  están hechas aquí.
+- **La estática es de tele de verdad**, y con mucha se le ve dentro.
+- **En el móvil se ve la misma figura que en Java**, en vez del muñeco. La estática, allí, es bruma y temblor.
+- **Va en un paquete de recursos** que se baja solo al entrar: 5,7 MB en Java y 4,5 en el móvil, una vez. Quien no lo tenga
+  juega como en la 1.19.0.
+- **Para mirarlo sin jugar** (admin): `/slender ver [jugador]` enseña la figura y la estática; `/slender oir`, todos los
+  sonidos; `/slender paquete`, quién lo tiene puesto.
+- **Las reglas son las mismas:** ni la dificultad ni el tiempo cambian.
+- **Para ajustarlo o apagarlo**, la sección `paquete` del config: `enviar`, `url`, `voces` (`false`: nadie habla) y
+  `figura-movil`. Después, `/slender reload` (corta la partida que haya).
 
 ## Novedades 1.19.0: cada mapa da miedo a su manera
 

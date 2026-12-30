@@ -8,6 +8,11 @@ public final class Impostor {
     /** A cuántos bloques se vuelve si lo mira, y a cuántos aunque no. */
     private static final double NEAR = 7;
     private static final double BESIDE = 4.5;
+    /** Desde aquí ya se le puede tocar: se vuelve, haya acabado de hablar o no. */
+    public static final double TOUCH = 2.2;
+    /** Lo que anda uno sin correr (bloques por tick), y lo que se tarda en darse cuenta de que está cerca (ticks). */
+    private static final double WALK = 4.317 / 20;
+    private static final int LATE = 2;
     /** Lo que aguanta que lo miren, lo que tarda en irse si dejan de mirarlo y si no lo ve nadie, y cada cuánto solloza (ticks). */
     private static final int STARE = 90;
     private static final int GONE = 60;
@@ -15,12 +20,19 @@ public final class Impostor {
     private static final int SOBS = 54;
 
     private final StepOut out;
+    private final double near;
     private long nextSob;
     private int seen;
     private int unseen;
 
     public Impostor(long start) {
+        this(start, 0);
+    }
+
+    /** @param says lo que tarda en decir algo antes de volverse (1.20): empieza antes, para que le dé tiempo (ticks) */
+    public Impostor(long start, long says) {
         this.out = new StepOut(start, PATIENCE);
+        this.near = says > 0 ? Math.max(NEAR, TOUCH + (says + LATE) * WALK) : NEAR;
         this.nextSob = start;
     }
 
@@ -28,7 +40,7 @@ public final class Impostor {
     public Move step(long tick, boolean watched, double away) {
         this.seen += watched ? 2 : 0;
         this.unseen = watched ? 0 : this.unseen + 2;
-        if (away < BESIDE || watched && this.noticed() && (away <= NEAR || this.seen >= STARE)) {
+        if (away < BESIDE || watched && this.noticed() && (away <= this.near || this.seen >= STARE)) {
             return Move.REVEAL;
         }
         if (this.noticed()) {

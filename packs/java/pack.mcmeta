@@ -1,0 +1,9 @@
+{
+ "pack": {
+  "description": "Slender: voces y estática",
+  "pack_format": 22,
+  "supported_formats": [22, 200],
+  "min_format": 22,
+  "max_format": [200, 0]
+ }
+}

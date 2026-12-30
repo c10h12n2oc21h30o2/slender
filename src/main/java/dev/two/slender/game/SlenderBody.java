@@ -34,9 +34,10 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.util.Vector;
 
 /**
- * Slender en el mundo. Son dos cosas en el mismo sitio (1.18): el muñeco, que es la referencia para las reglas y lo que ven
- * los de Bedrock (y los de Java anterior a la 1.19.4), y la {@link SlenderFigure figura}, que ven los demás. Sin figura
- * (slender.figura: false), el muñeco para todos.
+ * Slender en el mundo. Son varias cosas en el mismo sitio: el muñeco, que es la referencia para las reglas y lo que ven los
+ * de Bedrock sin el paquete propio (y los de Java anterior a la 1.19.4); la {@link SlenderFigure figura}, que ven los de Java
+ * (1.18), y {@link PhoneFigure la de los móviles} que tienen el paquete (1.20). Sin figura (slender.figura: false), el muñeco
+ * para todos.
  */
 public final class SlenderBody {
     public static final String TAG = "slender_body";
@@ -46,6 +47,7 @@ public final class SlenderBody {
     private static final double SCALE = 1.45;
     private final Plugin plugin;
     private final SlenderConfig cfg;
+    private final Voices voices;
     private final Random random = new Random();
     /** A quién se le enseña, si no es a todos; y, si lo es, a quién se le ha dado ya lo suyo. */
     private final List<Player> audience = new ArrayList<>();
@@ -53,12 +55,14 @@ public final class SlenderBody {
     private boolean everyone;
     private LivingEntity entity;
     private SlenderFigure figure;
+    private PhoneFigure phone;
     private FigureMotion motion = new FigureMotion();
     private double stoop;
 
-    public SlenderBody(Plugin var1, SlenderConfig var2) {
+    public SlenderBody(Plugin var1, SlenderConfig var2, Voices voices) {
         this.plugin = var1;
         this.cfg = var2;
+        this.voices = voices;
     }
 
     public LivingEntity spawn(Location at, boolean visibleByDefault) {
@@ -66,6 +70,9 @@ public final class SlenderBody {
         this.crouch(at);
         this.pose(this.motion.jumped(), 0);
         this.grow();
+        if (this.phone != null) {
+            this.phone.moveTo(at);
+        }
         return this.entity;
     }
 
@@ -104,6 +111,7 @@ public final class SlenderBody {
             this.everyone = var2;
             this.motion = new FigureMotion();
             this.stoop = 0;
+            this.phone = new PhoneFigure(this.plugin, this.cfg.slenderScale / SCALE, this.motion.jumped());
             this.figure = new SlenderFigure(this.plugin, this.cfg.slenderScale / SCALE, this.mask(), var1, this.motion.jumped(), d -> {
                 d.setVisibleByDefault(var2);
                 d.setPersistent(false);
@@ -115,7 +123,8 @@ public final class SlenderBody {
 
     /**
      * Lo crea bajo el suelo, para llevarlo a su sitio unos ticks después: recién creado sale con la piel de Alex
-     * hasta que el cliente carga la suya (1.17). De la figura, solo la máscara: el resto, con {@link #grow}.
+     * hasta que el cliente carga la suya (1.17). De la figura, solo la máscara: el resto, con {@link #grow}. La de los
+     * móviles no tiene nada que cargar: nace ya en su sitio.
      */
     public void prepare(Location at, boolean visibleByDefault) {
         this.create(at.clone().subtract(0, BELOW, 0), visibleByDefault);
@@ -155,7 +164,11 @@ public final class SlenderBody {
     private void sort() {
         if (this.figure != null && this.everyone) {
             this.players().filter(p -> this.sorted.add(p.getEntityId()) && !pieces(p)).forEach(p -> {
-                p.showEntity(this.plugin, this.entity);
+                if (this.phone(p)) {
+                    this.phone.showTo(p);
+                } else {
+                    p.showEntity(this.plugin, this.entity);
+                }
                 this.figure.pieces().forEach(d -> p.hideEntity(this.plugin, d));
             });
         }
@@ -190,7 +203,7 @@ public final class SlenderBody {
         return this.entity;
     }
 
-    /** Todo lo que es él: el muñeco y las piezas. */
+    /** El muñeco y las piezas. La de los móviles, que va cambiando de soporte, no: {@link #leave} y {@link #back}. */
     public List<Entity> entities() {
         List<Entity> out = new ArrayList<>();
         if (this.entity != null) {
@@ -215,14 +228,24 @@ public final class SlenderBody {
         return this.entity instanceof Enderman ? this.entity.getEyeHeight() : 1.640625 * this.cfg.slenderScale;
     }
 
-    /** ¿Sabe pintar las piezas? Los de Bedrock y los de un Java muy viejo, no: ven el muñeco. */
+    /** ¿Sabe pintar las piezas? Los de Bedrock y los de un Java muy viejo, no. */
     private static boolean pieces(Player p) {
         return Clients.of(p).pieces();
     }
 
+    /** ¿Es un móvil con la figura en su paquete? Si no, y tampoco pinta las piezas, ve el muñeco. */
+    private boolean phone(Player p) {
+        return this.phone != null && this.cfg.packPhone && Atmosphere.bedrock(p) && this.voices.has(p);
+    }
+
+    /** Con qué lo ve, para las órdenes de admin. */
+    String seenBy(Player p) {
+        return this.phone(p) ? "la figura del paquete de Bedrock" : this.figure != null && pieces(p) ? "la figura de piezas" : "el muñeco";
+    }
+
     /** Cuánto más adelante que la del muñeco lleva la cara la figura. */
     public double lean(Player p) {
-        return this.figure == null || !pieces(p) ? 0
+        return this.figure == null || !pieces(p) && !this.phone(p) ? 0
                 : FigureShape.FACE_FORWARD * this.cfg.slenderScale / SCALE - 0.25 * this.cfg.slenderScale;
     }
 
@@ -254,16 +277,33 @@ public final class SlenderBody {
     /** Tal cual, sin mirar si cabe de pie. */
     public void put(Location at) {
         if (this.alive()) {
-            this.entity.teleport(at);
-            if (this.figure != null && this.figure.moveTo(at)) {
-                this.figure.pose(this.motion.jumped(), 0);
+            this.carry(at);
+            if (this.phone != null) {
+                this.phone.moveTo(at);
             }
         }
     }
 
     /** A esperar bajo ese sitio. */
     public void sink(Location under) {
-        this.put(under.clone().subtract(0, BELOW, 0));
+        if (this.alive()) {
+            this.carry(under.clone().subtract(0, BELOW, 0));
+            if (this.phone != null) {
+                this.phone.leave();
+            }
+        }
+    }
+
+    private void carry(Location at) {
+        this.entity.teleport(at);
+        if (this.figure != null && this.figure.moveTo(at)) {
+            this.apply(this.motion.jumped(), 0);
+        }
+    }
+
+    private void apply(FigureShape.Pose p, int ticks) {
+        this.figure.pose(p, ticks);
+        this.phone.pose(p, ticks);
     }
 
     /** Bajo un techo de dos bloques se agacha: de pie, la cabeza quedaría dentro. */
@@ -282,7 +322,7 @@ public final class SlenderBody {
     /** Cada 2 ticks. seen: alguien lo está mirando. */
     public void animate(boolean seen, long tick) {
         if (this.figure != null && this.alive()) {
-            this.motion.step(seen, tick, this.random).ifPresent(s -> this.figure.pose(s.pose(), s.ticks()));
+            this.motion.step(seen, tick, this.random).ifPresent(s -> this.apply(s.pose(), s.ticks()));
         }
     }
 
@@ -294,7 +334,7 @@ public final class SlenderBody {
     /** Esa postura en esos ticks (los sustos y la muerte llevan su propio guion). */
     public void pose(FigureShape.Pose p, int ticks) {
         if (this.figure != null && this.alive()) {
-            this.figure.pose(new FigureShape.Pose(p.open(), p.wave(), p.tilt(), p.reach(), Math.max(p.stoop(), this.stoop)), ticks);
+            this.apply(new FigureShape.Pose(p.open(), p.wave(), p.tilt(), p.reach(), Math.max(p.stoop(), this.stoop)), ticks);
         }
     }
 
@@ -304,13 +344,16 @@ public final class SlenderBody {
             this.entity.setRotation(Location.normalizeYaw(yaw), 0F);
             if (this.figure != null) {
                 this.figure.turn(Location.normalizeYaw(yaw));
+                this.phone.turn(Location.normalizeYaw(yaw));
             }
         }
     }
 
     public void showTo(Player var1) {
         if (this.alive()) {
-            if (this.figure == null || !pieces(var1)) {
+            if (this.phone(var1)) {
+                this.phone.showTo(var1);
+            } else if (this.figure == null || !pieces(var1)) {
                 var1.showEntity(this.plugin, this.entity);
             } else {
                 this.audience.add(var1);
@@ -323,8 +366,21 @@ public final class SlenderBody {
     public void hideFrom(Player var1) {
         if (this.alive()) {
             this.entities().forEach(e -> var1.hideEntity(this.plugin, e));
+            this.leave(var1);
         }
 
+    }
+
+    /** Si la suya es la de los móviles, deja de verla. ¿La veía? */
+    boolean leave(Player p) {
+        return this.phone != null && this.phone.hideFrom(p);
+    }
+
+    /** Y la vuelve a ver, si sigue ahí. */
+    void back(Player p) {
+        if (this.phone != null) {
+            this.phone.showTo(p);
+        }
     }
 
     public void remove() {
@@ -333,10 +389,12 @@ public final class SlenderBody {
         }
         if (this.figure != null) {
             this.figure.remove();
+            this.phone.remove();
         }
 
         this.entity = null;
         this.figure = null;
+        this.phone = null;
         this.audience.clear();
         this.sorted.clear();
     }

@@ -33,6 +33,7 @@ final class FallAct implements OwnAct {
     private Doll doll;
     private Location lamp;
     private long start = -1;
+    private long drop;
     private long landed = -1;
     private double y;
     private double speed;
@@ -77,10 +78,12 @@ final class FallAct implements OwnAct {
         if (this.start < 0) {
             this.start = tick;
             this.y = this.floor[1] + this.room - 1;
+            // se lo dice alguien desde arriba, y luego cae
+            this.drop = tick + Math.max(LOAD, this.kit.voices.say(this.p, Atmosphere.towards(this.p, this.at(), 4), "voz.fall", -17));
             this.doll = new Doll(this.kit.plugin, this.p, ResolvableProfile.resolvableProfile(this.p.getPlayerProfile()), 1, Pose.SLEEPING,
                     m -> { });
         }
-        if (tick - this.start < LOAD) {
+        if (tick < this.drop) {
             return true;
         }
         if (this.landed < 0) {

@@ -13,7 +13,10 @@ public enum Drone {
     SHRIEK("BLOCK_SCULK_SHRIEKER_SHRIEK", -16.2, 3.6, 0.5, 8, 0.5),
     CLOSER("ENTITY_WARDEN_NEARBY_CLOSEST", -16.5, 3.1, 0.5, 0, 0.6),
     ANGER("ENTITY_WARDEN_ANGRY", -19.5, 3.3, 0.5, 6, 0.7),
-    EARTH("ENTITY_WARDEN_EMERGE", -7.5, 6.2, 0.5, 0, 0.75);
+    EARTH("ENTITY_WARDEN_EMERGE", -7.5, 6.2, 0.5, 0, 0.75),
+    /** Los del paquete propio (1.20), solo para quien lo tiene. */
+    OWN_DEEP("fondo.hondo", 0, 0), OWN_METAL("fondo.metal", 8, 0.1), OWN_MACHINE("fondo.maquina", 9, 0.2), OWN_CHOIR("fondo.coro", 9, 0.3),
+    OWN_CROWD("fondo.multitud", 7, 0.4), OWN_STRINGS("fondo.cuerdas", 0, 0.55);
 
     /** A cuánto llegan todas (dB). */
     public static final double LEVEL = -27;
@@ -27,6 +30,19 @@ public enum Drone {
     public final double blocks;
     /** Desde qué tensión (0 a 1). */
     public final double from;
+    private final boolean own;
+
+    /** Uno del paquete: lo que dura y lo fuerte que está lo dice su lista. */
+    Drone(String tone, double blocks, double from) {
+        Tones.Tone t = Tones.PACK.get(tone).orElseThrow(() -> new IllegalStateException("falta " + tone));
+        this.sound = tone;
+        this.level = t.level();
+        this.seconds = t.seconds();
+        this.pitch = 1;
+        this.blocks = blocks;
+        this.from = from;
+        this.own = true;
+    }
 
     Drone(String sound, double level, double seconds, double pitch, double blocks, double from) {
         this.sound = sound;
@@ -35,6 +51,12 @@ public enum Drone {
         this.pitch = pitch;
         this.blocks = blocks;
         this.from = from;
+        this.own = false;
+    }
+
+    /** ¿Es del paquete propio? */
+    public boolean own() {
+        return this.own;
     }
 
     public double volume() {

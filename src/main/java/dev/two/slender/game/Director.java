@@ -27,6 +27,7 @@ import org.bukkit.entity.Player;
 
 public final class Director {
     private final SlenderConfig cfg;
+    private final Voices voices;
     private final SightService sight;
     private final SlenderBody body;
     private final ArenaMap map;
@@ -50,10 +51,11 @@ public final class Director {
     /** Lumos Máxima: hasta este tick Slender no aparece ni se mueve. */
     private long banishedUntil = Long.MIN_VALUE;
 
-    public Director(SlenderConfig var1, SightService var2, SlenderBody var3, ArenaMap var4, BiConsumer<Player, String> var5,
+    public Director(SlenderConfig var1, Voices voices, SightService var2, SlenderBody var3, ArenaMap var4, BiConsumer<Player, String> var5,
             SoloRules rules) {
         this.rules = rules;
         this.cfg = var1;
+        this.voices = voices;
         this.sight = var2;
         this.body = var3;
         this.map = var4;
@@ -319,8 +321,11 @@ public final class Director {
             boolean var8 = var7 != null && DirectorMath.levelRank(var1.getLocation().getBlockY(), var7.getBlockY()) == 0;
             if (var8 && this.map.inBounds(var7.getX(), var7.getZ()) && this.sight.lineOfSight(var1.getEyeLocation(), var7.clone().add(0.0, 1.5, 0.0))) {
                 this.body.moveTo(var7, var1.getLocation());
-                var1.playSound(var1.getLocation(), Sound.ENTITY_ELDER_GUARDIAN_CURSE, SoundCategory.HOSTILE, 1F, 0.6F);
-                var1.playSound(var1.getLocation(), Sound.BLOCK_END_PORTAL_SPAWN, SoundCategory.HOSTILE, 0.5F, 1.3F);
+                this.voices.hush(var1);
+                if (!this.voices.with(var1, SoundCategory.HOSTILE, "golpe.1", Voices.FULL)) {
+                    var1.playSound(var1.getLocation(), Sound.ENTITY_ELDER_GUARDIAN_CURSE, SoundCategory.HOSTILE, 1F, 0.6F);
+                    var1.playSound(var1.getLocation(), Sound.BLOCK_END_PORTAL_SPAWN, SoundCategory.HOSTILE, 0.5F, 1.3F);
+                }
                 return;
             }
         }

@@ -9,6 +9,8 @@ public record ClientKind(boolean bedrock, int protocol) {
     public static final int UNKNOWN = -1;
     /** Java 1.19.4, la primera con piezas sueltas (los Display). */
     private static final int PIECES = 762;
+    /** Java 1.20.3, la primera que puede llevar varios paquetes del servidor a la vez. */
+    private static final int PACKS = 765;
     /** Java 1.21.2, la primera en la que cualquier objeto puesto puede tapar la pantalla. */
     private static final int OVERLAY = 768;
     /** Java 26.1: el rayo del guardián cambió de carpeta. */
@@ -18,6 +20,11 @@ public record ClientKind(boolean bedrock, int protocol) {
     /** Si no, hay que enseñarle el muñeco en vez de la figura. */
     public boolean pieces() {
         return this.since(PIECES);
+    }
+
+    /** ¿Puede llevar nuestro paquete sin perder los demás del servidor? */
+    public boolean packs() {
+        return this.since(PACKS);
     }
 
     public boolean overlay() {

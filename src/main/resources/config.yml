@@ -100,6 +100,15 @@ ambiente:
   susto-propio: true          # el susto de cada mapa, una vez por partida (con game.scares: 0 no sale ninguno)
   rescate-segundos: 5         # quien cae donde no hay salida vuelve solo a un sitio seguro; 0 = no
 
+# El paquete propio: voces, estática de tele y golpes de sonido. Se ofrece al entrar al servidor y nadie está obligado a
+# ponérselo: a quien no lo tenga, Slender le suena y se le ve como siempre.
+paquete:
+  enviar: true
+  # De dónde se baja; {sha1} es la huella del paquete de esta versión. Si no está ahí, no se manda (lo dice el registro).
+  url: "https://raw.githubusercontent.com/c10h12n2oc21h30o2/slender/main/paquete/Slender-{sha1}.zip"
+  voces: true                 # false: nadie habla (ni susurros ni páginas leídas); los ruidos siguen
+  figura-movil: true          # Bedrock con Slender-Geyser.jar en Geyser: la misma figura que en Java; false: el muñeco de siempre
+
 # Estación de Valdemora (vestíbulo)
 vestibulo:
   # Niebla: distancia de visión en la estación, en chunks (0 = sin niebla; 2 = la más espesa).
@@ -184,6 +193,19 @@ messages:
   libro-dado: "<gray>Te han dado el libro <white>{book}</white>.</gray>"
   libro-sin-jugador: "<red>No hay nadie conectado que se llame {player}.</red>"
   usage: "<gray>Uso: <white>/slender</white> (vestíbulo) · <white>/slender join <mapa> [coop|asim] | leave | list</white></gray>"
+  paquete-aviso: "<gray>Las <white>voces</white> y la <white>estática</white> de Slender. Sin esto también se juega, pero da menos miedo.</gray>"
+  paquete-estado: "<gray>Paquete propio: <white>{state}</white></gray>"
+  paquete-jugador: "<gray>· <white>{player}</white>: {state}</gray>"
+  paquete-mandado: "<gray>Paquete mandado a <white>{player}</white>.</gray>"
+  paquete-no: "<red>No se le puede mandar a <white>{player}</white>: {state}.</red>"
+  paquete-rechazado: "<red><white>{player}</white> dijo que no y su juego lo recuerda. Se cambia en la lista de servidores: <white>Editar</white>, <white>Paquete de recursos del servidor: Activado</white>, y volver a entrar.</red>"
+  oir-grupos: "<gray>Sonidos propios, pincha en un grupo:</gray>"
+  oir-grupo: "<gray>Pincha en uno para oírlo:</gray>"
+  oir-sin-paquete: "<red>No tienes puesto el paquete: no oirías nada. Prueba <white>/slender paquete reenviar</white>.</red>"
+  oir-no-existe: "<red>No hay ningún sonido <white>{tone}</white>.</red>"
+  ver-que: "<gray>A <white>{player}</white> se le enseña <white>{what}</white> y luego la estática.</gray>"
+  ver-en-partida: "<red><white>{player}</white> está en una partida.</red>"
+  ver-no-cabe: "<red>Delante de <white>{player}</white> no hay suelo libre a seis bloques.</red>"
   no-permission: "<red>No tienes permiso.</red>"
   players-only: "<red>Solo un jugador puede usar esto.</red>"
   unknown-map: "<red>No existe el mapa <white>{map}</white>. Mapas: {maps}</red>"

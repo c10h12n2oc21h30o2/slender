@@ -6,6 +6,8 @@ import dev.two.slender.config.Msg;
 import dev.two.slender.config.SlenderConfig;
 import dev.two.slender.game.GameManager;
 import dev.two.slender.game.Items;
+import dev.two.slender.game.Packs;
+import dev.two.slender.game.Voices;
 import dev.two.slender.hub.HubManager;
 import dev.two.slender.listener.GameListener;
 import dev.two.slender.listener.ProtectionListener;
@@ -43,6 +45,7 @@ public final class SlenderPlugin extends JavaPlugin {
     private MapStore mapStore;
     private final Map<String, ArenaMap> maps = new LinkedHashMap();
     private BuildManager builds;
+    private Packs packs;
     private GameManager games;
     private MenuGui menu;
     private HubManager hub;
@@ -58,7 +61,10 @@ public final class SlenderPlugin extends JavaPlugin {
         this.startIntegration();
         this.snapshots = new SnapshotStore(new File(this.getDataFolder(), "snapshots"), this.getLogger());
         this.mapStore = new MapStore(new File(this.getDataFolder(), "maps"), this.getLogger());
+        this.packs = new Packs(this, this::cfg, this::msg);
         this.loadAll();
+        this.packs.start();
+        this.getServer().getPluginManager().registerEvents(this.packs, this);
         this.getServer().getPluginManager().registerEvents(new GameListener(this), this);
         this.getServer().getPluginManager().registerEvents(new ProtectionListener(this), this);
         SlenderCommand var1 = new SlenderCommand(this);
@@ -91,7 +97,7 @@ public final class SlenderPlugin extends JavaPlugin {
         this.maps.putAll(this.mapStore.loadAll());
         this.builds = new BuildManager(this, this.cfg, this.msg, this.mapStore, this.maps, java.util.stream.Stream.concat(java.util.stream.Stream.<MapBuilder>of(new ForestBuilder(), new AsylumBuilder(), new CornfieldBuilder(), new InstitutoBuilder()), dev.two.slender.map.builders.hogwarts.HogwartsMaps.safely(() -> dev.two.slender.map.builders.hogwarts.HogwartsMaps.all(this.cfg.ambientLight), this.getLogger()).stream()).toList());
         this.hub = new HubManager(this, this.mapStore);
-        this.games = new GameManager(this, this.cfg, this.msg, this.items, this.hub, this.maps, () -> {
+        this.games = new GameManager(this, this.cfg, this.msg, new Voices(this.packs::has, this.cfg.packVoices), this.items, this.hub, this.maps, () -> {
             return Bukkit.getWorld(this.cfg.world);
         });
         this.games.observer(this.recorder);
@@ -108,6 +114,7 @@ public final class SlenderPlugin extends JavaPlugin {
         this.hub.shutdown();
         this.builds.cancel();
         this.loadAll();
+        this.packs.again();
         WorldSetup.ensure(this, this.cfg.world);
     }
 
@@ -247,6 +254,10 @@ public final class SlenderPlugin extends JavaPlugin {
 
     public BuildManager builds() {
         return this.builds;
+    }
+
+    public Packs packs() {
+        return this.packs;
     }
 
     public GameManager games() {

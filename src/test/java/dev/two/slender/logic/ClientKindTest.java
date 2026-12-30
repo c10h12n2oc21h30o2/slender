@@ -57,4 +57,13 @@ class ClientKindTest {
         assertTrue(new ClientKind(false, ClientKind.UNKNOWN).overlay());
         assertFalse(new ClientKind(true, ClientKind.UNKNOWN).pieces());
     }
+
+    /** 1.20: antes de Java 1.20.3 solo cabe un paquete del servidor, y el nuestro le quitaría los demás. */
+    @Test
+    void onlySendsThePackToThoseWhoCanHaveSeveral() {
+        assertFalse(new ClientKind(false, 764).packs());
+        assertTrue(new ClientKind(false, 765).packs());
+        assertTrue(new ClientKind(false, ClientKind.UNKNOWN).packs());
+        assertFalse(new ClientKind(true, ClientKind.UNKNOWN).packs(), "a Bedrock se lo da Geyser");
+    }
 }

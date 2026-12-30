@@ -1,6 +1,7 @@
 package dev.two.slender.game;
 
 import dev.two.slender.config.Msg;
+import dev.two.slender.logic.Tones;
 import java.util.Random;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Sound;
@@ -14,10 +15,21 @@ public final class SurvivorEffects {
     /** Lo que dura la mirada del Enderman (14,4 s) a ese tono. */
     private static final float STARE_PITCH = 0.7F;
     private static final long STARE = Math.round(14.4 / STARE_PITCH * 20);
+    /** Las del paquete (1.20): la nota que sube mientras lo mira, y cuánto aguanta si aparta la vista un momento (ticks). */
+    static final String STARE_TONE = "mirada";
+    private static final int GLANCE = 6;
+    /** Cada trozo de estática dura 20 ticks y se funde con el siguiente en 4. */
+    private static final long PIECE = 16;
+    /** A cuánto llega con la estática a tope (dB): como el siseo de siempre. */
+    private static final double HISS = -18;
+    /** Desde aquí, de vez en cuando, hay alguien debajo del ruido. */
+    private static final double RADIO = 45;
     private final Msg msg;
+    private final Voices voices;
 
-    public SurvivorEffects(Msg var1) {
+    public SurvivorEffects(Msg var1, Voices voices) {
         this.msg = var1;
+        this.voices = voices;
     }
 
     public void applyStamina(Player var1, SurvivorState var2, boolean var3, double var4) {
@@ -37,8 +49,21 @@ public final class SurvivorEffects {
 
     }
 
-    public void applyStatic(Player var1, SurvivorState var2, long var3) {
+    /** looking: está mirando al de verdad. */
+    public void applyStatic(Player var1, SurvivorState var2, boolean looking, long var3, Random rnd) {
         int var5 = var2.stat.level();
+        if (var5 >= 2) {
+            var1.addPotionEffect(new PotionEffect(PotionEffectType.NAUSEA, 80, 0, false, false, false));
+        }
+
+        if (var5 >= 3 && var3 % 40L == 0L) {
+            var1.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 25, 0, false, false, false));
+        }
+
+        if (this.voices.has(var1)) {
+            this.television(var1, var2, looking, var3, rnd);
+            return;
+        }
         // un siseo de tele sin señal que sube y baja con ella (1.17): el fuego al apagarse es ruido blanco puro
         double hiss = var2.stat.hiss();
         if (hiss > 0 && var3 % 8L == 0L) {
@@ -54,14 +79,32 @@ public final class SurvivorEffects {
             var2.stareUntil = 0L;
         }
 
-        if (var5 >= 2) {
-            var1.addPotionEffect(new PotionEffect(PotionEffectType.NAUSEA, 80, 0, false, false, false));
-        }
+    }
 
-        if (var5 >= 3 && var3 % 40L == 0L) {
-            var1.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 25, 0, false, false, false));
+    /** Con el paquete (1.20): ruido de tele cada vez más fuerte, alguien debajo y una nota que no deja de subir mientras lo mira. */
+    private void television(Player p, SurvivorState st, boolean looking, long tick, Random rnd) {
+        double value = st.stat.value();
+        if (st.stat.hiss() > 0 && tick >= st.nextNoise) {
+            st.nextNoise = tick + PIECE;
+            this.voices.with(p, SoundCategory.HOSTILE, "estatica." + Math.max(1, Math.min(4, st.stat.level() + 1)), HISS + 20 * Math.log10(st.stat.hiss()));
         }
-
+        if (value < RADIO) {
+            st.nextVoice = 0;
+        } else if (st.nextVoice == 0) {
+            st.nextVoice = tick + 30;
+        } else if (tick >= st.nextVoice && !this.voices.speaking(p)) {
+            st.nextVoice = tick + 130 + rnd.nextInt(150);
+            st.radio.next(v -> true).ifPresent(v -> this.voices.tell(p, v, HISS + 3));
+        }
+        if (looking) {
+            st.lookedAt = tick;
+            if (tick >= st.stareUntil && this.voices.with(p, SoundCategory.HOSTILE, STARE_TONE, -14)) {
+                st.stareUntil = tick + Tones.PACK.get(STARE_TONE).orElseThrow().ticks();
+            }
+        } else if (st.stareUntil > tick && tick - st.lookedAt > GLANCE) {
+            this.voices.stop(p, STARE_TONE, SoundCategory.HOSTILE);
+            st.stareUntil = 0;
+        }
     }
 
     /** glitch: un chispazo de estática aunque no la tenga (acaba de ver a uno). */

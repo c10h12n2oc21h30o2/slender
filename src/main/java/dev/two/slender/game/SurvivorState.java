@@ -1,8 +1,11 @@
 package dev.two.slender.game;
 
 import dev.two.slender.config.SlenderConfig;
+import dev.two.slender.logic.Deck;
 import dev.two.slender.logic.StaminaModel;
 import dev.two.slender.logic.StaticModel;
+import dev.two.slender.logic.Tones;
+import java.util.Random;
 import java.util.UUID;
 
 public final class SurvivorState {
@@ -19,6 +22,11 @@ public final class SurvivorState {
     public long cutUntil;
     /** Hasta cuándo dura el sonido de la mirada, que se pone una sola vez (1.17). */
     public long stareUntil;
+    /** Con el paquete (1.20): el próximo trozo de ruido, cuándo lo ha mirado por última vez y cuándo vuelve a hablar la radio. */
+    public long nextNoise;
+    public long lookedAt;
+    public long nextVoice;
+    public final Deck<String> radio = new Deck<>(Tones.PACK.group("radio"), new Random());
 
     public SurvivorState(UUID var1, SlenderConfig var2) {
         this(var1, var2, 1.0);

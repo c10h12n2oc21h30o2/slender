@@ -1,0 +1,27 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "slender:hueco",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/slender/hueco"
+   },
+   "geometry": {
+    "default": "geometry.slender.hueco",
+    "palido": "geometry.slender.hueco_palido"
+   },
+   "animations": {
+    "postura": "animation.slender.hueco.postura"
+   },
+   "scripts": {
+    "initialize": ["variable.listo = 0.0;", "variable.ladea = 0.0;", "variable.alarga = 0.0;", "variable.agacha = 0.0;", "variable.abre = 0.0;"],
+    "pre_animation": ["variable.antes = variable.listo;", "variable.listo = query.mark_variant > 0.0 ? 1.0 : 0.0;", "variable.ticks = math.mod(math.floor(query.variant / 100.0), 100.0);", "variable.paso = (variable.antes < 0.5 || variable.ticks < 0.5) ? 1.0 : math.min(1.0, query.delta_time * 60.0 / variable.ticks);", "variable.ladea = variable.ladea + (math.floor(query.mark_variant / 10000.0) - 50.0 - variable.ladea) * variable.paso;", "variable.alarga = variable.alarga + (math.mod(math.floor(query.mark_variant / 100.0), 100.0) / 99.0 - variable.alarga) * variable.paso;", "variable.agacha = variable.agacha + (math.mod(query.mark_variant, 100.0) / 99.0 - variable.agacha) * variable.paso;", "variable.abre = variable.abre + (math.floor(query.variant / 10000.0) / 50.0 - variable.abre) * variable.paso;", "variable.ambas = variable.agacha * variable.alarga;", "variable.mece = 4.5 * math.min(1.0, variable.abre);", "variable.px = -0.8 - 2.4 * variable.agacha;", "variable.py = -9.28 + 10.56 * variable.agacha;", "variable.pz = -4.48 - 4.48 * variable.agacha;", "variable.pl = math.sqrt(variable.px * variable.px + variable.py * variable.py + variable.pz * variable.pz);", "variable.ex = 0.16 + 2.24 * variable.agacha;", "variable.ey = -11.2 - 0.32 * variable.agacha;", "variable.ez = 4.16 + 1.6 * variable.agacha;", "variable.el = math.sqrt(variable.ex * variable.ex + variable.ey * variable.ey + variable.ez * variable.ez);", "variable.bx = -2.72 - 2.4 * variable.agacha - 3.04 * variable.alarga + 2.4 * variable.ambas;", "variable.by = -11.52 + 3.84 * variable.agacha + 5.12 * variable.alarga - 3.84 * variable.ambas;", "variable.bz = 2.24 - 1.28 * variable.agacha - 7.68 * variable.alarga + 1.28 * variable.ambas;", "variable.bl = math.sqrt(variable.bx * variable.bx + variable.by * variable.by + variable.bz * variable.bz);", "variable.ax = 1.12 + 1.76 * variable.agacha + 3.52 * variable.alarga - 1.76 * variable.ambas;", "variable.ay = -11.36 + 5.44 * variable.agacha + 19.52 * variable.alarga - 5.44 * variable.ambas;", "variable.az = -5.12 - 1.6 * variable.agacha + 0.32 * variable.alarga + 1.6 * variable.ambas;", "variable.al = math.sqrt(variable.ax * variable.ax + variable.ay * variable.ay + variable.az * variable.az);", "variable.mx = 0.16 + 0.16 * variable.agacha + 0.32 * variable.alarga - 0.16 * variable.ambas;", "variable.my = -2.08 + 0.48 * variable.agacha + 3.36 * variable.alarga - 0.48 * variable.ambas;", "variable.mz = -0.64 - 0.32 * variable.agacha - 1.28 * variable.alarga + 0.32 * variable.ambas;", "variable.ml = math.sqrt(variable.mx * variable.mx + variable.my * variable.my + variable.mz * variable.mz);", "variable.mx = variable.mx / variable.ml;", "variable.my = variable.my / variable.ml;", "variable.mz = variable.mz / variable.ml;", "variable.fz = variable.alarga - 1.0;", "variable.fm = variable.my * variable.alarga + variable.mz * variable.fz;", "variable.gx = variable.mz * variable.alarga - variable.my * variable.fz;", "variable.gy = variable.mx * variable.fz;", "variable.gz = -variable.mx * variable.alarga;", "variable.gl = math.sqrt(variable.gx * variable.gx + variable.gy * variable.gy + variable.gz * variable.gz);"],
+    "animate": ["postura"]
+   },
+   "render_controllers": ["controller.render.slender.hueco", "controller.render.slender.hueco_palido"]
+  }
+ }
+}

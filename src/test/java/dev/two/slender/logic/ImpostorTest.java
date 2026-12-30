@@ -68,6 +68,24 @@ class ImpostorTest {
         assertEquals(Move.LEAVE, during(i, 152, 400, false, 15), "una sola vez");
     }
 
+    /** 1.20: el que tiene algo que decir empieza con tiempo de acabar antes de que le llegue uno andando. */
+    @Test
+    void whoSpeaksHasTimeToFinish() {
+        double walk = 4.317 / 20;
+        for (String line : new String[]{"voz.pupil", "voz.filch"}) {
+            long says = Tones.PACK.get(line).orElseThrow().saying();
+            Impostor i = new Impostor(0, says);
+            double away = 15;
+            long t = 0;
+            while (i.step(t, true, away) != Move.REVEAL) {
+                t += 2;
+                away -= 2 * walk;
+            }
+            assertTrue(away < 10, line + ", nada más aparecer: " + away);
+            assertTrue(away - says * walk >= Impostor.TOUCH, line + " desde " + away);
+        }
+    }
+
     /** Detrás de él, a su lado: aunque no lo mire, no puede quedarse ahí como si nada. */
     @Test
     void beingRightNextToItShowsHim() {

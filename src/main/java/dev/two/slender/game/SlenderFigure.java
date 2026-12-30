@@ -32,7 +32,7 @@ final class SlenderFigure {
     /** Ticks en los que el cliente dibuja seguido cada movimiento. */
     private static final int GLIDE = 2;
     /** Desde aquí es un salto; de más de 64, el cliente ya lo pone en su sitio de golpe. */
-    private static final double LEAP = 4;
+    static final double LEAP = 4;
     private static final double SNAP = 64;
     private final Plugin plugin;
     private final double scale;

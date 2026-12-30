@@ -87,6 +87,11 @@ public final class SlenderConfig {
     public final boolean doorsMove;
     public final boolean soundBed;
     public final boolean ownScares;
+    /** El paquete propio (1.20): si se manda, de dónde se baja ({sha1} = el de esta versión), si hablan las voces y si los móviles ven la figura. */
+    public final boolean packSend;
+    public final String packUrl;
+    public final boolean packVoices;
+    public final boolean packPhone;
     /** Segundos donde no hay salida hasta que algo te saca de ahí; 0 = nunca (1.19). */
     public final double rescueSeconds;
 
@@ -161,6 +166,10 @@ public final class SlenderConfig {
         this.doorsMove = var1.getBoolean("ambiente.puertas", true);
         this.soundBed = var1.getBoolean("ambiente.fondo", true);
         this.ownScares = var1.getBoolean("ambiente.susto-propio", true);
+        this.packSend = var1.getBoolean("paquete.enviar", true);
+        this.packUrl = var1.getString("paquete.url", "");
+        this.packVoices = var1.getBoolean("paquete.voces", true);
+        this.packPhone = var1.getBoolean("paquete.figura-movil", true);
         double rescue = var1.getDouble("ambiente.rescate-segundos", 5.0);
         this.rescueSeconds = rescue <= 0 ? 0 : Math.max(3, rescue);
         List var2 = var1.getStringList("page-phrases");

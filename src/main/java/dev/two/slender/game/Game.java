@@ -10,6 +10,7 @@ import dev.two.slender.logic.EscapeTime;
 import dev.two.slender.logic.FreshChunks;
 import dev.two.slender.logic.WayOut;
 import dev.two.slender.logic.Mood;
+import dev.two.slender.logic.Tones;
 import dev.two.slender.logic.PageSelector;
 import dev.two.slender.logic.Rescue;
 import dev.two.slender.logic.TimeRules;
@@ -71,7 +72,8 @@ public final class Game {
     private final SightService sight;
     private final Flashlights flashlights;
     private final SurvivorEffects effects;
-    private final Atmosphere atmosphere = new Atmosphere();
+    private final Voices voices;
+    private final Atmosphere atmosphere;
     private final Hud hud = new Hud();
     private final PageManager pages;
     private final BatteryManager batteries;
@@ -118,6 +120,9 @@ public final class Game {
     private final MapDoors doors;
     /** Pista de la página perdida (1.12); null fuera de partida. */
     private PageWhisper whisper;
+    /** Lo que tarda la voz en empezar a leer la página, tras el golpe de cogerla; y él, en hablar después (ticks). */
+    private static final long READS = 12;
+    private static final long BREATHES = 10;
     /** Distancia al límite de la zona a la que se empieza a ver el muro de niebla. */
     private static final double MIST_RADIUS = 5.0;
     /** Pista de la salida durante la huida (null fuera de ella o si está quitada en el config). */
@@ -140,7 +145,7 @@ public final class Game {
     /** La arrancó un admin con /slender start (queda apuntado en el diario). */
     private boolean adminForced;
 
-    public Game(Plugin var1, SlenderConfig var2, Msg var3, Items var4, HubAccess var5, ArenaMap var6, World var7, Consumer<UUID> var8) {
+    public Game(Plugin var1, SlenderConfig var2, Msg var3, Voices voices, Items var4, HubAccess var5, ArenaMap var6, World var7, Consumer<UUID> var8) {
         this.state = GameState.WAITING;
         this.plugin = var1;
         this.cfg = var2;
@@ -152,18 +157,20 @@ public final class Game {
         this.onRemove = var8;
         this.sight = new SightService(var2);
         this.flashlights = new Flashlights(var2);
-        this.effects = new SurvivorEffects(var3);
+        this.voices = voices;
+        this.atmosphere = new Atmosphere(voices);
+        this.effects = new SurvivorEffects(var3, voices);
         this.pages = new PageManager(var1, var4);
         this.batteries = new BatteryManager(var4);
         this.flashlights.reserve(() -> this.scares == null ? this.pages.framePositions() : this.scares.reserved());
         this.ambience = new MapAmbience(var1, var7, var6.ambience());
-        this.snow = new SnowScreen(var2);
+        this.snow = new SnowScreen(var1, var2, voices);
         this.rescue = new Rescue(var2.rescueSeconds);
         this.sky = new Sky(var2.dusk);
         this.bed = new SoundBed(Mood.of(var6.id()), var2.soundBed);
         this.lamps = new MapLamps(var7, var6.ambience().lights().stream().map(MapLight::pos).toList());
         this.doors = new MapDoors(var7, this.random);
-        this.deaths = new DeathScene(var1, var2, this.hud, this.snow, this.pages::framePositions);
+        this.deaths = new DeathScene(var1, var2, this.hud, this.snow, voices, this.pages::framePositions);
     }
 
     public ArenaMap map() {
@@ -234,6 +241,10 @@ public final class Game {
 
     public Msg msg() {
         return this.msg;
+    }
+
+    public Voices voices() {
+        return this.voices;
     }
 
     public Random random() {
@@ -505,8 +516,8 @@ public final class Game {
             this.pagesCollected = 0;
             this.phrases = new PhraseDeck(this.map.ambience().phrasesOr(this.cfg.pagePhrases), this.random);
             int wantPages = this.hooks != null ? this.hooks.pages(this.map.pageSpots().size()) : this.cfg.pages;
-            this.body = new SlenderBody(this.plugin, this.cfg);
-            this.scares = new ScareScheduler(this.plugin, this.cfg, this.msg, this.sight, this.flashlights, this.pages, this::stateOf, this::freePageSpots,
+            this.body = new SlenderBody(this.plugin, this.cfg, this.voices);
+            this.scares = new ScareScheduler(this.plugin, this.cfg, this.msg, this.voices, this.sight, this.flashlights, this.pages, this::stateOf, this::freePageSpots,
                     () -> this.body, this::floorAround, Mood.of(this.map.id()), this.lamps, this.doors);
             Collections.shuffle(var1, this.random);
             Player var2 = this.mode == Mode.ASIM && var1.size() >= 2 ? (Player)var1.get(0) : null;
@@ -549,7 +560,7 @@ public final class Game {
             this.batteries.spawn(this.world, PageSelector.choose(this.map.batterySpots(), this.cfg.batteriesPerGame, this.random));
             this.solo = var2 == null ? SoloRules.forPlayers(this.aliveSurvivors().size(), this.cfg.solo) : SoloRules.GROUP;
             if (var2 == null) {
-                this.director = new Director(this.cfg, this.sight, this.body, this.map, this::kill, this.solo);
+                this.director = new Director(this.cfg, this.voices, this.sight, this.body, this.map, this::kill, this.solo);
             } else {
                 this.slenderCtl = new SlenderPlayerController(this.plugin, this.cfg, this.msg, this.items, this.sight, this.body, this.flashlights, this.scares, this.map, this::kill);
                 ArrayList var7 = new ArrayList(var1);
@@ -574,7 +585,7 @@ public final class Game {
 
     /** Uno escondido bajo el suelo los primeros segundos: así los clientes ya tienen su cara cuando llega el primer susto. */
     private void loadFace() {
-        SlenderBody hidden = new SlenderBody(this.plugin, this.cfg);
+        SlenderBody hidden = new SlenderBody(this.plugin, this.cfg, this.voices);
         hidden.prepare(this.toLocation((Loc) this.map.spawns().get(0)), true);
         Bukkit.getScheduler().runTaskLater(this.plugin, hidden::remove, 200L);
     }
@@ -694,7 +705,7 @@ public final class Game {
                 boolean var12 = var6 && this.sight.staticLook(var8, this.body.center(), this.body.head());
                 watched |= var12;
                 var9.stat.update(0.1, var12, var10, this.hooks != null ? this.hooks.staticRate(var8.getUniqueId()) : 1.0);
-                this.effects.applyStatic(var8, var9, this.tick);
+                this.effects.applyStatic(var8, var9, var12, this.tick, this.random);
                 this.snow.tick(var8, var9, this.tick, this.random);
                 this.atmosphere.heartbeat(var8, var9, var10, this.tick);
                 if (var9.stat.lethal()) {
@@ -998,8 +1009,9 @@ public final class Game {
                     this.broadcast("page-collected", "player", var1.getName(), "pages", String.valueOf(this.pagesCollected), "total", String.valueOf(this.totalPages));
                     this.aliveSurvivors().forEach(this::fog);
 
+                    long read = this.readAloud(var4);
                     if (this.pagesCollected >= this.totalPages) {
-                        this.startEscape();
+                        this.startEscape(read);
                     } else {
                         this.scares.onPage(var1, this.pagesCollected, this.totalPages, this.tick, this.random);
                     }
@@ -1007,6 +1019,45 @@ public final class Game {
                 }
             }
         }
+    }
+
+    /** Una voz lee la página, y si solo queda una, él lo sabe (1.20). Devuelve cuándo acaba, para quien la oye (ticks). */
+    private long readAloud(String phrase) {
+        Tones.Tone voice = Tones.PACK.page(phrase).orElse(null);
+        long end = voice == null ? 0 : READS + voice.ticks();
+        int count = this.pagesCollected;
+        boolean last = count == this.totalPages - 1;
+        for (Player p : this.online()) {
+            if (this.voices.talks(p) && !this.deaths.playing(p.getUniqueId())) {
+                // si han cogido dos casi a la vez, la cinta salta de una a otra
+                this.voices.hush(p);
+                if (voice != null) {
+                    this.later(p, READS, () -> {
+                        if (count == this.pagesCollected) {
+                            this.voices.tell(p, voice.name(), -16);
+                        }
+                    });
+                }
+                if (last && this.isAliveSurvivor(p)) {
+                    this.later(p, end + BREATHES, () -> {
+                        if (count == this.pagesCollected) {
+                            this.voices.say(p, ScareKit.behind(p, 0.9), "voz.queda_una", -17);
+                        }
+                    });
+                }
+            }
+        }
+        return end;
+    }
+
+    /** Dentro de esos ticks, si sigue en esta partida. */
+    private void later(Player p, long ticks, Runnable what) {
+        int run = this.wayOutRun;
+        Bukkit.getScheduler().runTaskLater(this.plugin, () -> {
+            if (run == this.wayOutRun && this.running() && p.isOnline() && this.participants.containsKey(p.getUniqueId())) {
+                what.run();
+            }
+        }, ticks);
     }
 
     public void pickupBattery(Player var1, Item var2) {
@@ -1045,7 +1096,8 @@ public final class Game {
         }
     }
 
-    private void startEscape() {
+    /** read: lo que tardan en leerle la última página a quien la oye; la sirena, después. */
+    private void startEscape(long read) {
         this.state = GameState.ESCAPE;
         // en solitario, unos segundos sin Slender para orientarse y echar a correr
         if (this.director != null && this.solo.escapeGraceSeconds() > 0) {
@@ -1064,7 +1116,13 @@ public final class Game {
         }
 
         this.broadcast("escape-start", "seconds", String.valueOf(this.escapeTotal));
-        this.atmosphere.escapeHorn(this.online());
+        for (Player p : this.online()) {
+            if (this.voices.talks(p)) {
+                this.later(p, read, () -> this.atmosphere.escapeHorn(p));
+            } else {
+                this.atmosphere.escapeHorn(p);
+            }
+        }
         this.beacon = this.cfg.escapeHint ? EscapeBeacon.openedAfter(this.tick) : null;
         this.beaconColumn = null;
         this.aliveSurvivors().forEach(this::fog);
@@ -1233,7 +1291,7 @@ public final class Game {
             if (this.hooks != null) {
                 this.hooks.onKill(this, var1);
             }
-            this.deaths.play(var1, killer, hidden, () -> this.msg.send(var1, "spectating"));
+            this.deaths.play(var1, killer, hidden, this.body, () -> this.msg.send(var1, "spectating"));
             this.broadcast("died", "player", var1.getName());
             this.checkEnd();
         }

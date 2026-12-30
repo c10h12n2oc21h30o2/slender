@@ -28,15 +28,17 @@ import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 
 public final class SlenderCommand implements CommandExecutor, TabCompleter {
-    private static final List<String> PLAYER_SUBS = List.of("join", "leave", "list", "libro", "stats");
-    private static final List<String> ADMIN_SUBS = List.of("build", "start", "stop", "tp", "reload", "skin", "map", "hub", "noche");
+    private static final List<String> PLAYER_SUBS = List.of("join", "leave", "list", "libro", "stats", "paquete");
+    private static final List<String> ADMIN_SUBS = List.of("build", "start", "stop", "tp", "reload", "skin", "map", "hub", "noche", "oir", "ver");
     private static final String HUB = "vestibulo";
     private final SlenderPlugin plugin;
     private final EditorCommand editor;
+    private final PackCommand pack;
 
     public SlenderCommand(SlenderPlugin var1) {
         this.plugin = var1;
         this.editor = new EditorCommand(var1);
+        this.pack = new PackCommand(var1);
     }
 
     public boolean onCommand(CommandSender var1, Command var2, String var3, String[] var4) {
@@ -189,6 +191,18 @@ public final class SlenderCommand implements CommandExecutor, TabCompleter {
                         break;
                     case "noche":
                         this.night(var1, var4);
+                        break;
+                    case "paquete":
+                        this.pack.pack(var1, var4);
+                        break;
+                    case "oir":
+                        this.pack.hear(var1, var4);
+                        break;
+                    case "ver":
+                        this.pack.see(var1, var4);
+                        break;
+                    case "movil":
+                        this.pack.greet(var1, var4);
                         break;
                     default:
                         var5.send(var1, "usage");
@@ -462,6 +476,8 @@ public final class SlenderCommand implements CommandExecutor, TabCompleter {
                 var5.addAll(dev.two.slender.book.BookText.IDS);
             } else if (var4.length == 3 && var6.equals("libro") && var1.hasPermission("slender.admin")) {
                 Bukkit.getOnlinePlayers().forEach(p -> var5.add(p.getName()));
+            } else if (List.of("paquete", "oir", "ver").contains(var6)) {
+                var5.addAll(this.pack.complete(var1, var4));
             } else if (var4.length == 3 && var6.equals("join")) {
                 var5.addAll(List.of("coop", "asim"));
             } else if (var4.length == 2 && var6.equals("noche") && var1.hasPermission("slender.admin")) {

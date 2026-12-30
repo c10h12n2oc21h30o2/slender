@@ -39,6 +39,9 @@ abstract class Prop {
     /** Lo que se le oye al moverse. */
     abstract void rustle(Location at);
 
+    /** Lo que dice cuando ya está cerca (1.20). */
+    abstract String line();
+
     /** Una armadura vacía, negra: la de hierro no se distingue de la piedra. */
     static final class Armor extends Prop {
         private ArmorStand stand;
@@ -86,6 +89,11 @@ abstract class Prop {
             if (this.stand != null) {
                 this.stand.remove();
             }
+        }
+
+        @Override
+        String line() {
+            return "voz.armor";
         }
 
         @Override
@@ -181,6 +189,11 @@ abstract class Prop {
                 this.now.clear();
                 this.cells.clear();
             }
+        }
+
+        @Override
+        String line() {
+            return this.shape == Shape.TREE ? "voz.tree" : "voz.scarecrow";
         }
 
         @Override

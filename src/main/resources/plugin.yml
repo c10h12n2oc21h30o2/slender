@@ -1,5 +1,5 @@
 name: Slender
-version: 1.19.0
+version: 1.20.0
 main: dev.two.slender.SlenderPlugin
 api-version: '26.3'
 description: Minijuego de terror tipo Slenderman
@@ -8,7 +8,7 @@ loadbefore: [Multiverse-Core]
 commands:
   slender:
     description: Minijuego Slender
-    usage: /slender [join <mapa> [coop|asim] | leave | list | stats | map … | hub …]
+    usage: /slender [join <mapa> [coop|asim] | leave | list | stats | paquete | map … | hub …]
     permission: slender.play
 permissions:
   slender.play:
