@@ -11,6 +11,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class NightPlanTest {
+    private static final SoloRules SOLO = new SoloRules(0.5, false, 8, 6.0, 3.0);
+
     private final NightPlan plan = new NightPlan(NightSettings.defaults());
 
     @Test
@@ -24,13 +26,28 @@ class NightPlanTest {
     /** 1.13: en solitario cada página empuja la mitad y la huida es más suave; la fase sigue sumando. */
     @Test
     void aloneTheNightPushesLess() {
-        SoloRules solo = new SoloRules(0.5, false, 8, 6.0);
+        SoloRules solo = SOLO;
         assertEquals(4.0, plan.aggression(1, 1, 2, 0, false), 1e-9);
         assertEquals(2.0, plan.aggression(1, 1, 2, 0, false, solo), 1e-9);
         assertEquals(6.0, plan.aggression(1, 2, 2, 0, true, solo), 1e-9);
         assertEquals(7.8, plan.aggression(7, 6, 6, 0, true, solo), 1e-9);
         assertTrue(DirectorMath.creepSpeedPerTick(plan.aggression(7, 6, 6, 0, true, solo)) * 20 < 4.3,
                 "ni en la última fase corre más que andando");
+    }
+
+    /**
+     * 1.17: el enfado por tiempo va al ritmo del reloj (×1,5 en solitario). Quien se pierde la fase entera sin una
+     * página se encuentra al mismo Slender que antes de 1.15 en la primera, y nunca a uno peor en las demás.
+     */
+    @Test
+    void lostForTheWholePhaseHeIsNotAngrierThanBefore115() {
+        double[] before115 = {3.0, 4.5, 5.0, 5.5, 7.0, 7.5, 9.0};
+        for (int phase = 1; phase <= 7; phase++) {
+            int clock = (int) Math.round(plan.timeSeconds(phase, plan.pages(phase, 1, 14)) * 1.5);
+            double end = plan.aggression(phase, 0, 4, clock / 1.5, false, SOLO);
+            assertTrue(end <= before115[phase - 1] + 1e-9, "fase " + phase + ": " + end);
+        }
+        assertEquals(3.0, plan.aggression(1, 0, 2, 420, false, SOLO), 1e-9);
     }
 
     /** Tabla de la spec §5.2 (14 sitios por sección). */
@@ -60,7 +77,7 @@ class NightPlanTest {
         assertEquals(0.0, plan.aggression(1, 0, 3, 0, false), 1e-9);
         assertEquals(11.0, plan.aggression(7, 3, 3, 0, false), 1e-9);
         assertEquals(11.8, plan.aggression(7, 0, 8, 0, true), 1e-9);
-        assertEquals(6.0, plan.aggression(3, 3, 6, 95, false), 1e-9);
+        assertEquals(6.0, plan.aggression(3, 3, 6, 130, false), 1e-9);
         assertEquals(1.48, plan.staticFactor(7), 1e-9);
         assertEquals(1.0, plan.staticFactor(1), 1e-9);
         assertTrue(plan.dormantAllowed(1));

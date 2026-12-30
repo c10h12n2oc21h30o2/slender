@@ -11,7 +11,8 @@ public record NightSettings(List<Integer> pagesBase, NavigableMap<Integer, Doubl
                             int timeBase, int timePerPage, double aggressionPerPhase, double escapePerPhase,
                             double staticPerPhase, int candlesStart, int candlesMax, int maxMembers, double frequencyPerPhase, Lights lights,
                             Sprint sprint, Heads heads, Flash flash, Mimic mimic, Chase chase, Altar altar, Snitch snitch,
-                            dev.two.slender.night.items.ItemSettings items, java.util.Map<String, Double> timeScale) {
+                            dev.two.slender.night.items.ItemSettings items, java.util.Map<String, Double> timeScale,
+                            double angerSeconds) {
 
     public record Lights(double radius, double minSec, double maxSec, double lookDrain) {
     }
@@ -91,7 +92,8 @@ public record NightSettings(List<Integer> pagesBase, NavigableMap<Integer, Doubl
                         r.d("caldero.pila", 50)),
                 new Snitch(r.d("snitch.cada-min", 120), r.d("snitch.cada-max", 240), r.d("snitch.dura", 45),
                         r.d("snitch.velocidad", 5.0), r.d("snitch.huye", 6), r.d("snitch.atrapa", 1.2)),
-                dev.two.slender.night.items.ItemSettings.from(c), timeScale(c));
+                dev.two.slender.night.items.ItemSettings.from(c), timeScale(c),
+                Math.max(10, r.d("enfado-cada", 125)));
     }
 
     /** La lista de escala-tiempo entera si está en el config (solo números positivos); si no, la de serie. */

@@ -17,12 +17,15 @@ game:
   escape-hint: true           # en la huida: campana desde la salida, chispas en la reja y flecha junto a la batería
   page-hint-seconds: 120      # sin coger páginas este tiempo, la más cercana susurra (cada 12-20 s, a 18 bloques); 0 = no
   end-seconds: 10
+  anger-seconds: 90           # sin coger páginas, Slender sube 1 de agresividad cada tanto (y ×tiempo-por-jugadores)
+  scares: 1                   # sustos: 1 = lo normal, 2 = el doble, 0 = ninguno (ni ruidos ni falsos Slender)
   batteries-per-game: 6
   solo:                       # si la partida empieza con un solo superviviente; con 2 o más no cambia nada
     page-weight: 0.5          # cuánto sube la agresividad cada página (1 = como en grupo)
     front-appear: false       # que Slender pueda aparecer justo delante
     escape-grace-seconds: 8   # segundos sin Slender al abrirse la salida
     escape-aggression: 6      # en la huida (en grupo, 10); con 8 o más corre más que andando
+    max-anger: 3              # lo más que se enfada por el tiempo sin páginas (perderse no lo convierte en cazador)
   coop:
     min-players: 1
     max-players: 8
@@ -54,8 +57,8 @@ slender:
   # mannequin (entidad con forma de jugador y skin) o enderman
   body: mannequin
   scale: 1.45
-  skin:
-    # Lo más fácil: /slender skin <cuenta de Java comprada que lleve la skin puesta> (funciona en servidores offline)
+  skin:                       # vacío: El Hueco, que va dentro del plugin
+    # Para ponerle otra, lo más fácil: /slender skin <cuenta de Java comprada que lleve la skin puesta> (funciona en servidores offline)
     # Nombre de una cuenta de Minecraft con la skin que quieras para Slender
     player: ""
     # O la textura directamente (value + signature de la propiedad "textures")
@@ -113,6 +116,7 @@ noche:
   tiempo-por-pagina: 90     # …más estos por página (y todo ×tiempo-por-jugadores)
   escala-tiempo: {hw_torres: 1.1}   # tiempo por página ×N en las secciones grandes (1 = sin escala)
   agresividad-por-fase: 0.5
+  enfado-cada: 125          # como game.anger-seconds, en la noche
   huida-por-fase: 0.3
   estatica-por-fase: 0.08
   velas-inicio: 2

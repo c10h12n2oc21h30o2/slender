@@ -1,5 +1,6 @@
 package dev.two.slender.game;
 
+import dev.two.slender.logic.Loudness;
 import dev.two.slender.map.Ambience;
 import dev.two.slender.map.BlockPos;
 import dev.two.slender.map.MapLight;
@@ -49,10 +50,15 @@ final class MapAmbience {
 
                 while(var6.hasNext()) {
                     SoundZone var7 = (SoundZone)var6.next();
-                    Sound var8 = this.sound(var7.sound());
+                    Location at = new Location(this.world, var7.center().x() + 0.5, var7.center().y() + 0.5, var7.center().z() + 0.5);
+                    boolean fixed = var7.radius() <= 10;
+                    // la mitad llegaba tan floja que no se oía: más fuerte, más cerca u otro parecido (1.17)
+                    Loudness.Placing how = Loudness.audible(var7.sound(), var7.volume(),
+                            fixed ? at.distance(var4.getEyeLocation()) : 4.0 + var2.nextDouble() * 6.0);
+                    Sound var8 = this.sound(how.sound());
                     if (var8 != null) {
-                        Location var9 = var7.radius() <= 10 ? new Location(this.world, (double)var7.center().x() + 0.5, (double)var7.center().y() + 0.5, (double)var7.center().z() + 0.5) : Atmosphere.around(var4, var2, 4.0 + var2.nextDouble() * 6.0);
-                        var4.playSound(var9, var8, SoundCategory.AMBIENT, var7.volume(), var7.pitch());
+                        var4.playSound(fixed ? Atmosphere.towards(var4, at, how.blocks()) : Atmosphere.around(var4, var2, how.blocks()),
+                                var8, SoundCategory.AMBIENT, (float) how.volume(), var7.pitch());
                     }
                 }
             }
@@ -120,20 +126,22 @@ final class MapAmbience {
         if (this.sounds.containsKey(var1)) {
             return (Sound)this.sounds.get(var1);
         } else {
-            Sound var2 = null;
-
-            try {
-                Object var4 = Sound.class.getField(var1).get((Object)null);
-                if (var4 instanceof Sound) {
-                    Sound var3 = (Sound)var4;
-                    var2 = var3;
-                }
-            } catch (ReflectiveOperationException var5) {
+            Sound var2 = named(var1);
+            if (var2 == null) {
                 this.plugin.getLogger().warning("Sonido desconocido en el mapa: " + var1);
             }
 
             this.sounds.put(var1, var2);
             return var2;
+        }
+    }
+
+    /** El sonido de esa constante de Bukkit, o null. */
+    static Sound named(String constant) {
+        try {
+            return (Sound) Sound.class.getField(constant).get(null);
+        } catch (ReflectiveOperationException e) {
+            return null;
         }
     }
 }

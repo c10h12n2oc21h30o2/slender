@@ -48,6 +48,18 @@ class ConfigFileTest {
         }
     }
 
+    /** 1.17: cada cuánto se enfada Slender si nadie coge páginas. */
+    @Test
+    void angerStepDefaults() {
+        for (YamlConfiguration y : List.of(load(), new YamlConfiguration())) {
+            assertEquals(90, new SlenderConfig(y).angerSeconds, 1e-9);
+            assertEquals(125, new SlenderConfig(y).night.angerSeconds(), 1e-9);
+        }
+        YamlConfiguration bad = load();
+        bad.set("game.anger-seconds", 0);
+        assertTrue(new SlenderConfig(bad).angerSeconds >= 10, "un 0 no puede enfadarlo del todo al instante");
+    }
+
     @Test
     void escapeHintCanBeTurnedOff() {
         YamlConfiguration y = load();
@@ -60,7 +72,7 @@ class ConfigFileTest {
     /** 1.13: reglas de quien juega solo, y la flecha a la salida. */
     @Test
     void soloRulesAndExitArrowDefaults() {
-        SoloRules want = new SoloRules(0.5, false, 8, 6.0);
+        SoloRules want = new SoloRules(0.5, false, 8, 6.0, 3.0);
         assertEquals(want, new SlenderConfig(load()).solo);
         assertEquals(want, new SlenderConfig(new YamlConfiguration()).solo, "sin las claves, lo mismo");
         YamlConfiguration y = load();

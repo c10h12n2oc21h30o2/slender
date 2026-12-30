@@ -66,6 +66,23 @@ public final class WayOut {
         return this.xs.length;
     }
 
+    /** Los sitios de pie a menos de radius (en plano) desde los que se llega a la salida: {x, y, z} de los pies (1.17). */
+    public List<double[]> around(double x, double y, double z, double radius) {
+        List<double[]> out = new ArrayList<>();
+        for (int cx = (int) Math.floor(x - radius); cx <= x + radius; cx++) {
+            for (int cz = (int) Math.floor(z - radius); cz <= z + radius; cz++) {
+                if (Math.hypot(cx + 0.5 - x, cz + 0.5 - z) <= radius) {
+                    for (int i : this.columns.getOrDefault(column(cx, cz), List.of())) {
+                        if (Float.isFinite(this.distance[i])) {
+                            out.add(new double[]{cx + 0.5, this.heights[i] / 16.0, cz + 0.5});
+                        }
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
     private static long column(int x, int z) {
         return (long) x << 32 | z & 0xFFFFFFFFL;
     }

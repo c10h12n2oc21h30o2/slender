@@ -272,7 +272,7 @@ public final class NightPowers {
                     body.moveTo(m, p.getLocation());
                 }
                 if (g.scares() != null) {
-                    g.scares().jumpscare(p);
+                    g.scares().jumpscare(p, g.tick(), g.random());
                 }
                 SurvivorState st = g.stateOf(p.getUniqueId());
                 if (st != null) {

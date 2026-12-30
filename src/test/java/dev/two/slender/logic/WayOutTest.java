@@ -46,6 +46,21 @@ class WayOutTest {
         return scene((x, z) -> true, sx, sz, ex, ez, rows);
     }
 
+    /** 1.17: dónde puede asomar el falso Slender: solo sitios andables desde los que se llega a la salida. */
+    @Test
+    void thePlacesAroundAreThoseConnectedToTheExit() {
+        WayOut way = scene(0, 0, 5, 0,
+                "..#...",
+                "..#.2.",
+                "......");
+        java.util.List<double[]> near = way.around(0.5, 1, 0.5, 2.3);
+        assertEquals(java.util.Set.of("0.5 1.0 0.5", "1.5 1.0 0.5", "0.5 1.0 1.5", "1.5 1.0 1.5", "0.5 1.0 2.5", "1.5 1.0 2.5"),
+                near.stream().map(c -> c[0] + " " + c[1] + " " + c[2]).collect(java.util.stream.Collectors.toSet()));
+        assertTrue(way.around(0.5, 1, 0.5, 30).size() > near.size());
+        assertTrue(way.around(200, 1, 200, 10).isEmpty());
+        assertEquals(5, scene(0, 0, 4, 0, "55555..").around(4, 6, 0.5, 30).size(), "del foso no se sale: ahí no");
+    }
+
     @Test
     void theDistanceIsTheWalkNotTheStraightLine() {
         WayOut.Way way = scene(0, 0, 5, 0,

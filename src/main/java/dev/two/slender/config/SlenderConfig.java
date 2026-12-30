@@ -71,6 +71,10 @@ public final class SlenderConfig {
     public final int pageHintSeconds;
     /** Reglas de quien juega solo (1.13). */
     public final SoloRules solo;
+    /** Segundos sin páginas por cada punto de enfado en una partida suelta (1.17); se alarga como el reloj. */
+    public final double angerSeconds;
+    /** Cuántos sustos: 1 = lo normal, 2 = el doble, 0 = ninguno (1.17). */
+    public final double scares;
 
     public SlenderConfig(FileConfiguration var1) {
         this.world = var1.getString("world", "slender");
@@ -132,7 +136,9 @@ public final class SlenderConfig {
         this.pageHintSeconds = var1.getInt("game.page-hint-seconds", 120);
         this.solo = new SoloRules(var1.getDouble("game.solo.page-weight", 0.5),
                 var1.getBoolean("game.solo.front-appear", false), var1.getInt("game.solo.escape-grace-seconds", 8),
-                var1.getDouble("game.solo.escape-aggression", 6.0));
+                var1.getDouble("game.solo.escape-aggression", 6.0), Math.max(0, var1.getDouble("game.solo.max-anger", 3.0)));
+        this.angerSeconds = Math.max(10, var1.getDouble("game.anger-seconds", 90.0));
+        this.scares = Math.max(0, Math.min(4, var1.getDouble("game.scares", 1.0)));
         List var2 = var1.getStringList("page-phrases");
         this.pagePhrases = var2.isEmpty() ? List.of("SIEMPRE MIRA") : List.copyOf(var2);
     }

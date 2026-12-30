@@ -13,12 +13,18 @@ public final class DirectorMath {
     }
 
     public static double aggression(int var0, double var1, boolean var3) {
-        return aggression(var0, var1, var3, SoloRules.GROUP);
+        return aggression(var0, var1, var3, SoloRules.GROUP, 90.0);
     }
 
-    public static double aggression(int pages, double secsSincePage, boolean escape, SoloRules rules) {
+    /** @param angerSeconds segundos sin páginas por cada punto de enfado */
+    public static double aggression(int pages, double secsSincePage, boolean escape, SoloRules rules, double angerSeconds) {
         return escape ? rules.escapeAggression()
-                : Math.min(8.0, pages * rules.pageWeight() + Math.floor(secsSincePage / 90.0));
+                : Math.min(8.0, pages * rules.pageWeight() + anger(secsSincePage, angerSeconds, rules));
+    }
+
+    /** Lo que se enfada por el tiempo sin que nadie encuentre una página. */
+    public static double anger(double secsSincePage, double angerSeconds, SoloRules rules) {
+        return Math.min(rules.maxAnger(), Math.floor(secsSincePage / angerSeconds));
     }
 
     public static double frontAppearChance(double aggression, SoloRules rules) {

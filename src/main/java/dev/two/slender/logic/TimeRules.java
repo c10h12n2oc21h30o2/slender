@@ -9,7 +9,12 @@ public final class TimeRules {
     }
 
     public static int scaled(int seconds, int players, NavigableMap<Integer, Double> byPlayers) {
+        return (int) Math.round(seconds * factor(players, byPlayers));
+    }
+
+    /** Cuánto se alarga el reloj con esos supervivientes (1 si la tabla está vacía). */
+    public static double factor(int players, NavigableMap<Integer, Double> byPlayers) {
         Map.Entry<Integer, Double> e = byPlayers.floorEntry(Math.max(1, players));
-        return e == null ? seconds : (int) Math.round(seconds * e.getValue());
+        return e == null ? 1.0 : e.getValue();
     }
 }

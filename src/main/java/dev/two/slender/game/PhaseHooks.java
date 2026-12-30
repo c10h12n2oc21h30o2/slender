@@ -17,6 +17,7 @@ public interface PhaseHooks {
 
     int timeSeconds(int pages);
 
+    /** @param secsSincePage al ritmo del reloj de la partida: con el tiempo ×1,5, cada segundo cuenta 1/1,5 */
     double aggression(int collected, int total, double secsSincePage, boolean escape, SoloRules rules);
 
     default boolean dormantAllowed() {

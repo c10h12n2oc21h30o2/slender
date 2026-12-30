@@ -1,5 +1,6 @@
 package dev.two.slender.listener;
 
+import com.destroystokyo.paper.event.player.PlayerStartSpectatingEntityEvent;
 import dev.two.slender.SlenderPlugin;
 import dev.two.slender.game.Game;
 import dev.two.slender.game.PhaseHooks;
@@ -279,6 +280,14 @@ public final class GameListener implements Listener {
                 }
             }
 
+        }
+    }
+
+    /** Un clic de susto no debe meterle la cámara dentro de El Hueco en mitad de su muerte. */
+    @EventHandler
+    public void onSpectate(PlayerStartSpectatingEntityEvent e) {
+        if (this.game(e.getPlayer()).filter(g -> g.dying(e.getPlayer().getUniqueId())).isPresent()) {
+            e.setCancelled(true);
         }
     }
 

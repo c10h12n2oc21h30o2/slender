@@ -69,6 +69,11 @@ public final class StaticModel {
         }
     }
 
+    /** Volumen del siseo de tele sin señal (0 a 1): con una pizca de estática todavía no suena (1.17). */
+    public double hiss() {
+        return this.value < 8 ? 0 : 0.08 + 0.92 * this.value / 100;
+    }
+
     private static double clamp(double var0) {
         return Math.max(0.0, Math.min(100.0, var0));
     }

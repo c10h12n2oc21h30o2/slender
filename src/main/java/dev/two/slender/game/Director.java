@@ -44,6 +44,9 @@ public final class Director {
     private double lureMin = 6;
     private double lureMax = 10;
     private boolean suspended;
+    /** ¿Quieto porque lo miran? Y desde cuándo puede volver a crujir. */
+    private boolean frozen;
+    private long creakAt;
     /** Lumos Máxima: hasta este tick Slender no aparece ni se mueve. */
     private long banishedUntil = Long.MIN_VALUE;
 
@@ -167,6 +170,7 @@ public final class Director {
 
                 } else {
                     boolean var14 = this.sight.observedByAny(var1, this.body.center(), this.body.head());
+                    this.creak(var1, var14, var7);
                     if (!var14 && var7 >= this.nextTeleport) {
                         if (!this.placeNearLure(var13, var1, var9)) {
                             this.teleport(var13, var1, var4, var9);
@@ -182,6 +186,22 @@ public final class Director {
                     }
 
                 }
+            }
+        }
+    }
+
+    /** Cruje al quedarse quieto porque lo miran y al echar a andar otra vez: se sabe que sigue ahí sin verlo (1.17). */
+    private void creak(List<Player> players, boolean seen, long tick) {
+        if (seen == this.frozen || tick < this.creakAt) {
+            return;
+        }
+        this.frozen = seen;
+        this.creakAt = tick + 60;
+        Location head = this.body.head();
+        for (Player p : players) {
+            if (p.getWorld() == head.getWorld() && p.getLocation().distance(head) < 24) {
+                p.playSound(Atmosphere.towards(p, head, 5), seen ? Sound.ENTITY_CREAKING_ACTIVATE : Sound.ENTITY_CREAKING_TWITCH,
+                        SoundCategory.HOSTILE, 1F, 0.6F);
             }
         }
     }
@@ -299,7 +319,8 @@ public final class Director {
             boolean var8 = var7 != null && DirectorMath.levelRank(var1.getLocation().getBlockY(), var7.getBlockY()) == 0;
             if (var8 && this.map.inBounds(var7.getX(), var7.getZ()) && this.sight.lineOfSight(var1.getEyeLocation(), var7.clone().add(0.0, 1.5, 0.0))) {
                 this.body.moveTo(var7, var1.getLocation());
-                var1.playSound(var1.getLocation(), Sound.ENTITY_ELDER_GUARDIAN_CURSE, SoundCategory.HOSTILE, 0.8F, 0.6F);
+                var1.playSound(var1.getLocation(), Sound.ENTITY_ELDER_GUARDIAN_CURSE, SoundCategory.HOSTILE, 1F, 0.6F);
+                var1.playSound(var1.getLocation(), Sound.BLOCK_END_PORTAL_SPAWN, SoundCategory.HOSTILE, 0.5F, 1.3F);
                 return;
             }
         }

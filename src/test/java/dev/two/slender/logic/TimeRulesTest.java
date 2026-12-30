@@ -20,6 +20,15 @@ class TimeRulesTest {
         assertEquals(1800, TimeRules.scaled(1200, 0, table), "sin supervivientes contados, como uno solo");
     }
 
+    /** 1.17: el mismo factor sirve para que el enfado de Slender vaya al ritmo del reloj. */
+    @Test
+    void theFactorAlone() {
+        assertEquals(1.5, TimeRules.factor(1, table), 1e-9);
+        assertEquals(1.1, TimeRules.factor(3, table), 1e-9);
+        assertEquals(1.0, TimeRules.factor(12, table), 1e-9);
+        assertEquals(1.0, TimeRules.factor(1, new TreeMap<>()), 1e-9);
+    }
+
     @Test
     void emptyTableLeavesTheTimeAlone() {
         assertEquals(1200, TimeRules.scaled(1200, 1, new TreeMap<>()));

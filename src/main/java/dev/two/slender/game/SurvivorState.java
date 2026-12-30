@@ -13,6 +13,10 @@ public final class SurvivorState {
     public boolean alive = true;
     public boolean escaped;
     public long nextHeartbeatTick;
+    /** Hasta este tick se le ve un chispazo de estática: acaba de ver a uno (1.17). */
+    public long glitchUntil;
+    /** Hasta cuándo dura el sonido de la mirada, que se pone una sola vez (1.17). */
+    public long stareUntil;
 
     public SurvivorState(UUID var1, SlenderConfig var2) {
         this(var1, var2, 1.0);
@@ -27,10 +31,5 @@ public final class SurvivorState {
 
     public boolean active() {
         return this.alive && !this.escaped;
-    }
-
-    /** Pasa a espectador 30 ticks después de morir salvo que lo hayan revivido entretanto (caldero). */
-    public static boolean becomesSpectator(SurvivorState st) {
-        return st == null || !st.alive;
     }
 }

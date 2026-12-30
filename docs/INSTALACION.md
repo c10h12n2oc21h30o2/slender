@@ -1,24 +1,49 @@
-# Instalar Slender (v1.16.1)
+# Instalar Slender (v1.17.0)
 
 1. Copia `Slender.jar` a la carpeta `plugins/` del servidor (desde tu PC):
    `scp C:\Users\kivi2\IdeaProjects\slender\Slender.jar USUARIO@IP:RUTA_DEL_SERVIDOR/plugins/`
-2. Reinicia el servidor (no uses /reload). `/version Slender` debe decir **1.16.1**.
+2. Reinicia el servidor (no uses /reload). `/version Slender` debe decir **1.17.0**.
 3. No hace falta importar `slender` en Multiverse: el plugin crea y carga el mundo él solo en cada arranque.
    (Si aun así lo quieres en Multiverse: `/mv import slender normal --generator Slender --skip-folder-check`,
    pero entonces Multiverse puede forzar modo supervivencia en ese mundo.)
 4. (Opcional) Grupo propio de Multiverse-Inventories para `slender`:
    `/mvinv create-group slender slender all`
    El plugin ya guarda y devuelve tu inventario al entrar y salir, así que esto es solo una capa extra.
-5. Skin de Slender (funciona aunque el servidor sea offline / AuthMe):
-   1. Con una cuenta de Java **comprada** (tuya o de un amigo), en el launcher oficial → Skins → añade
-      `el-hueco.png` (modelo clásico) y póntela.
+5. Slender sale ya como El Hueco (`docs/el-hueco.png`): su skin va dentro del plugin y no hay que hacer nada.
+   (Opcional) Para ponerle otra, aunque el servidor sea offline / AuthMe:
+   1. Con una cuenta de Java **comprada** (tuya o de un amigo), en el launcher oficial → Skins → añade la que quieras
+      (modelo clásico) y póntela.
    2. En el servidor (o en consola): `/slender skin <nombre de esa cuenta>`.
-   3. Esa cuenta ya puede volver a su skin de siempre: Slender se queda con El Hueco.
+   3. Esa cuenta ya puede volver a su skin de siempre: Slender se queda con la nueva.
    - Otras formas: entrar desde Bedrock con la skin puesta y escribir `/slender skin` sin nombre,
      o https://mineskin.org pegando *value* y *signature* en `slender.skin` del config.
-   Sin skin, Slender es un Enderman.
+   - Con `slender.body: enderman` en el config, es un Enderman.
 6. Genera el vestíbulo y los mapas (uno detrás de otro): `/slender build all`
    (solo el vestíbulo: `/slender build vestibulo`). Con las 7 secciones de Hogwarts, `all` tarda unos 25–35 min.
+
+## Novedades 1.17.0: que dé miedo
+
+Para tenerlo: cambia el jar y reinicia. No hay que reconstruir nada, y el config se completa solo.
+Si saltas desde la 1.16.0, haz además el `/slender build hw_ala_este` de la 1.16.1.
+
+- **Slender ya es El Hueco**, y no un Enderman. Si en el config hay otra skin puesta, manda esa.
+- **Morir se ve.** Se corta el sonido, te gira la cabeza hacia él, se te echa encima con la cara iluminada y todo se va
+  a negro. Son 2,5 s, y el resultado sale después. Antes la cara quedaba a menudo dentro de una pared o tapada por el
+  título.
+- **Los sustos llevan ritmo:** calma, ruidos cada vez más seguidos, cinco segundos de silencio, el susto y un respiro.
+  Uno cada dos minutos al empezar y cada minuto y pico al final. Si el Slender de verdad anda cerca, esperan.
+- **Cinco sustos que no se repiten hasta salir todos:** lo ves lejos; oyes pasos detrás y, si te giras, está ahí; se va
+  la linterna y al volver lo tienes delante; cruza de lado a lado; y, tras coger una página, está a tu espalda. Cada uno
+  ve los suyos, y no matan. `game.scares`: `2` = el doble, `0` = ninguno.
+- **Se oye lo que tenía que oírse.** La mitad de los ruidos propios de los mapas y el cuerno de la huida llegaban tan
+  flojos que no los oía nadie. Slender cruje al quedarse quieto y al echar a andar, la estática sisea más cuanto más
+  sube, y los ambientes ya no se amontonan. En Java se calla la música del juego durante la partida.
+- **Perderse ya no te condena jugando solo.** El enfado por no encontrar páginas va al ritmo del reloj de la partida y
+  suma 3 como mucho. En Terrenos llegaba a 7. Se ajusta con `game.anger-seconds`, `game.solo.max-anger` y
+  `noche.enfado-cada`.
+- **Los rótulos grandes caben en la pantalla**: si la frase es larga, va más pequeña o en dos veces.
+- **Registro:** al acabar cada partida, una línea en la consola con el tiempo, las páginas, de qué se ha muerto y los
+  sustos que han salido y se han visto.
 
 ## Novedades 1.16.1: la nota del gramófono
 

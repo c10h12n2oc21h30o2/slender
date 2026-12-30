@@ -10,6 +10,20 @@ class StaticModelTest {
         for (int i = 0; i < Math.round(seconds / 0.1); i++) m.update(0.1, looking, dist);
     }
 
+    /** 1.17: el siseo de tele sin señal sube con ella. */
+    @Test
+    void theHissGrowsWithIt() {
+        StaticModel m = model();
+        assertEquals(0, m.hiss(), 1e-9);
+        double before = 0;
+        for (int i = 0; i < 10; i++) {
+            m.bump(10);
+            assertTrue(m.hiss() > before, "a " + m.value());
+            before = m.hiss();
+        }
+        assertEquals(1, before, 1e-9);
+    }
+
     @Test
     void staringAtCloseRangeKillsInAFewSeconds() {
         StaticModel m = model();

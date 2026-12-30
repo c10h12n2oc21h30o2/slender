@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 
 /** 1.13: quien juega solo se enfrenta a un Slender menos agresivo. */
 class SoloRulesTest {
-    private static final SoloRules SOLO = new SoloRules(0.5, false, 8, 6.0);
+    private static final SoloRules SOLO = new SoloRules(0.5, false, 8, 6.0, 3.0);
 
     @Test
     void onlyAStartWithOneSurvivorGetsTheSoloRules() {
@@ -19,15 +19,30 @@ class SoloRulesTest {
 
     @Test
     void aloneEachPageWeighsHalfAndTheEscapeIsSofter() {
-        assertEquals(1.0, DirectorMath.aggression(2, 0, false, SOLO), 1e-9);
-        assertEquals(3.0, DirectorMath.aggression(2, 185, false, SOLO), 1e-9); // +1 por cada 90 s sin páginas
-        assertEquals(6.0, DirectorMath.aggression(8, 0, true, SOLO), 1e-9);
+        assertEquals(1.0, DirectorMath.aggression(2, 0, false, SOLO, 90), 1e-9);
+        assertEquals(3.0, DirectorMath.aggression(2, 185, false, SOLO, 90), 1e-9); // +1 por cada 90 s sin páginas
+        assertEquals(6.0, DirectorMath.aggression(8, 0, true, SOLO, 90), 1e-9);
+    }
+
+    /** 1.17: perderse no lo convierte en cazador; por tiempo, en solitario, no pasa de 3. */
+    @Test
+    void gettingLostAloneDoesNotMakeHimHunt() {
+        assertEquals(3.0, DirectorMath.aggression(0, 1800, false, SOLO, 90), 1e-9);
+        assertEquals(4.0, DirectorMath.aggression(2, 1800, false, SOLO, 90), 1e-9);
+    }
+
+    /** Cuántos segundos sin páginas lo enfadan un punto se elige en el config. */
+    @Test
+    void theAngerStepIsConfigurable() {
+        assertEquals(1.0, DirectorMath.aggression(0, 130, false, SoloRules.GROUP, 125), 1e-9);
+        assertEquals(0.0, DirectorMath.aggression(0, 120, false, SoloRules.GROUP, 125), 1e-9);
     }
 
     @Test
     void groupRulesKeepTheOldNumbers() {
-        assertEquals(3.0, DirectorMath.aggression(2, 95, false, SoloRules.GROUP), 1e-9);
-        assertEquals(10.0, DirectorMath.aggression(8, 0, true, SoloRules.GROUP), 1e-9);
+        assertEquals(3.0, DirectorMath.aggression(2, 95, false, SoloRules.GROUP, 90), 1e-9);
+        assertEquals(8.0, DirectorMath.aggression(2, 3600, false, SoloRules.GROUP, 90), 1e-9);
+        assertEquals(10.0, DirectorMath.aggression(8, 0, true, SoloRules.GROUP, 90), 1e-9);
         assertEquals(0.6, DirectorMath.frontAppearChance(10, SoloRules.GROUP), 1e-9);
     }
 
@@ -39,7 +54,7 @@ class SoloRulesTest {
     @Test
     void aloneHeIsSlowerThanWalkingDuringTheEscape() {
         // andando se va a 4,3 bloques/s; Slender avanza creepSpeedPerTick bloques por tick
-        double blocksPerSecond = DirectorMath.creepSpeedPerTick(DirectorMath.aggression(2, 0, true, SOLO)) * 20;
+        double blocksPerSecond = DirectorMath.creepSpeedPerTick(DirectorMath.aggression(2, 0, true, SOLO, 90)) * 20;
         assertTrue(blocksPerSecond < 4.3, "va a " + blocksPerSecond);
     }
 }
