@@ -74,6 +74,7 @@ public final class Game {
     private final List<Entity> corpses = new ArrayList();
     private final EscapeLedger escapes = new EscapeLedger();
     private final MapAmbience ambience;
+    private final SnowScreen snow;
     private final DeathScene deaths;
     /** De qué se ha muerto en esta partida, para la línea del registro. */
     private final Map<String, Integer> causes = new java.util.TreeMap<>();
@@ -146,7 +147,8 @@ public final class Game {
         Objects.requireNonNull(var10001);
         var10000.reserve(var10001::framePositions);
         this.ambience = new MapAmbience(var1, var7, var6.ambience());
-        this.deaths = new DeathScene(var1, var2, this.hud, this.pages::framePositions);
+        this.snow = new SnowScreen(var2);
+        this.deaths = new DeathScene(var1, var2, this.hud, this.snow, this.pages::framePositions);
     }
 
     public ArenaMap map() {
@@ -342,6 +344,7 @@ public final class Game {
 
             if (var5 != null) {
                 this.atmosphere.forget(var5);
+                this.snow.clear(var5);
                 this.hud.hide(var5);
                 this.teamRemove(var5);
                 if (var3 && (var2 == LeaveReason.COMMAND || var2 == LeaveReason.RESET)) {
@@ -598,6 +601,7 @@ public final class Game {
         }
 
         boolean var6 = this.body != null && this.body.alive();
+        boolean watched = false;
         Iterator var7 = var2.iterator();
 
         do {
@@ -607,6 +611,9 @@ public final class Game {
                 do {
                     do {
                         if (!var7.hasNext()) {
+                            if (var6) {
+                                this.body.animate(watched, this.tick);
+                            }
                             this.scares.tickApparitions(this.tick, this.tension(), this.random);
                             if (this.hooks != null) {
                                 this.hooks.onTick(this);
@@ -661,8 +668,10 @@ public final class Game {
                 this.effects.applyStamina(var8, var9, var8.isSprinting(), 0.1);
                 double var10 = var6 && this.body.location().getWorld() == var8.getWorld() ? this.body.location().distance(var8.getLocation()) : 999.0;
                 boolean var12 = var6 && this.sight.staticLook(var8, this.body.center(), this.body.head());
+                watched |= var12;
                 var9.stat.update(0.1, var12, var10, this.hooks != null ? this.hooks.staticRate(var8.getUniqueId()) : 1.0);
                 this.effects.applyStatic(var8, var9, this.tick);
+                this.snow.tick(var8, var9, this.tick, this.random);
                 this.atmosphere.heartbeat(var8, var9, var10, this.tick);
                 if (var9.stat.lethal()) {
                     this.kill(var8, "static");
@@ -1084,6 +1093,7 @@ public final class Game {
         }
         this.escapes.escaped(var1.getUniqueId());
         this.scares.forget(var1.getUniqueId());
+        this.snow.clear(var1);
         this.flashlights.clear(var1.getUniqueId(), this.online(), this.world);
         var1.setGameMode(GameMode.SPECTATOR);
         this.broadcast("escaped", "player", var1.getName());
@@ -1099,6 +1109,7 @@ public final class Game {
             }
             this.flashlights.clear(var1.getUniqueId(), this.online(), this.world);
             this.scares.forget(var1.getUniqueId());
+            this.snow.clear(var1);
             this.causes.merge("static".equals(var2) ? "estática" : "atrapado", 1, Integer::sum);
             List<Entity> hidden = new ArrayList<>();
             Entity corpse = this.spawnCorpse(var1);
@@ -1107,7 +1118,7 @@ public final class Game {
             }
             Location killer = null;
             if (this.body != null && this.body.alive()) {
-                hidden.add(this.body.entity());
+                hidden.addAll(this.body.entities());
                 if (this.body.location().distanceSquared(var1.getLocation()) < 144) {
                     killer = this.body.location();
                 }
@@ -1370,6 +1381,7 @@ public final class Game {
     private void cleanupWorld() {
         List var1 = this.online();
         this.deaths.clear();
+        this.online().forEach(this.snow::clear);
         this.pages.clear();
         this.batteries.clear();
         if (this.scares != null) {

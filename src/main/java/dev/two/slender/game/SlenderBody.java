@@ -2,38 +2,74 @@ package dev.two.slender.game;
 
 import com.destroystokyo.paper.profile.ProfileProperty;
 import dev.two.slender.config.SlenderConfig;
+import dev.two.slender.logic.FigureMotion;
+import dev.two.slender.logic.FigureShape;
+import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
+import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.entity.Display;
 import org.bukkit.entity.Enderman;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.util.Vector;
 
+/**
+ * Slender en el mundo. Son dos cosas en el mismo sitio (1.18): el muñeco, que es la referencia para las reglas y lo que ven
+ * los de Bedrock (y los de Java anterior a la 1.19.4), y la {@link SlenderFigure figura}, que ven los demás. Sin figura
+ * (slender.figura: false), el muñeco para todos.
+ */
 public final class SlenderBody {
     public static final String TAG = "slender_body";
     /** Dónde espera, bajo el suelo: un salto de más de 64 bloques el cliente no lo dibuja a trozos, y el sitio puede estar un piso más abajo. */
     static final double BELOW = 80;
+    /** El tamaño del muñeco con el que se hizo la figura. */
+    private static final double SCALE = 1.45;
     private final Plugin plugin;
     private final SlenderConfig cfg;
+    private final Random random = new Random();
+    /** A quién se le enseña, si no es a todos; y, si lo es, a quién se le ha dado ya lo suyo. */
+    private final List<Player> audience = new ArrayList<>();
+    private final Set<Integer> sorted = new HashSet<>();
+    private boolean everyone;
     private LivingEntity entity;
+    private SlenderFigure figure;
+    private FigureMotion motion = new FigureMotion();
+    private double stoop;
 
     public SlenderBody(Plugin var1, SlenderConfig var2) {
         this.plugin = var1;
         this.cfg = var2;
     }
 
-    public LivingEntity spawn(Location var1, boolean var2) {
+    public LivingEntity spawn(Location at, boolean visibleByDefault) {
+        this.create(at, visibleByDefault);
+        this.crouch(at);
+        this.pose(this.motion.jumped(), 0);
+        this.grow();
+        return this.entity;
+    }
+
+    private void create(Location var1, boolean var2) {
         this.remove();
         World var3 = var1.getWorld();
         Optional<SlenderSkin> skin = SlenderSkin.of(this.cfg.slenderBody, this.cfg.skinPlayer, this.cfg.skinValue, this.cfg.skinSignature);
@@ -64,19 +100,69 @@ public final class SlenderBody {
             var4.setBaseValue(this.entity instanceof Mannequin ? this.cfg.slenderScale : 0.95);
         }
 
-        return this.entity;
+        if (this.cfg.slenderFigure) {
+            this.everyone = var2;
+            this.motion = new FigureMotion();
+            this.stoop = 0;
+            this.figure = new SlenderFigure(this.plugin, this.cfg.slenderScale / SCALE, this.mask(), var1, this.motion.jumped(), d -> {
+                d.setVisibleByDefault(var2);
+                d.setPersistent(false);
+                d.getScoreboardTags().add(TAG);
+            });
+            this.sort();
+        }
     }
 
     /**
      * Lo crea bajo el suelo, para llevarlo a su sitio unos ticks después: recién creado sale con la piel de Alex
-     * hasta que el cliente carga la suya (1.17).
+     * hasta que el cliente carga la suya (1.17). De la figura, solo la máscara: el resto, con {@link #grow}.
      */
     public void prepare(Location at, boolean visibleByDefault) {
-        this.spawn(at.clone().subtract(0, BELOW, 0), visibleByDefault);
+        this.create(at.clone().subtract(0, BELOW, 0), visibleByDefault);
+    }
+
+    /** Le pone el cuerpo entero a la figura: son muchas piezas para tenerlas esperando, o para que no las vea nadie. */
+    public void grow() {
+        if (this.figure != null && (this.everyone || !this.audience.isEmpty())) {
+            List<Display> born = this.figure.grow();
+            this.audience.forEach(p -> born.forEach(d -> p.showEntity(this.plugin, d)));
+            if (this.everyone) {
+                this.players().filter(p -> !pieces(p)).forEach(p -> born.forEach(d -> p.hideEntity(this.plugin, d)));
+            }
+        }
+    }
+
+    /** Deja solo la máscara, que espera con la cara cargada. */
+    public void shrink() {
+        if (this.figure != null) {
+            this.figure.shrink();
+        }
+    }
+
+    /** La cara de la figura: la de la skin que haya puesta, o la de El Hueco. */
+    private ItemStack mask() {
+        ItemStack head = ItemStack.of(Material.PLAYER_HEAD);
+        SlenderSkin.of("", this.cfg.skinPlayer, this.cfg.skinValue, this.cfg.skinSignature)
+                .ifPresent(s -> head.setData(DataComponentTypes.PROFILE, profile(s)));
+        return head;
+    }
+
+    private Stream<Player> players() {
+        return this.entity.getWorld().getPlayers().stream();
+    }
+
+    /** Si es para todos, a cada uno lo suyo; también a quien llega con la partida empezada. */
+    private void sort() {
+        if (this.figure != null && this.everyone) {
+            this.players().filter(p -> this.sorted.add(p.getEntityId()) && !pieces(p)).forEach(p -> {
+                p.showEntity(this.plugin, this.entity);
+                this.figure.pieces().forEach(d -> p.hideEntity(this.plugin, d));
+            });
+        }
     }
 
     private void common(LivingEntity var1, boolean var2) {
-        var1.setVisibleByDefault(var2);
+        var1.setVisibleByDefault(var2 && !this.cfg.slenderFigure);
         var1.setInvulnerable(true);
         var1.setSilent(true);
         var1.setPersistent(false);
@@ -84,7 +170,7 @@ public final class SlenderBody {
         var1.setCollidable(false);
         var1.setRemoveWhenFarAway(false);
         var1.setCustomNameVisible(false);
-        var1.getScoreboardTags().add("slender_body");
+        var1.getScoreboardTags().add(TAG);
     }
 
     private static ResolvableProfile profile(SlenderSkin skin) {
@@ -104,6 +190,18 @@ public final class SlenderBody {
         return this.entity;
     }
 
+    /** Todo lo que es él: el muñeco y las piezas. */
+    public List<Entity> entities() {
+        List<Entity> out = new ArrayList<>();
+        if (this.entity != null) {
+            out.add(this.entity);
+        }
+        if (this.figure != null) {
+            out.addAll(this.figure.pieces());
+        }
+        return out;
+    }
+
     public Location location() {
         return this.entity.getLocation();
     }
@@ -115,6 +213,17 @@ public final class SlenderBody {
     /** De los pies al centro de la cara: un jugador la tiene a 28 px de 32; el Enderman, a la altura de los ojos. */
     public double faceHeight() {
         return this.entity instanceof Enderman ? this.entity.getEyeHeight() : 1.640625 * this.cfg.slenderScale;
+    }
+
+    /** ¿Sabe pintar las piezas? Los de Bedrock y los de un Java muy viejo, no: ven el muñeco. */
+    private static boolean pieces(Player p) {
+        return Clients.of(p).pieces();
+    }
+
+    /** Cuánto más adelante que la del muñeco lleva la cara la figura. */
+    public double lean(Player p) {
+        return this.figure == null || !pieces(p) ? 0
+                : FigureShape.FACE_FORWARD * this.cfg.slenderScale / SCALE - 0.25 * this.cfg.slenderScale;
     }
 
     public Location center() {
@@ -136,7 +245,56 @@ public final class SlenderBody {
             }
 
             var3.setPitch(0.0F);
-            this.entity.teleport(var3);
+            this.crouch(var3);
+            this.put(var3);
+            this.sort();
+        }
+    }
+
+    /** Tal cual, sin mirar si cabe de pie. */
+    public void put(Location at) {
+        if (this.alive()) {
+            this.entity.teleport(at);
+            if (this.figure != null && this.figure.moveTo(at)) {
+                this.figure.pose(this.motion.jumped(), 0);
+            }
+        }
+    }
+
+    /** A esperar bajo ese sitio. */
+    public void sink(Location under) {
+        this.put(under.clone().subtract(0, BELOW, 0));
+    }
+
+    /** Bajo un techo de dos bloques se agacha: de pie, la cabeza quedaría dentro. */
+    private void crouch(Location feet) {
+        if (this.cfg.slenderFigure) {
+            Block b = feet.getBlock();
+            double room = 3;
+            for (int up = 2; up >= 1; up--) {
+                room = b.getRelative(0, up, 0).isPassable() ? room : b.getY() + up - feet.getY();
+            }
+            this.stoop = FigureShape.stoop(room / (this.cfg.slenderScale / SCALE));
+            this.motion.stoop(this.stoop);
+        }
+    }
+
+    /** Cada 2 ticks. seen: alguien lo está mirando. */
+    public void animate(boolean seen, long tick) {
+        if (this.figure != null && this.alive()) {
+            this.motion.step(seen, tick, this.random).ifPresent(s -> this.figure.pose(s.pose(), s.ticks()));
+        }
+    }
+
+    /** Con las manos por delante (persiguiendo) o caídas. */
+    public void reach(double reach) {
+        this.motion.reach(reach);
+    }
+
+    /** Esa postura en esos ticks (los sustos y la muerte llevan su propio guion). */
+    public void pose(FigureShape.Pose p, int ticks) {
+        if (this.figure != null && this.alive()) {
+            this.figure.pose(new FigureShape.Pose(p.open(), p.wave(), p.tilt(), p.reach(), Math.max(p.stoop(), this.stoop)), ticks);
         }
     }
 
@@ -144,19 +302,27 @@ public final class SlenderBody {
     public void face(float yaw) {
         if (this.alive()) {
             this.entity.setRotation(Location.normalizeYaw(yaw), 0F);
+            if (this.figure != null) {
+                this.figure.turn(Location.normalizeYaw(yaw));
+            }
         }
     }
 
     public void showTo(Player var1) {
         if (this.alive()) {
-            var1.showEntity(this.plugin, this.entity);
+            if (this.figure == null || !pieces(var1)) {
+                var1.showEntity(this.plugin, this.entity);
+            } else {
+                this.audience.add(var1);
+                this.figure.pieces().forEach(d -> var1.showEntity(this.plugin, d));
+            }
         }
 
     }
 
     public void hideFrom(Player var1) {
         if (this.alive()) {
-            var1.hideEntity(this.plugin, this.entity);
+            this.entities().forEach(e -> var1.hideEntity(this.plugin, e));
         }
 
     }
@@ -165,8 +331,14 @@ public final class SlenderBody {
         if (this.entity != null) {
             this.entity.remove();
         }
+        if (this.figure != null) {
+            this.figure.remove();
+        }
 
         this.entity = null;
+        this.figure = null;
+        this.audience.clear();
+        this.sorted.clear();
     }
 
     public static Location ground(Location var0, int var1, int var2) {

@@ -15,6 +15,8 @@ public final class SurvivorState {
     public long nextHeartbeatTick;
     /** Hasta este tick se le ve un chispazo de estática: acaba de ver a uno (1.17). */
     public long glitchUntil;
+    /** Hasta cuándo se corta la señal: el falso acaba de desaparecer. */
+    public long cutUntil;
     /** Hasta cuándo dura el sonido de la mirada, que se pone una sola vez (1.17). */
     public long stareUntil;
 

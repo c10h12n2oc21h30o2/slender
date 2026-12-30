@@ -47,6 +47,8 @@ static:
   proximity-rate: 25
   proximity-radius: 6
   decay-rate: 10
+  # Nieve de tele a pantalla completa según sube la estática (solo la ven los de Java; no hace falta paquete de recursos)
+  nieve: true
 
 stamina:
   drain-per-second: 12.5
@@ -54,7 +56,9 @@ stamina:
   recover-at: 30
 
 slender:
-  # mannequin (entidad con forma de jugador y skin) o enderman
+  # La figura encorvada con tentáculos, hecha de piezas, que ven los de Java. Con false, todos ven lo que diga body
+  figura: true
+  # mannequin (entidad con forma de jugador y skin) o enderman: lo que ven los de Bedrock
   body: mannequin
   scale: 1.45
   skin:                       # vacío: El Hueco, que va dentro del plugin

@@ -1,25 +1,44 @@
-# Instalar Slender (v1.17.0)
+# Instalar Slender (v1.18.0)
 
 1. Copia `Slender.jar` a la carpeta `plugins/` del servidor (desde tu PC):
    `scp C:\Users\kivi2\IdeaProjects\slender\Slender.jar USUARIO@IP:RUTA_DEL_SERVIDOR/plugins/`
-2. Reinicia el servidor (no uses /reload). `/version Slender` debe decir **1.17.0**.
+2. Reinicia el servidor (no uses /reload). `/version Slender` debe decir **1.18.0**.
 3. No hace falta importar `slender` en Multiverse: el plugin crea y carga el mundo él solo en cada arranque.
    (Si aun así lo quieres en Multiverse: `/mv import slender normal --generator Slender --skip-folder-check`,
    pero entonces Multiverse puede forzar modo supervivencia en ese mundo.)
 4. (Opcional) Grupo propio de Multiverse-Inventories para `slender`:
    `/mvinv create-group slender slender all`
    El plugin ya guarda y devuelve tu inventario al entrar y salir, así que esto es solo una capa extra.
-5. Slender sale ya como El Hueco (`docs/el-hueco.png`): su skin va dentro del plugin y no hay que hacer nada.
-   (Opcional) Para ponerle otra, aunque el servidor sea offline / AuthMe:
+5. Slender sale ya con su figura de tentáculos y la máscara de El Hueco (`docs/el-hueco.png`), que va dentro del
+   plugin: no hay que hacer nada. Los de Bedrock ven a El Hueco entero.
+   (Opcional) Para ponerle otra skin, aunque el servidor sea offline / AuthMe (la figura usa solo la cara):
    1. Con una cuenta de Java **comprada** (tuya o de un amigo), en el launcher oficial → Skins → añade la que quieras
       (modelo clásico) y póntela.
    2. En el servidor (o en consola): `/slender skin <nombre de esa cuenta>`.
    3. Esa cuenta ya puede volver a su skin de siempre: Slender se queda con la nueva.
    - Otras formas: entrar desde Bedrock con la skin puesta y escribir `/slender skin` sin nombre,
      o https://mineskin.org pegando *value* y *signature* en `slender.skin` del config.
-   - Con `slender.body: enderman` en el config, es un Enderman.
+   - Con `slender.body: enderman` en el config, los que no ven la figura ven un Enderman (y todos, si además pones
+     `slender.figura: false`).
 6. Genera el vestíbulo y los mapas (uno detrás de otro): `/slender build all`
    (solo el vestíbulo: `/slender build vestibulo`). Con las 7 secciones de Hogwarts, `all` tarda unos 25–35 min.
+
+## Novedades 1.18.0: ya no es un muñeco, y la estática se ve
+
+Para tenerlo: cambia el jar y reinicia. No hay que reconstruir nada, y el config se completa solo.
+Si saltas desde la 1.16.0, haz además el `/slender build hw_ala_este` de la 1.16.1.
+
+- **Slender tiene forma propia** (`docs/la-figura.png`): encorvado, cuello largo, la máscara ladeada, garras y ocho
+  tentáculos. Recogido mientras nadie lo mira; al mirarlo se abre. Cuando te persigue o te atrapa, las garras van por
+  delante. No hay que descargar nada.
+- **Nieve de tele a pantalla completa:** motas con poca estática, ráfagas a partir de la mitad y casi todo el rato cuando
+  estás a punto de morir. También al desaparecer un susto y al final de la muerte.
+- **Las reglas son las mismas:** las distancias, la velocidad y lo que tarda en subir la estática no cambian. Eso sí, con
+  la estática alta se ve peor.
+- **En Bedrock** sigue saliendo El Hueco y no hay nieve: el móvil no pinta ninguna de las dos cosas. En Java, la figura
+  pide la 1.19.4 y la nieve la 1.21.2.
+- **Para apagarlo:** `slender.figura: false` (vuelve el muñeco para todos) y `static.nieve: false`, y `/slender reload`.
+- **Epilepsia:** la nieve nunca pasa de tres destellos por segundo, pero si a alguien le molesta, quítala.
 
 ## Novedades 1.17.0: que dé miedo
 

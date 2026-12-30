@@ -1,5 +1,7 @@
 package dev.two.slender.logic;
 
+import java.util.Optional;
+
 /**
  * El guion de la muerte (1.17), tick a tick: te gira la cabeza, lo ves plantado en lo oscuro, se te echa encima, te
  * mira y todo se va a negro. Las distancias, del ojo al centro de la figura. Puro.
@@ -15,6 +17,8 @@ public final class DeathShot {
     public static final double FAR = 2.3;
     public static final double NEAR = 0.88;
     public static final double CLOSEST = 0.74;
+    /** Cada cuántos ticks tuerce la cabeza cuando ya lo tiene. */
+    private static final int SPASM = 6;
     /** Lo que ocupa la cabeza por detrás de su centro, para no meterla en la pared. */
     public static final double HEAD = 0.4;
 
@@ -53,6 +57,26 @@ public final class DeathShot {
             return 6;
         }
         return t == 27 || t == 28 || t == 37 || t == 38 ? 3 : 15;
+    }
+
+    /** La postura que empieza en ese tick (1.18): abre los tentáculos, se lanza con las manos por delante y da espasmos. */
+    public static Optional<FigureMotion.Step> pose(int t) {
+        if (t == SEEN + 1) {
+            return step(new FigureShape.Pose(1, 0, 24, 0, 0), LUNGE - t);
+        }
+        if (t == LUNGE) {
+            return step(new FigureShape.Pose(1.2, 1, 12, 1, 0), HIT - t);
+        }
+        int held = t - HIT;
+        if (held > 0 && t < BLACK && held % SPASM == 0) {
+            int n = held / SPASM;
+            return step(new FigureShape.Pose(1.2, 1 + n * 1.3, n % 2 == 0 ? 20 : -22, 1, 0), 3);
+        }
+        return Optional.empty();
+    }
+
+    private static Optional<FigureMotion.Step> step(FigureShape.Pose pose, int ticks) {
+        return Optional.of(new FigureMotion.Step(pose, ticks));
     }
 
     /**

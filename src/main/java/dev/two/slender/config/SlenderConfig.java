@@ -36,6 +36,8 @@ public final class SlenderConfig {
     public final double staticProximityRate;
     public final double staticProximityRadius;
     public final double staticDecayRate;
+    /** La nieve de tele a pantalla completa. */
+    public final boolean staticSnow;
     public final double staminaDrain;
     public final double staminaRegen;
     public final double staminaRecoverAt;
@@ -44,6 +46,8 @@ public final class SlenderConfig {
     public final String skinValue;
     public final String skinSignature;
     public final double slenderScale;
+    /** La figura por piezas que ven los de Java. */
+    public final boolean slenderFigure;
     public final double observeHalfAngle;
     public final double observeMaxDistance;
     public final double catchDistance;
@@ -104,11 +108,13 @@ public final class SlenderConfig {
         this.staticProximityRate = var1.getDouble("static.proximity-rate", 25.0);
         this.staticProximityRadius = var1.getDouble("static.proximity-radius", 6.0);
         this.staticDecayRate = var1.getDouble("static.decay-rate", 10.0);
+        this.staticSnow = var1.getBoolean("static.nieve", true);
         this.staminaDrain = var1.getDouble("stamina.drain-per-second", 12.5);
         this.staminaRegen = var1.getDouble("stamina.regen-per-second", 8.0);
         this.staminaRecoverAt = var1.getDouble("stamina.recover-at", 30.0);
         this.slenderBody = var1.getString("slender.body", "mannequin");
         this.slenderScale = var1.getDouble("slender.scale", 1.45);
+        this.slenderFigure = var1.getBoolean("slender.figura", true);
         this.skinPlayer = var1.getString("slender.skin.player", "");
         this.skinValue = var1.getString("slender.skin.value", "");
         this.skinSignature = var1.getString("slender.skin.signature", "");

@@ -67,6 +67,41 @@ class DeathShotTest {
         }
     }
 
+    /** 1.18: sale recogido, abre los tentáculos, se lanza con las manos por delante y no te suelta. */
+    @Test
+    void theFigureOpensAndGrabs() {
+        for (int t = 0; t <= DeathShot.SEEN; t++) {
+            assertTrue(DeathShot.pose(t).isEmpty(), "antes de verlo, quieto: " + t);
+        }
+        int busy = 0;
+        double open = 0;
+        double reach = 0;
+        int spasms = 0;
+        double tilt = 0;
+        for (int t = 0; t < DeathShot.BLACK; t++) {
+            java.util.Optional<FigureMotion.Step> s = DeathShot.pose(t);
+            if (s.isPresent()) {
+                assertTrue(t >= busy, "se pisan dos posturas en " + t);
+                busy = t + s.get().ticks();
+                open = s.get().pose().open();
+                reach = s.get().pose().reach();
+                spasms += t > DeathShot.HIT && Math.abs(s.get().pose().tilt() - tilt) > 20 ? 1 : 0;
+                tilt = s.get().pose().tilt();
+            }
+            if (t == DeathShot.LUNGE - 1) {
+                assertTrue(open > 0.8 && busy <= DeathShot.LUNGE, "abierto antes de lanzarse");
+                assertEquals(0, reach, 1e-9);
+            } else if (t >= DeathShot.LUNGE) {
+                assertEquals(1, reach, 1e-9, "no te suelta: " + t);
+            }
+            if (t == DeathShot.LUNGE) {
+                assertTrue(busy <= DeathShot.HIT, "te tiene cuando te alcanza");
+            }
+        }
+        assertTrue(spasms >= 3, "la cabeza da espasmos: " + spasms);
+        assertTrue(DeathShot.pose(DeathShot.BLACK).isEmpty(), "en negro ya no está");
+    }
+
     @Test
     void hePrefersWhereYouAreLookingIfHeFits() {
         double[] room = new double[24];

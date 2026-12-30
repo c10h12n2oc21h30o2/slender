@@ -351,6 +351,7 @@ public final class NightPowers {
                 && g.random().nextDouble() < this.s.chase().chance() * this.freq(Ability.CHASE)
                 && this.clock.lock(Ability.CHASE)) {
             this.chaseTarget = target.getUniqueId();
+            body.reach(0.8);
             this.chaseUntil = now + this.s.chase().duration();
             d.suspend(true);
         }

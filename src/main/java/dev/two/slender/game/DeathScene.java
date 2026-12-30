@@ -3,6 +3,7 @@ package dev.two.slender.game;
 import dev.two.slender.config.SlenderConfig;
 import dev.two.slender.logic.DeathShot;
 import dev.two.slender.logic.LightDiff;
+import dev.two.slender.logic.Snow;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -44,12 +45,14 @@ public final class DeathScene {
     private final Hud hud;
     /** Celdas donde no se puede poner una luz falsa (los marcos de las páginas). */
     private final Supplier<Set<Long>> reserved;
+    private final SnowScreen snow;
     private final Map<UUID, Shot> shots = new HashMap<>();
 
-    public DeathScene(Plugin plugin, SlenderConfig cfg, Hud hud, Supplier<Set<Long>> reserved) {
+    DeathScene(Plugin plugin, SlenderConfig cfg, Hud hud, SnowScreen snow, Supplier<Set<Long>> reserved) {
         this.plugin = plugin;
         this.cfg = cfg;
         this.hud = hud;
+        this.snow = snow;
         this.reserved = reserved;
     }
 
@@ -140,6 +143,7 @@ public final class DeathScene {
             if (this.t < DeathShot.BLACK) {
                 this.look();
                 this.pose();
+                DeathScene.this.snow.show(this.p, Snow.dying(this.t));
             }
             if (this.t == DeathShot.LUNGE) {
                 this.sound(Sound.ENTITY_GHAST_SCREAM, 1F, 0.55F);
@@ -176,6 +180,7 @@ public final class DeathScene {
             this.hidden.forEach(e -> this.p.hideEntity(DeathScene.this.plugin, e));
             this.actor.prepare(this.place(0, 0), false);
             this.actor.showTo(this.p);
+            this.actor.grow();
             this.sound(Sound.BLOCK_BEACON_DEACTIVATE, 1F, 0.5F);
             this.sound(Sound.ENTITY_CREAKING_ACTIVATE, 1F, 0.6F);
         }
@@ -197,11 +202,18 @@ public final class DeathScene {
         /** Se planta, se lanza y se le queda mirando con espasmos. */
         void pose() {
             boolean near = this.t > DeathShot.HIT;
-            if (this.t < DeathShot.SEEN || near && this.t % 3 != 0) {
+            if (this.t < DeathShot.SEEN) {
                 return;
             }
+            if (!near || this.t % 3 == 0) {
+                this.stand(near);
+            }
+            DeathShot.pose(this.t).ifPresent(s -> this.actor.pose(s.pose(), s.ticks()));
+        }
+
+        void stand(boolean near) {
             Location l = this.place(near ? jitter(0.03) : 0, near ? jitter(9) : 0);
-            this.actor.entity().teleport(l);
+            this.actor.put(l);
             if (this.t == DeathShot.LUNGE + 1) {
                 this.actor.entity().swingMainHand();
                 this.actor.entity().swingOffHand();
@@ -211,7 +223,7 @@ public final class DeathScene {
 
         Location place(double side, double twist) {
             double r = Math.toRadians(this.yaw);
-            double d = DeathShot.distance(this.t, this.start);
+            double d = DeathShot.distance(this.t, this.start) + this.actor.lean(this.p);
             return new Location(this.at.getWorld(), this.eye.getX() - Math.sin(r) * d + Math.cos(r) * side,
                     this.eye.getY() - this.actor.faceHeight(), this.eye.getZ() + Math.cos(r) * d + Math.sin(r) * side,
                     Location.normalizeYaw((float) (this.yaw + 180 + twist)), (float) (twist * 0.6));
@@ -260,6 +272,7 @@ public final class DeathScene {
             this.p.stopAllSounds();
             this.sound(Sound.ENTITY_ZOMBIE_BREAK_WOODEN_DOOR, 1F, 0.5F);
             this.actor.remove();
+            DeathScene.this.snow.clear(this.p);
             this.p.setWorldBorder(null);
             this.dark();
             Location cell = this.eye.toLocation(this.at.getWorld()).getBlock().getLocation();
@@ -286,6 +299,7 @@ public final class DeathScene {
                 return;
             }
             this.dark();
+            DeathScene.this.snow.clear(this.p);
             this.fakes.forEach(this.p::sendBlockChange);
             this.p.setWorldBorder(null);
             this.p.removePotionEffect(PotionEffectType.BLINDNESS);

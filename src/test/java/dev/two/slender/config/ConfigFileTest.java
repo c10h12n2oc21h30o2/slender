@@ -48,6 +48,21 @@ class ConfigFileTest {
         }
     }
 
+    /** 1.18: la figura y la nieve, puestas; y se pueden quitar. */
+    @Test
+    void figureAndSnowAreOnByDefault() {
+        for (YamlConfiguration y : List.of(load(), new YamlConfiguration())) {
+            assertTrue(new SlenderConfig(y).slenderFigure);
+            assertTrue(new SlenderConfig(y).staticSnow);
+        }
+        YamlConfiguration off = load();
+        off.set("slender.figura", false);
+        off.set("static.nieve", false);
+        assertFalse(new SlenderConfig(off).slenderFigure);
+        assertFalse(new SlenderConfig(off).staticSnow);
+        assertTrue(load().isSet("slender.figura") && load().isSet("static.nieve"), "a la vista en el config.yml");
+    }
+
     /** 1.17: cada cuánto se enfada Slender si nadie coge páginas. */
     @Test
     void angerStepDefaults() {

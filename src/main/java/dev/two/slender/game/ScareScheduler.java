@@ -6,6 +6,7 @@ import dev.two.slender.logic.Cue;
 import dev.two.slender.logic.Deck;
 import dev.two.slender.logic.DeathShot;
 import dev.two.slender.logic.FearPacer;
+import dev.two.slender.logic.FigureShape;
 import dev.two.slender.logic.LightDiff;
 import dev.two.slender.logic.Loudness;
 import dev.two.slender.logic.Stage;
@@ -18,6 +19,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -51,21 +53,26 @@ public final class ScareScheduler {
      * en plena cara (solo el imitador de la noche).
      */
     public enum Scare {
-        FAR("lejos", 14, 16, 160), BEHIND("espalda", 26, 12, 180), BLACKOUT("apagón", 40, 14, 20),
-        CROSSING("cruce", 40, 0, 0), PAGE("página", 26, 14, 200),
-        FACE("cara", 0, 12, 0);
+        FAR("lejos", 14, 16, 160, 0.12, 0), BEHIND("espalda", 26, 12, 180, 0.4, 0.5), BLACKOUT("apagón", 40, 14, 20, 0.8, 0.35),
+        CROSSING("cruce", 40, 0, 0, 0.7, 0), PAGE("página", 26, 14, 200, 0.4, 0.5),
+        FACE("cara", 0, 12, 0, 1.2, 1);
 
         final String label;
         /** A cuántos grados del centro cuenta como visto, cuánto se queda desde entonces y cuánto espera (ticks). */
         final double cone;
         final int stay;
         final int patience;
+        /** Cómo de abiertos lleva los tentáculos al asomar, y cuánto alarga las manos al verlo. */
+        final double open;
+        final double reach;
 
-        Scare(String label, double cone, int stay, int patience) {
+        Scare(String label, double cone, int stay, int patience, double open, double reach) {
             this.label = label;
             this.cone = cone;
             this.stay = stay;
             this.patience = patience;
+            this.open = open;
+            this.reach = reach;
         }
     }
 
@@ -103,6 +110,8 @@ public final class ScareScheduler {
     private static final double REAL_NEAR = 18;
     /** Los ticks que se le dan para girarse antes de asomar: así llega ya mirándole. */
     private static final int TURN = 6;
+    /** Los que tarda en echársele encima con los tentáculos al verlo. */
+    private static final int UNFOLD = 8;
     /** El falso no sube la estática por encima de esto: asusta, no mata. */
     private static final double STATIC_CAP = 55;
     private final Plugin plugin;
@@ -162,7 +171,7 @@ public final class ScareScheduler {
             Location b = this.body.location();
             double down = at.getY() - b.getY() - SlenderBody.BELOW;
             if (this.show == null && (Math.abs(down) > 8 || Math.hypot(at.getX() - b.getX(), at.getZ() - b.getZ()) > 32)) {
-                this.body.entity().teleport(at.subtract(0, SlenderBody.BELOW, 0));
+                this.body.sink(at);
             }
         }
     }
@@ -250,6 +259,7 @@ public final class ScareScheduler {
             case CROSSING, FACE -> TURN;
         };
         h.show = new Show(kind, tick + delay);
+        h.body.grow();
         h.pacer.launched(tick / 20.0);
         if (kind == Scare.BEHIND) {
             this.steps(p, 9, 1.5, 5, 9);
@@ -346,6 +356,9 @@ public final class ScareScheduler {
             s.onScreen += this.sight.looksAt(p, 45, 48, h.body.center(), h.body.head()) ? 2 : 0;
             if (d < 4 || s.onScreen >= 30 || this.sight.looksAt(p, s.kind.cone, 48, h.body.center(), h.body.head())) {
                 s.seen = tick;
+                if (s.kind != Scare.CROSSING) {
+                    h.body.pose(new FigureShape.Pose(1.1, rnd.nextDouble() * 6, -24, s.kind.reach, 0), UNFOLD);
+                }
                 this.count.get(s.kind)[1]++;
                 this.sting(h, s, p, tick);
             } else if (s.kind != Scare.CROSSING && shown >= s.kind.patience) {
@@ -354,7 +367,7 @@ public final class ScareScheduler {
                 this.lure(h, s, p);
             }
         } else if (s.kind != Scare.CROSSING && (tick - s.seen >= s.kind.stay || d < 3 && s.kind != Scare.FACE)) {
-            this.blink(p);
+            this.blink(p, tick);
             this.finish(h, p, tick, tension);
         }
     }
@@ -365,6 +378,7 @@ public final class ScareScheduler {
         }
         if (s.kind == Scare.FACE) {
             this.inHisFace(h, s, p);
+            h.body.pose(new FigureShape.Pose(1.2, 0, 24, s.kind.reach, 0), 0);
             this.placed(s, tick);
             return true;
         }
@@ -390,6 +404,9 @@ public final class ScareScheduler {
     private void stand(Haunted h, Show s, Player p, double[] c) {
         Location at = new Location(p.getWorld(), c[0], c[1], c[2]);
         h.body.moveTo(at, p.getLocation());
+        // en cada sitio, los tentáculos y la cabeza de otra manera: nunca se le ve moverlos
+        ThreadLocalRandom rnd = ThreadLocalRandom.current();
+        h.body.pose(new FigureShape.Pose(s.kind.open, rnd.nextDouble(6), rnd.nextBoolean() ? 24 : -24, 0, 0), 0);
         this.lamp(s, p, at.add(0, 2.3, 0), s.kind == Scare.BLACKOUT ? 12 : 9);
     }
 
@@ -400,7 +417,7 @@ public final class ScareScheduler {
             return false;
         }
         if (shown % 8 == 6) {
-            h.body.entity().teleport(h.body.location().subtract(0, SlenderBody.BELOW, 0));
+            h.body.sink(h.body.location());
         } else if (shown % 8 == 0 && shown > 0) {
             this.stand(h, s, p, s.walk.get(i));
             p.playSound(Atmosphere.towards(p, h.body.head(), 5), Sound.ENTITY_CREAKING_TWITCH, SoundCategory.HOSTILE, 1F, 0.8F);
@@ -459,8 +476,12 @@ public final class ScareScheduler {
         }
     }
 
-    /** Un parpadeo a oscuras y ya no está (la ceguera solo tapa de verdad mientras le quedan más de 20 ticks). */
-    private void blink(Player p) {
+    /** Un corte de señal a oscuras y ya no está (la ceguera solo tapa de verdad mientras le quedan más de 20 ticks). */
+    private void blink(Player p, long tick) {
+        SurvivorState st = this.states.apply(p.getUniqueId());
+        if (st != null) {
+            st.cutUntil = tick + 6;
+        }
         p.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 26, 0, false, false, false));
         this.flashlights.flicker(p.getUniqueId(), 8);
         p.playSound(p.getLocation(), Sound.BLOCK_RESPAWN_ANCHOR_DEPLETE, SoundCategory.HOSTILE, 0.5F, 0.6F);
@@ -481,11 +502,12 @@ public final class ScareScheduler {
     private void takeAway(Haunted h, Player p) {
         Show s = h.show;
         h.show = null;
+        if (s != null) {
+            h.body.shrink();
+        }
         if (s != null && s.placed >= 0 && p != null) {
             this.lampOff(s, p);
-            if (h.body.alive()) {
-                h.body.entity().teleport(p.getLocation().subtract(0, SlenderBody.BELOW, 0));
-            }
+            h.body.sink(p.getLocation());
         }
     }
 
@@ -503,7 +525,8 @@ public final class ScareScheduler {
         dir = dir.lengthSquared() < 1e-6 ? new Vector(0, 0, 1) : dir.normalize();
         RayTraceResult wall = eye.getWorld().rayTraceBlocks(eye, dir, 2, FluidCollisionMode.NEVER, true);
         double room = wall == null ? 2 : wall.getHitPosition().distance(eye.toVector());
-        Location at = eye.clone().add(dir.multiply(Math.max(DeathShot.CLOSEST, Math.min(DeathShot.NEAR, room - DeathShot.HEAD))));
+        Location at = eye.clone().add(dir.multiply(Math.max(DeathShot.CLOSEST, Math.min(DeathShot.NEAR, room - DeathShot.HEAD))
+                + h.body.lean(p)));
         at.setY(eye.getY() - h.body.faceHeight());
         h.body.moveTo(at, p.getLocation());
         this.lamp(s, p, at.clone().add(0, h.body.faceHeight(), 0), 15);

@@ -227,10 +227,8 @@ public final class ItemEffects {
     private boolean potion(Game g, Player p) {
         SlenderBody fake = new SlenderBody(org.bukkit.plugin.java.JavaPlugin.getProvidingPlugin(ItemEffects.class), this.cfg);
         fake.spawn(p.getLocation(), true);
-        if (fake.entity() != null) {
-            fake.entity().getScoreboardTags().add(dev.two.slender.night.NightPowers.TAG);
-            p.hideEntity(org.bukkit.plugin.java.JavaPlugin.getProvidingPlugin(ItemEffects.class), fake.entity());
-        }
+        fake.entities().forEach(e -> e.getScoreboardTags().add(dev.two.slender.night.NightPowers.TAG));
+        fake.hideFrom(p);
         this.potions.put(p.getUniqueId(), new Disguise(fake, now(g) + this.s.potionSeconds()));
         invisible(p, this.s.potionSeconds());
         p.playSound(p.getLocation(), Sound.ENTITY_WITCH_DRINK, SoundCategory.PLAYERS, 1F, 0.8F);
@@ -280,7 +278,11 @@ public final class ItemEffects {
             if (now >= e.getValue().until() || near) {
                 this.endPotion(g, e.getKey(), true);
             } else if (e.getValue().body().alive()) {
-                e.getValue().body().entity().teleport(p.getLocation());
+                SlenderBody fake = e.getValue().body();
+                fake.moveTo(p.getLocation(), null);
+                List<Player> others = new ArrayList<>(g.aliveSurvivors());
+                others.remove(p);
+                fake.animate(g.sight().observedByAny(others, fake.center(), fake.head()), g.tick());
             }
         }
     }
