@@ -6,7 +6,9 @@ Tercera y última entrega de la revisión de miedo pedida por Two. La spec está
 ## Qué hay
 
 - **Slender habla.** Todas las voces están hechas aquí, con las de Windows y tratadas después; no hay nada de otros.
-  - Cada página la lee alguien, como en una cinta vieja. Son 122 frases y cada una tiene siempre la misma voz.
+  - Cada página la lee alguien, como en una cinta vieja. Son 122 frases y cada una tiene siempre la misma voz: 52 las lee un
+    hombre y 70 una mujer. Las de mujer van al oído (24), rotas (27) o a dúo con un hombre muy grave (19), y en cada mapa salen
+    las tres. En la 1.20.0 las leía la voz de Windows tal cual y sonaban a robot; se cambió en la 1.20.2.
   - Cuando queda una sola, te lo dice al oído: «Queda una».
   - Los susurros entre sustos ahora se entienden: 14 frases, y no repite hasta haberlas dicho todas.
   - Con la estática alta, a veces hay alguien debajo del ruido.
@@ -85,11 +87,14 @@ La spec ya está corregida. Lo que cambió al hacerlo:
 - **El golpe tapaba el final de la frase** en el Comedor, los Terrenos, el Bosque y el Maizal, y un susurro podía caer encima de
   una página. Ahora habla una sola voz cada vez, y el susto espera a que acabe.
 - **En el móvil, el rojo de la muerte** tapaba la bruma de la estática.
+- **Al actualizar, el móvil podía quedarse con el paquete viejo** (visto al preparar la 1.20.2). Los guarda por su versión, que
+  salía del contenido y podía bajar. Ahora sale primero de la del plugin, así que sube en cada entrega.
 
 ## Límites
 
 - **No he podido verlo en un móvil de verdad ni oír las voces.** He comprobado lo que le llega a un móvil de mentira y que un
-  reconocedor de voz entiende las frases. Si dan miedo o suenan raras, solo lo dice quien las oye.
+  reconocedor de voz entiende las frases. Si dan miedo o suenan raras, solo lo dice quien las oye: Two las dio por buenas, menos
+  las de mujer de las páginas, y para esas oyó tres muestras y pidió mezclarlas.
 - Una frase cambiada en el config no tiene voz: sale escrita y no la lee nadie.
 - Las voces son en español. Los subtítulos, en español y en inglés.
 - Si le pones otra skin a Slender, la cara cambia en Java; en el móvil y en el ruido de la muerte sigue siendo El Hueco, que va

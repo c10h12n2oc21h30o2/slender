@@ -9,7 +9,7 @@ import numpy as np
 from scipy import signal
 
 import textos
-from sonido import (SR, a_nivel, al_reves, bordes, cinta, desplaza, dobla, eco, estira, formantes, guarda, lee, nivel, pasa,
+from sonido import (SR, a_nivel, a_paso, al_reves, bordes, cinta, desplaza, dobla, eco, estira, formantes, guarda, lee, nivel, pasa,
                     rms, seg, sube, suma, susurra, tiempo, tono, varia)
 
 DESTINO = Path(__file__).resolve().parents[2] / "packs/java/assets/slender/sounds"
@@ -50,13 +50,51 @@ def al_oido(rng, nombre, lento=0.95, eco_antes=0.26, hilo=0.3):
 
 def pagina(rng, frase):
     nombre = f"pagina_{textos.clave(frase)}"
-    quien = textos.lector(frase)
-    if quien == 4:
+    manera = textos.lectura(frase)[0]
+    if manera == "hombre":
+        return cinta(limpia(nombre), rng, 0.92, 1.0)
+    if manera == "bajito":
         return cinta(susurra(di(nombre), rng, 0.9), rng, 0.97, 0.7, 300, 6000)
-    voz = limpia(nombre)
-    if quien == 3:
-        voz = tono(voz, 1.24, boca=True)
-    return cinta(voz, rng, {0: 0.92, 1: 0.94, 2: 0.95, 3: 0.97}[quien], {0: 1.0, 1: 0.8, 2: 1.2, 3: 0.9}[quien])
+    return {"al oído": pagina_al_oido, "a dúo": pagina_a_duo, "rota": pagina_rota}[manera](rng, nombre)
+
+
+def pagina_al_oido(rng, nombre):
+    """Muy cerca y casi sin voz: el mismo susurro dos veces, que no acaban de ir juntas."""
+    x = di(nombre)
+    a, b = (susurra(x, rng, 0.9) for _ in range(2))
+    a, b, voz = a / rms(a), b / rms(b), sube(x)[:len(a)]
+    a[:len(voz)] += 0.2 * voz / rms(voz)
+    return cinta(suma((dobla(a, 0.88), 0, 1), (dobla(b, 0.84), 0.03, 0.4)), rng, 1, 0.7, 260, 6500, 1.8)
+
+
+def pagina_a_duo(rng, nombre):
+    """Un hombre muy grave y, pegado a él, el susurro de una mujer: es la misma lectura con la boca más pequeña, así que van a una."""
+    el, ella = dobla(limpia(nombre), 0.8), dobla(tono(susurra(di(nombre), rng, 0.9), 1.5, boca=True), 0.8)
+    return cinta(suma((el / rms(el), 0, 1), (ella / rms(ella), 0.02, 0.85)), rng, 1, 0.8, 130, 6000, 1.7)
+
+
+def pagina_rota(rng, nombre):
+    """Una mujer que no puede más: coge aire, la voz tropieza y a ratos es solo aire, y al final se apaga.
+    Nada tiembla a compás, que es justo lo que suena a robot."""
+    x = di(nombre)
+    voz, aire = tono(sube(x), 0.79), susurra(x, rng, 0.8)
+    n = min(len(voz), len(aire))
+    va = np.linspace(0, 1, n)
+    cierra = np.clip(0.72 + 0.55 * varia(rng, n, 27) + 0.3 * varia(rng, n, 7), 0.12, 1.15)
+    y = voz[:n] / rms(voz) * cierra * (1 - 0.4 * va) + 0.75 * aire[:n] / rms(aire) * (1 + 0.25 * va)
+    paso = 1 + 0.02 * varia(rng, n, 34) + 0.012 * varia(rng, n, 80) + 0.022 * varia(rng, n, 2.6) - 0.12 * np.clip(2 * va - 1, 0, 1) ** 1.5
+    y = a_paso(y, 0.95 * paso)
+    return cinta(suma((coge_aire(rng), 0, 0.42), (y / rms(y), 0.47, 1)), rng, 1, 0.8, 200, 5200, 1.5)
+
+
+def coge_aire(rng, dura=0.42):
+    n = seg(dura)
+    ruido = rng.normal(size=n)
+    y = np.zeros(n)
+    for f, fuerza in ((620, 0.5), (1700, 1), (2900, 0.8), (5200, 0.45)):
+        banda = pasa(ruido, f * 0.8, f * 1.25)
+        y += fuerza * banda / rms(banda)
+    return y / rms(y) * np.sin(np.pi * np.linspace(0, 1, n) ** 1.5) ** 1.4 * (1 + 0.3 * varia(rng, n, 30))
 
 
 def radio(rng, i):

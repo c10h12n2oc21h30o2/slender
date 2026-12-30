@@ -99,6 +99,12 @@ def dobla(x, factor):
     return np.interp(donde, np.arange(len(x)), x)
 
 
+def a_paso(x, paso):
+    """Como dobla, con el paso dicho para cada punto del sonido: aunque se frene, se llega siempre al final."""
+    sale = np.cumsum(1 / paso)
+    return np.interp(np.interp(np.arange(int(sale[-1])), sale, np.arange(len(x))), np.arange(len(x)), x)
+
+
 def eco(x, rng, dura, mezcla, oscuro=3500, espera=0.012):
     """Una sala: cuanto más tarda en apagarse, más grande."""
     n = seg(dura)
@@ -175,7 +181,7 @@ def susurra(x, rng, vocales=0.75):
     return out + 0.5 * pasa(rng.normal(size=len(out)), 7600, 14000) * env
 
 
-def cinta(x, rng, lento=1.0, roto=1.0, bajo=280, alto=3600):
+def cinta(x, rng, lento=1.0, roto=1.0, bajo=280, alto=3600, satura=2.6):
     """Una grabación vieja: la voz baila, chisporrotea y se satura."""
     n = int(len(x) / lento)
     t = np.arange(n) / SR
@@ -183,7 +189,7 @@ def cinta(x, rng, lento=1.0, roto=1.0, bajo=280, alto=3600):
         + 0.006 * roto * varia(rng, n, 2)
     y = dobla(x, lento * baile)
     y = pasa(y / (np.max(np.abs(y)) + 1e-9), bajo, alto, 3)
-    y = np.tanh(2.6 * y) / np.tanh(2.6)
+    y = np.tanh(satura * y) / np.tanh(satura)
     y *= 1 - 0.35 * roto * np.maximum(0, varia(rng, len(y), 5))
     antes, despues = seg(0.22), seg(0.3)
     y = np.concatenate([np.zeros(antes), y, np.zeros(despues)])

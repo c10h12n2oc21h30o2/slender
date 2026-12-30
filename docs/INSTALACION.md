@@ -1,9 +1,9 @@
-# Instalar Slender (v1.20.1)
+# Instalar Slender (v1.20.2)
 
 1. Copia `Slender.jar` a la carpeta `plugins/` del servidor (desde tu PC):
    `scp C:\Users\kivi2\IdeaProjects\slender\Slender.jar USUARIO@IP:RUTA_DEL_SERVIDOR/plugins/`
    Y `Slender-Geyser.jar` a la carpeta `extensions/` de Geyser: con él, en el móvil se ve la figura y se oyen las voces.
-2. Reinicia el servidor (no uses /reload) y Geyser. `/version Slender` debe decir **1.20.1**.
+2. Reinicia el servidor (no uses /reload) y Geyser. `/version Slender` debe decir **1.20.2**.
 3. No hace falta importar `slender` en Multiverse: el plugin crea y carga el mundo él solo en cada arranque.
    (Si aun así lo quieres en Multiverse: `/mv import slender normal --generator Slender --skip-folder-check`,
    pero entonces Multiverse puede forzar modo supervivencia en ese mundo.)
@@ -24,6 +24,17 @@
      `slender.figura: false`).
 6. Genera el vestíbulo y los mapas (uno detrás de otro): `/slender build all`
    (solo el vestíbulo: `/slender build vestibulo`). Con las 7 secciones de Hogwarts, `all` tarda unos 25–35 min.
+
+## Novedades 1.20.2: las voces de mujer ya no suenan a robot
+
+Para tenerlo: el paquete nuevo (`paquete/Slender-….zip`) tiene que estar ya en GitHub; cambia el jar y `Slender-Geyser.jar`, y
+reinicia el servidor y Geyser. No hay que reconstruir nada ni tocar el config.
+
+- **Las 70 páginas que lee una mujer suenan de tres maneras nuevas**, según lo que dicen: al oído y casi sin voz, rota, como
+  quien ya no puede más, y a dúo con un hombre muy grave. En todos los mapas salen las tres.
+- Las páginas que lee un hombre, los susurros y las frases de cada mapa siguen igual.
+- El paquete ha cambiado, así que cada jugador se lo vuelve a bajar al entrar, una vez: 6 MB en Java y 4,8 en el móvil.
+- En el móvil, un paquete nuevo sustituye siempre al que se tuviera guardado. Antes podía quedarse el viejo.
 
 ## Novedades 1.20.1: el paquete llega desde el primer arranque
 

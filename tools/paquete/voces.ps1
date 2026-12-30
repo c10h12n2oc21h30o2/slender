@@ -1,4 +1,5 @@
 # Dice cada texto de la lista con las voces de Windows: voces.ps1 lista.tsv carpeta
+# En el texto, cada barra suelta (/, //, ///…) es un silencio de 140 ms.
 param([string]$Lista, [string]$Carpeta)
 $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Force $Carpeta | Out-Null
@@ -15,7 +16,7 @@ foreach ($linea in [IO.File]::ReadAllLines($Lista, [Text.Encoding]::UTF8)) {
   $id, $voz, $vel, $texto = $linea -split "`t"
   $s = New-Object Windows.Media.SpeechSynthesis.SpeechSynthesizer
   $s.Voice = $voces[$voz]
-  $limpio = [Security.SecurityElement]::Escape($texto)
+  $limpio = [regex]::Replace([Security.SecurityElement]::Escape($texto), ' (/+) ', { " <break time='$(140 * $args[0].Groups[1].Length)ms'/> " })
   $ssml = "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='es-ES'><prosody rate='$vel%'>$limpio</prosody></speak>"
   $st = Wait-Op ($s.SynthesizeSsmlToStreamAsync($ssml)) ([Windows.Media.SpeechSynthesis.SpeechSynthesisStream])
   $r = New-Object Windows.Storage.Streams.DataReader($st.GetInputStreamAt(0))
