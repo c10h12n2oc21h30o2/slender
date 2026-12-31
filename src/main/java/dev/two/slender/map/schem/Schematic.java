@@ -10,29 +10,29 @@ public final class Schematic {
     private final int[] cells;
     private final boolean[] air;
 
-    public Schematic(int var1, int var2, int var3, List<String> var4, int[] var5) {
-        if (var1 > 0 && var2 > 0 && var3 > 0) {
-            if (var5.length != var1 * var2 * var3) {
-                throw new IllegalArgumentException("Faltan bloques: " + var5.length);
+    public Schematic(int width, int height, int length, List<String> lines, int[] cells) {
+        if (width > 0 && height > 0 && length > 0) {
+            if (cells.length != width * height * length) {
+                throw new IllegalArgumentException("Faltan bloques: " + cells.length);
             } else {
-                this.width = var1;
-                this.height = var2;
-                this.length = var3;
-                this.palette = List.copyOf(var4);
-                this.cells = var5;
-                this.air = new boolean[var4.size()];
+                this.width = width;
+                this.height = height;
+                this.length = length;
+                this.palette = List.copyOf(lines);
+                this.cells = cells;
+                this.air = new boolean[lines.size()];
 
-                for(int var6 = 0; var6 < this.air.length; ++var6) {
-                    this.air[var6] = isAirState((String)var4.get(var6));
+                for(int i = 0; i < this.air.length; ++i) {
+                    this.air[i] = isAirState(lines.get(i));
                 }
 
-                int[] var10 = var5;
-                int var7 = var5.length;
+                int[] a = cells;
+                int n = cells.length;
 
-                for(int var8 = 0; var8 < var7; ++var8) {
-                    int var9 = var10[var8];
-                    if (var9 < 0 || var9 >= var4.size()) {
-                        throw new IllegalArgumentException("Índice de paleta fuera de rango: " + var9);
+                for(int i = 0; i < n; ++i) {
+                    int n2 = a[i];
+                    if (n2 < 0 || n2 >= lines.size()) {
+                        throw new IllegalArgumentException("Índice de paleta fuera de rango: " + n2);
                     }
                 }
 
@@ -42,9 +42,9 @@ public final class Schematic {
         }
     }
 
-    public static boolean isAirState(String var0) {
-        String var1 = var0.contains("[") ? var0.substring(0, var0.indexOf(91)) : var0;
-        return var1.equals("minecraft:air") || var1.equals("minecraft:cave_air") || var1.equals("minecraft:void_air");
+    public static boolean isAirState(String state) {
+        String substring = state.contains("[") ? state.substring(0, state.indexOf(91)) : state;
+        return substring.equals("minecraft:air") || substring.equals("minecraft:cave_air") || substring.equals("minecraft:void_air");
     }
 
     public int width() {
@@ -67,42 +67,38 @@ public final class Schematic {
         return this.cells.length;
     }
 
-    public boolean inside(int var1, int var2, int var3) {
-        return var1 >= 0 && var2 >= 0 && var3 >= 0 && var1 < this.width && var2 < this.height && var3 < this.length;
+    public boolean inside(int x, int y, int z) {
+        return x >= 0 && y >= 0 && z >= 0 && x < this.width && y < this.height && z < this.length;
     }
 
-    public int index(int var1, int var2, int var3) {
-        return var1 + var3 * this.width + var2 * this.width * this.length;
+    public int index(int x, int y, int z) {
+        return x + z * this.width + y * this.width * this.length;
     }
 
-    public int paletteAt(int var1) {
-        return this.cells[var1];
+    public int paletteAt(int i) {
+        return this.cells[i];
     }
 
-    public String state(int var1, int var2, int var3) {
-        return this.inside(var1, var2, var3) ? (String)this.palette.get(this.cells[this.index(var1, var2, var3)]) : "minecraft:air";
+    public String state(int x, int y, int z) {
+        return this.inside(x, y, z) ? this.palette.get(this.cells[this.index(x, y, z)]) : "minecraft:air";
     }
 
-    public boolean isAir(int var1, int var2, int var3) {
-        return !this.inside(var1, var2, var3) || this.air[this.cells[this.index(var1, var2, var3)]];
+    public boolean isAir(int x, int y, int z) {
+        return !this.inside(x, y, z) || this.air[this.cells[this.index(x, y, z)]];
     }
 
-    public boolean paletteIsAir(int var1) {
-        return this.air[var1];
+    public boolean paletteIsAir(int i) {
+        return this.air[i];
     }
 
     public int solidCount() {
-        int var1 = 0;
-        int[] var2 = this.cells;
-        int var3 = var2.length;
-
-        for(int var4 = 0; var4 < var3; ++var4) {
-            int var5 = var2[var4];
-            if (!this.air[var5]) {
-                ++var1;
+        int n = 0;
+        for (int n2 : this.cells) {
+            if (!this.air[n2]) {
+                ++n;
             }
         }
 
-        return var1;
+        return n;
     }
 }

@@ -56,8 +56,8 @@ public final class Atmosphere {
         }
     }
 
-    public void darkness(Player var1) {
-        var1.addPotionEffect(new PotionEffect(PotionEffectType.DARKNESS, 300, 0, false, false, false));
+    public void darkness(Player p) {
+        p.addPotionEffect(new PotionEffect(PotionEffectType.DARKNESS, 300, 0, false, false, false));
     }
 
     /**
@@ -137,10 +137,10 @@ public final class Atmosphere {
         return brand != null && brand.contains("Geyser");
     }
 
-    public void heartbeat(Player var1, SurvivorState var2, double var3, long var5) {
-        if (!(var3 > 15.0) && var5 >= var2.nextHeartbeatTick) {
-            play(var1, var1.getLocation(), Sound.ENTITY_WARDEN_HEARTBEAT, 1.0F, 1.0F);
-            var2.nextHeartbeatTick = var5 + Math.round(8.0 + var3 / 15.0 * 32.0);
+    public void heartbeat(Player p, SurvivorState state, double distance, long tick) {
+        if (!(distance > 15.0) && tick >= state.nextHeartbeatTick) {
+            play(p, p.getLocation(), Sound.ENTITY_WARDEN_HEARTBEAT, 1.0F, 1.0F);
+            state.nextHeartbeatTick = tick + Math.round(8.0 + distance / 15.0 * 32.0);
         }
     }
 
@@ -164,12 +164,12 @@ public final class Atmosphere {
         return d < 0.1 ? eye : eye.add(to.multiply(Math.min(max, d) / d));
     }
 
-    static Location around(Player var0, Random var1, double var2) {
-        double var4 = var1.nextDouble() * Math.PI * 2.0;
-        return var0.getLocation().add(Math.cos(var4) * var2, 1.0, Math.sin(var4) * var2);
+    static Location around(Player p, Random random, double d) {
+        double d2 = random.nextDouble() * Math.PI * 2.0;
+        return p.getLocation().add(Math.cos(d2) * d, 1.0, Math.sin(d2) * d);
     }
 
-    static void play(Player var0, Location var1, Sound var2, float var3, float var4) {
-        var0.playSound(var1, var2, SoundCategory.AMBIENT, var3, var4);
+    static void play(Player p, Location sound, Sound volume, float pitch, float f) {
+        p.playSound(sound, volume, SoundCategory.AMBIENT, pitch, f);
     }
 }

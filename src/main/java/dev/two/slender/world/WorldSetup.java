@@ -13,41 +13,41 @@ public final class WorldSetup {
     private WorldSetup() {
     }
 
-    public static World ensure(Plugin var0, String var1) {
-        World var2 = Bukkit.getWorld(var1);
-        if (var2 == null) {
-            var0.getLogger().info("Creando el mundo vacío '" + var1 + "'…");
-            var2 = (new WorldCreator(var1)).generator((ChunkGenerator)(new VoidGenerator())).environment(Environment.NORMAL).generateStructures(false).createWorld();
+    public static World ensure(Plugin plugin, String name) {
+        World world = Bukkit.getWorld(name);
+        if (world == null) {
+            plugin.getLogger().info("Creando el mundo vacío '" + name + "'…");
+            world = (new WorldCreator(name)).generator((ChunkGenerator)(new VoidGenerator())).environment(Environment.NORMAL).generateStructures(false).createWorld();
         }
 
-        if (var2 != null) {
-            applyRules(var2);
+        if (world != null) {
+            applyRules(world);
         }
 
-        return var2;
+        return world;
     }
 
-    public static void applyRules(World var0) {
-        var0.setGameRule(GameRules.ADVANCE_TIME, false);
-        var0.setGameRule(GameRules.ADVANCE_WEATHER, false);
-        var0.setGameRule(GameRules.SPAWN_MOBS, false);
-        var0.setGameRule(GameRules.SPAWN_MONSTERS, false);
-        var0.setGameRule(GameRules.SPAWN_PHANTOMS, false);
-        var0.setGameRule(GameRules.SPAWN_PATROLS, false);
-        var0.setGameRule(GameRules.SPAWN_WANDERING_TRADERS, false);
-        var0.setGameRule(GameRules.SPAWN_WARDENS, false);
-        var0.setGameRule(GameRules.FALL_DAMAGE, false);
-        var0.setGameRule(GameRules.FIRE_DAMAGE, false);
-        var0.setGameRule(GameRules.MOB_GRIEFING, false);
-        var0.setGameRule(GameRules.KEEP_INVENTORY, true);
-        var0.setGameRule(GameRules.IMMEDIATE_RESPAWN, true);
-        var0.setGameRule(GameRules.SHOW_ADVANCEMENT_MESSAGES, false);
-        var0.setGameRule(GameRules.SHOW_DEATH_MESSAGES, false);
-        var0.setGameRule(GameRules.LOCATOR_BAR, false);
-        var0.setGameRule(GameRules.RANDOM_TICK_SPEED, 0);
-        var0.setDifficulty(Difficulty.EASY);
-        var0.setTime(18000L);
-        var0.setStorm(false);
-        var0.setThundering(false);
+    public static void applyRules(World world) {
+        world.setGameRule(GameRules.ADVANCE_TIME, false);
+        world.setGameRule(GameRules.ADVANCE_WEATHER, false);
+        world.setGameRule(GameRules.SPAWN_MOBS, false);
+        world.setGameRule(GameRules.SPAWN_MONSTERS, false);
+        world.setGameRule(GameRules.SPAWN_PHANTOMS, false);
+        world.setGameRule(GameRules.SPAWN_PATROLS, false);
+        world.setGameRule(GameRules.SPAWN_WANDERING_TRADERS, false);
+        world.setGameRule(GameRules.SPAWN_WARDENS, false);
+        world.setGameRule(GameRules.FALL_DAMAGE, false);
+        world.setGameRule(GameRules.FIRE_DAMAGE, false);
+        world.setGameRule(GameRules.MOB_GRIEFING, false);
+        world.setGameRule(GameRules.KEEP_INVENTORY, true);
+        world.setGameRule(GameRules.IMMEDIATE_RESPAWN, true);
+        world.setGameRule(GameRules.SHOW_ADVANCEMENT_MESSAGES, false);
+        world.setGameRule(GameRules.SHOW_DEATH_MESSAGES, false);
+        world.setGameRule(GameRules.LOCATOR_BAR, false);
+        world.setGameRule(GameRules.RANDOM_TICK_SPEED, 0);
+        world.setDifficulty(Difficulty.EASY);
+        world.setTime(18000L);
+        world.setStorm(false);
+        world.setThundering(false);
     }
 }

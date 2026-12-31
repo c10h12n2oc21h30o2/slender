@@ -2,6 +2,7 @@ package dev.two.slender.game;
 
 import dev.two.slender.config.Msg;
 import dev.two.slender.config.SlenderConfig;
+import dev.two.slender.logic.BatteryCount;
 import dev.two.slender.logic.ChunkArea;
 import dev.two.slender.logic.DirectorMath;
 import dev.two.slender.logic.SoloRules;
@@ -24,22 +25,18 @@ import dev.two.slender.player.SnapshotStore;
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
-import java.util.function.Function;
 import java.util.logging.Level;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.World;
@@ -65,7 +62,7 @@ public final class Game {
     private final ArenaMap map;
     private final World world;
     private final Consumer<UUID> onRemove;
-    private final Map<UUID, Participant> participants = new LinkedHashMap();
+    private final Map<UUID, Participant> participants = new LinkedHashMap<>();
     private final Random random = new Random();
     /** Frases de las páginas de esta partida, sin repetir (se baraja al empezar). */
     private PhraseDeck phrases;
@@ -77,7 +74,7 @@ public final class Game {
     private final Hud hud = new Hud();
     private final PageManager pages;
     private final BatteryManager batteries;
-    private final List<Entity> corpses = new ArrayList();
+    private final List<Entity> corpses = new ArrayList<>();
     private final EscapeLedger escapes = new EscapeLedger();
     private final MapAmbience ambience;
     private final SnowScreen snow;
@@ -112,6 +109,8 @@ public final class Game {
     /** A quien se queda donde no hay salida lo sacan de ahí (1.19), en los mapas cuyo camino se entiende entero. */
     private final Rescue rescue;
     private boolean rescues;
+    /** Desde cuántos bloques se le oye andar. */
+    private static final double HEARD = 16;
     /** El ambiente del mapa (1.19): la hora, el fondo sonoro, las lámparas y las puertas. */
     private final Sky sky;
     private final SoundBed bed;
@@ -127,8 +126,6 @@ public final class Game {
     private static final double MIST_RADIUS = 5.0;
     /** Pista de la salida durante la huida (null fuera de ella o si está quitada en el config). */
     private EscapeBeacon beacon;
-    /** Cómo aprieta Slender según cuántos empezaron (1.13). */
-    private SoloRules solo = SoloRules.GROUP;
     /** Cuánto se ha alargado el reloj por ser pocos (1.17): el enfado de Slender se alarga igual. */
     private double clock = 1.0;
     /** El centro de la salida y las alturas de su columna de chispas: una vez por huida, no cada medio segundo. */
@@ -138,6 +135,9 @@ public final class Game {
     private WayOut wayOut;
     private BukkitTask wayOutTask;
     private int wayOutRun;
+    /** Para el Mapa del Merodeador: por dónde se va a las páginas que quedaban cuando se preguntó. */
+    private java.util.Optional<WayOut.Approach> wayToPages = java.util.Optional.empty();
+    private Set<PageSpot> pagesAsked = Set.of();
     /** Durante stop(): la fase de la noche que acabe ahora no cuenta. */
     private boolean stopping;
     /** Integración (diario y estadísticas): mira la partida sin cambiar sus reglas; null = nadie mira. */
@@ -145,32 +145,32 @@ public final class Game {
     /** La arrancó un admin con /slender start (queda apuntado en el diario). */
     private boolean adminForced;
 
-    public Game(Plugin var1, SlenderConfig var2, Msg var3, Voices voices, Items var4, HubAccess var5, ArenaMap var6, World var7, Consumer<UUID> var8) {
+    public Game(Plugin plugin, SlenderConfig cfg, Msg msg, Voices voices, Items items, HubAccess hub, ArenaMap map, World world, Consumer<UUID> onRemove) {
         this.state = GameState.WAITING;
-        this.plugin = var1;
-        this.cfg = var2;
-        this.msg = var3;
-        this.items = var4;
-        this.hub = var5;
-        this.map = var6;
-        this.world = var7;
-        this.onRemove = var8;
-        this.sight = new SightService(var2);
-        this.flashlights = new Flashlights(var2);
+        this.plugin = plugin;
+        this.cfg = cfg;
+        this.msg = msg;
+        this.items = items;
+        this.hub = hub;
+        this.map = map;
+        this.world = world;
+        this.onRemove = onRemove;
+        this.sight = new SightService(cfg);
+        this.flashlights = new Flashlights(cfg);
         this.voices = voices;
         this.atmosphere = new Atmosphere(voices);
-        this.effects = new SurvivorEffects(var3, voices);
-        this.pages = new PageManager(var1, var4);
-        this.batteries = new BatteryManager(var4);
+        this.effects = new SurvivorEffects(msg, voices);
+        this.pages = new PageManager(plugin, items);
+        this.batteries = new BatteryManager(items);
         this.flashlights.reserve(() -> this.scares == null ? this.pages.framePositions() : this.scares.reserved());
-        this.ambience = new MapAmbience(var1, var7, var6.ambience());
-        this.snow = new SnowScreen(var1, var2, voices);
-        this.rescue = new Rescue(var2.rescueSeconds);
-        this.sky = new Sky(var2.dusk);
-        this.bed = new SoundBed(Mood.of(var6.id()), var2.soundBed);
-        this.lamps = new MapLamps(var7, var6.ambience().lights().stream().map(MapLight::pos).toList());
-        this.doors = new MapDoors(var7, this.random);
-        this.deaths = new DeathScene(var1, var2, this.hud, this.snow, voices, this.pages::framePositions);
+        this.ambience = new MapAmbience(plugin, world, map.ambience());
+        this.snow = new SnowScreen(plugin, cfg, voices);
+        this.rescue = new Rescue(cfg.rescueSeconds);
+        this.sky = new Sky(cfg.dusk);
+        this.bed = new SoundBed(Mood.of(map.id()), cfg.soundBed);
+        this.lamps = new MapLamps(world, map.ambience().lights().stream().map(MapLight::pos).toList());
+        this.doors = new MapDoors(world, this.random);
+        this.deaths = new DeathScene(plugin, cfg, this.hud, this.snow, voices, this.pages::framePositions);
     }
 
     public ArenaMap map() {
@@ -284,114 +284,108 @@ public final class Game {
     }
 
     public List<Player> online() {
-        ArrayList var1 = new ArrayList();
-        Iterator var2 = this.participants.keySet().iterator();
-
-        while(var2.hasNext()) {
-            UUID var3 = (UUID)var2.next();
-            Player var4 = Bukkit.getPlayer(var3);
-            if (var4 != null) {
-                var1.add(var4);
+        ArrayList<Player> out = new ArrayList<>();
+        for (UUID id : this.participants.keySet()) {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) {
+                out.add(p);
             }
         }
 
-        return var1;
+        return out;
     }
 
     public List<Player> aliveSurvivors() {
-        ArrayList var1 = new ArrayList();
-        Iterator var2 = this.participants.values().iterator();
-
-        while(var2.hasNext()) {
-            Participant var3 = (Participant)var2.next();
-            if (var3.role == Role.SURVIVOR && var3.state != null && var3.state.active()) {
-                Player var4 = Bukkit.getPlayer(var3.id);
-                if (var4 != null) {
-                    var1.add(var4);
+        ArrayList<Player> out = new ArrayList<>();
+        for (Participant participant : this.participants.values()) {
+            if (participant.role == Role.SURVIVOR && participant.state != null && participant.state.active()) {
+                Player p = Bukkit.getPlayer(participant.id);
+                if (p != null) {
+                    out.add(p);
                 }
             }
         }
 
-        return var1;
+        return out;
     }
 
-    public SurvivorState stateOf(UUID var1) {
-        Participant var2 = (Participant)this.participants.get(var1);
-        return var2 == null ? null : var2.state;
+    public SurvivorState stateOf(UUID id) {
+        Participant participant = this.participants.get(id);
+        return participant == null ? null : participant.state;
     }
 
-    public boolean isAliveSurvivor(Player var1) {
-        Participant var2 = (Participant)this.participants.get(var1.getUniqueId());
-        return this.running() && var2 != null && var2.role == Role.SURVIVOR && var2.state != null && var2.state.active();
+    public boolean isAliveSurvivor(Player p) {
+        Participant participant = this.participants.get(p.getUniqueId());
+        return this.running() && participant != null && participant.role == Role.SURVIVOR && participant.state != null && participant.state.active();
     }
 
-    public boolean isSlender(Player var1) {
-        return this.running() && this.slenderCtl != null && this.slenderCtl.isSlender(var1.getUniqueId());
+    public boolean isSlender(Player p) {
+        return this.running() && this.slenderCtl != null && this.slenderCtl.isSlender(p.getUniqueId());
     }
 
-    public void join(Player var1, Mode var2) {
+    public void join(Player p, Mode mode) {
         if (this.participants.isEmpty()) {
-            this.mode = var2;
+            this.mode = mode;
         }
 
-        this.participants.put(var1.getUniqueId(), new Participant(var1.getUniqueId(), var1.getName()));
-        this.hud.show(var1);
-        this.teamAdd(var1);
-        this.broadcast("player-joined", "player", var1.getName(), "count", String.valueOf(this.size()), "max", String.valueOf(this.cfg.maxPlayers(this.mode.id())));
+        this.participants.put(p.getUniqueId(), new Participant(p.getUniqueId(), p.getName()));
+        this.hud.show(p);
+        this.teamAdd(p);
+        this.broadcast("player-joined", "player", p.getName(), "count", String.valueOf(this.size()), "max", String.valueOf(this.cfg.maxPlayers(this.mode.id())));
         this.ensureLoop();
         this.checkCountdown();
     }
 
-    public void leave(UUID var1, LeaveReason var2) {
-        boolean var3 = this.state == GameState.PLAYING || this.state == GameState.ESCAPE || this.state == GameState.ENDING;
-        Participant var4 = (Participant)this.participants.remove(var1);
-        if (var4 != null && this.observer != null && var2 != LeaveReason.RESET && this.running()) {
-            this.observer.onLeave(this, var4, var2);
+    public void leave(UUID id, LeaveReason why) {
+        boolean inMatch = this.state == GameState.PLAYING || this.state == GameState.ESCAPE || this.state == GameState.ENDING;
+        Participant participant = this.participants.remove(id);
+        if (participant != null && this.observer != null && why != LeaveReason.RESET && this.running()) {
+            this.observer.onLeave(this, participant, why);
         }
-        if (var4 != null && this.hooks != null && var2 != LeaveReason.RESET && this.running() && var4.state != null && var4.state.in()) {
-            Player leaving = Bukkit.getPlayer(var1);
-            var4.state.alive = false;
-            this.hooks.onLeave(this, var1, leaving == null ? null : leaving.getLocation());
+        if (participant != null && this.hooks != null && why != LeaveReason.RESET && this.running() && participant.state != null && participant.state.in()) {
+            Player leaving = Bukkit.getPlayer(id);
+            participant.state.alive = false;
+            this.hooks.onLeave(this, id, leaving == null ? null : leaving.getLocation());
         }
-        if (var4 != null) {
-            this.deaths.stop(var1);
+        if (participant != null) {
+            this.deaths.stop(id);
             if (this.scares != null) {
-                this.scares.forget(var1);
+                this.scares.forget(id);
             }
-            this.onRemove.accept(var1);
-            Player var5 = Bukkit.getPlayer(var1);
-            List var6 = this.online();
-            this.flashlights.clear(var1, var6, this.world);
-            if (this.slenderCtl != null && this.slenderCtl.isSlender(var1)) {
-                this.slenderCtl.cleanup(var5, var6);
-            } else if (this.slenderCtl != null && var5 != null) {
-                this.slenderCtl.revealTo(var5);
+            this.onRemove.accept(id);
+            Player p = Bukkit.getPlayer(id);
+            List<Player> online = this.online();
+            this.flashlights.clear(id, online, this.world);
+            if (this.slenderCtl != null && this.slenderCtl.isSlender(id)) {
+                this.slenderCtl.cleanup(p, online);
+            } else if (this.slenderCtl != null && p != null) {
+                this.slenderCtl.revealTo(p);
             }
 
-            if (var5 != null) {
-                this.atmosphere.forget(var5);
-                this.bed.stop(var5);
-                this.sky.leave(var5);
-                this.lamps.restore(var5);
-                this.fresh.forget(var1);
-                this.snow.clear(var5);
-                this.hud.hide(var5);
-                this.teamRemove(var5);
-                if (var3 && (var2 == LeaveReason.COMMAND || var2 == LeaveReason.RESET)) {
-                    SnapshotStore.resetForGame(var5);
+            if (p != null) {
+                this.atmosphere.forget(p);
+                this.bed.stop(p);
+                this.sky.leave(p);
+                this.lamps.restore(p);
+                this.fresh.forget(id);
+                this.snow.clear(p);
+                this.hud.hide(p);
+                this.teamRemove(p);
+                if (inMatch && (why == LeaveReason.COMMAND || why == LeaveReason.RESET)) {
+                    SnapshotStore.resetForGame(p);
                     // en la noche, al acabar la fase los lleva NightManager a la sala (no a la estación)
-                    if (!(var2 == LeaveReason.RESET && this.hooks != null)) {
-                        this.hub.backToHub(var5);
+                    if (!(why == LeaveReason.RESET && this.hooks != null)) {
+                        this.hub.backToHub(p);
                     }
                 }
             }
 
-            if (var2 != LeaveReason.RESET) {
-                this.broadcast("player-left", "player", var4.name, "count", String.valueOf(this.size()), "max", String.valueOf(this.cfg.maxPlayers(this.mode == null ? "coop" : this.mode.id())));
+            if (why != LeaveReason.RESET) {
+                this.broadcast("player-left", "player", participant.name, "count", String.valueOf(this.size()), "max", String.valueOf(this.cfg.maxPlayers(this.mode == null ? "coop" : this.mode.id())));
                 if (this.acceptingPlayers()) {
                     this.checkCountdown();
                 } else if (this.running()) {
-                    if (var4.role == Role.SLENDER) {
+                    if (participant.role == Role.SLENDER) {
                         this.broadcast("slender-left");
                         this.end(Game.Winner.SURVIVORS);
                     } else {
@@ -438,26 +432,26 @@ public final class Game {
                         this.reset();
                     }
             }
-        } catch (RuntimeException var2) {
-            this.plugin.getLogger().log(Level.SEVERE, "Error en la partida " + this.map.id(), var2);
+        } catch (RuntimeException e) {
+            this.plugin.getLogger().log(Level.SEVERE, "Error en la partida " + this.map.id(), e);
         }
 
     }
 
     private void checkCountdown() {
         if (this.mode != null) {
-            int var1 = this.size();
-            int var2 = this.cfg.minPlayers(this.mode.id());
-            int var3 = this.cfg.maxPlayers(this.mode.id());
-            if (this.state == GameState.WAITING && var1 >= var2) {
+            int size = this.size();
+            int minPlayers = this.cfg.minPlayers(this.mode.id());
+            int maxPlayers = this.cfg.maxPlayers(this.mode.id());
+            if (this.state == GameState.WAITING && size >= minPlayers) {
                 this.state = GameState.COUNTDOWN;
-                this.countdown = var1 >= var3 ? this.cfg.fullCountdownSeconds : this.cfg.countdownSeconds;
+                this.countdown = size >= maxPlayers ? this.cfg.fullCountdownSeconds : this.cfg.countdownSeconds;
                 this.broadcast("countdown", "seconds", String.valueOf(this.countdown));
             } else if (this.state == GameState.COUNTDOWN) {
-                if (var1 < var2) {
+                if (size < minPlayers) {
                     this.state = GameState.WAITING;
                     this.broadcast("countdown-cancelled");
-                } else if (var1 >= var3) {
+                } else if (size >= maxPlayers) {
                     this.countdown = Math.min(this.countdown, this.cfg.fullCountdownSeconds);
                 }
             }
@@ -469,12 +463,9 @@ public final class Game {
         --this.countdown;
         this.hud.update(this.msg.get("bossbar-countdown", "seconds", String.valueOf(Math.max(0, this.countdown))), (float)Math.max(0, this.countdown) / (float)Math.max(1, this.cfg.countdownSeconds));
         if (this.countdown > 0 && this.countdown <= 5) {
-            Iterator var1 = this.online().iterator();
-
-            while(var1.hasNext()) {
-                Player var2 = (Player)var1.next();
-                Hud.title(var2, this.msg.parse("<dark_red>" + this.countdown + "</dark_red>"), 0, 20, 5);
-                var2.playSound(var2.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, SoundCategory.MASTER, 1.0F, 0.6F);
+            for (Player p : this.online()) {
+                Hud.title(p, this.msg.parse("<dark_red>" + this.countdown + "</dark_red>"), 0, 20, 5);
+                p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, SoundCategory.MASTER, 1.0F, 0.6F);
             }
         }
 
@@ -498,8 +489,8 @@ public final class Game {
     }
 
     private void start() {
-        List var1 = this.online();
-        if (var1.isEmpty()) {
+        List<Player> online = this.online();
+        if (online.isEmpty()) {
             this.reset();
         } else {
             this.state = GameState.PLAYING;
@@ -519,55 +510,55 @@ public final class Game {
             this.body = new SlenderBody(this.plugin, this.cfg, this.voices);
             this.scares = new ScareScheduler(this.plugin, this.cfg, this.msg, this.voices, this.sight, this.flashlights, this.pages, this::stateOf, this::freePageSpots,
                     () -> this.body, this::floorAround, Mood.of(this.map.id()), this.lamps, this.doors);
-            Collections.shuffle(var1, this.random);
-            Player var2 = this.mode == Mode.ASIM && var1.size() >= 2 ? (Player)var1.get(0) : null;
-            // el tiempo, según los que buscan: cuantos menos, más
-            int seekers = var2 != null ? var1.size() - 1 : var1.size();
+            Collections.shuffle(online, this.random);
+            Player p = this.mode == Mode.ASIM && online.size() >= 2 ? online.get(0) : null;
+            // el tiempo, según los que buscan: cuantos menos, más; los que solo miran no cuentan (1.22)
+            int seekers = (int) online.stream().filter(one -> one != p
+                    && (this.hooks == null || !this.hooks.startsAsSpectator(one.getUniqueId()))).count();
             this.timeLeft = TimeRules.scaled(this.hooks != null ? this.hooks.timeSeconds(wantPages)
                     : this.cfg.timeLimit(this.mode.id()), seekers, this.cfg.timeByPlayers);
             this.clock = Math.max(0.1, TimeRules.factor(seekers, this.cfg.timeByPlayers));
-            int var3 = 0;
-            Iterator var4 = var1.iterator();
-
-            while(var4.hasNext()) {
-                Player var5 = (Player)var4.next();
-                Participant var6 = (Participant)this.participants.get(var5.getUniqueId());
-                if (var5 == var2) {
-                    var6.role = Role.SLENDER;
+            int i = 0;
+            for (Player p2 : online) {
+                Participant participant = this.participants.get(p2.getUniqueId());
+                if (p2 == p) {
+                    participant.role = Role.SLENDER;
                 } else {
-                    var6.role = Role.SURVIVOR;
-                    var6.state = new SurvivorState(var5.getUniqueId(), this.cfg, this.hooks != null ? this.hooks.staticFactor() : 1.0);
-                    var5.teleport(this.toLocation((Loc)this.map.spawns().get(var3++ % this.map.spawns().size())));
-                    var5.getInventory().clear();
-                    var5.getInventory().setItem(0, this.items.make("flashlight"));
-                    var5.getInventory().setHeldItemSlot(0);
-                    this.flashlights.register(var5.getUniqueId());
-                    this.darken(var5);
-                    this.fog(var5);
-                    var5.setLevel(0);
-                    Hud.title(var5, this.msg.get(this.mode == Mode.COOP ? "start-coop" : "start-asim-survivor", "pages", String.valueOf(wantPages)), 10, 70, 20);
-                    if (this.hooks != null && this.hooks.startsAsSpectator(var5.getUniqueId())) {
-                        var6.state.alive = false;
-                        this.flashlights.clear(var5.getUniqueId(), var1, this.world);
-                        var5.getInventory().clear();
-                        var5.setGameMode(GameMode.SPECTATOR);
+                    participant.role = Role.SURVIVOR;
+                    participant.state = new SurvivorState(p2.getUniqueId(), this.cfg, this.hooks != null ? this.hooks.staticFactor() : 1.0);
+                    p2.teleport(this.toLocation(this.map.spawns().get(i++ % this.map.spawns().size())));
+                    p2.getInventory().clear();
+                    p2.getInventory().setItem(0, this.items.make("flashlight"));
+                    p2.getInventory().setHeldItemSlot(0);
+                    this.flashlights.register(p2.getUniqueId());
+                    this.darken(p2);
+                    this.fog(p2);
+                    p2.setLevel(0);
+                    Hud.title(p2, this.msg.get(this.mode == Mode.COOP ? "start-coop" : "start-asim-survivor", "pages", String.valueOf(wantPages)), 10, 70, 20);
+                    if (this.hooks != null && this.hooks.startsAsSpectator(p2.getUniqueId())) {
+                        participant.state.alive = false;
+                        this.flashlights.clear(p2.getUniqueId(), online, this.world);
+                        p2.getInventory().clear();
+                        p2.setGameMode(GameMode.SPECTATOR);
                     }
                 }
             }
 
             this.pages.spawnAll(this.world, PageSelector.choose(this.map.pageSpots(), wantPages, this.random));
             this.totalPages = Math.max(1, this.pages.remaining());
-            this.batteries.spawn(this.world, PageSelector.choose(this.map.batterySpots(), this.cfg.batteriesPerGame, this.random));
-            this.solo = var2 == null ? SoloRules.forPlayers(this.aliveSurvivors().size(), this.cfg.solo) : SoloRules.GROUP;
-            if (var2 == null) {
-                this.director = new Director(this.cfg, this.voices, this.sight, this.body, this.map, this::kill, this.solo);
+            int wantBatteries = BatteryCount.of(this.cfg.batteriesPerGame, this.map.batterySpots().size(),
+                    this.map.max().x() - this.map.min().x() + 1, this.map.max().z() - this.map.min().z() + 1);
+            this.batteries.spawn(this.world, PageSelector.choose(this.map.batterySpots(), wantBatteries, this.random));
+            if (p == null) {
+                this.director = new Director(this.cfg, this.voices, this.sight, this.body, this.map, this::kill,
+                        this::rules, () -> this.wayOut, this::passing);
             } else {
                 this.slenderCtl = new SlenderPlayerController(this.plugin, this.cfg, this.msg, this.items, this.sight, this.body, this.flashlights, this.scares, this.map, this::kill);
-                ArrayList var7 = new ArrayList(var1);
-                var7.remove(var2);
-                var2.getInventory().clear();
-                this.slenderCtl.setup(var2, this.farthestSpot(), var7);
-                Hud.title(var2, this.msg.get("start-asim-slender"), 10, 70, 20);
+                ArrayList out = new ArrayList<>(online);
+                out.remove(p);
+                p.getInventory().clear();
+                this.slenderCtl.setup(p, this.farthestSpot(), out);
+                Hud.title(p, this.msg.get("start-asim-slender"), 10, 70, 20);
             }
 
             this.loadFace();
@@ -586,166 +577,138 @@ public final class Game {
     /** Uno escondido bajo el suelo los primeros segundos: así los clientes ya tienen su cara cuando llega el primer susto. */
     private void loadFace() {
         SlenderBody hidden = new SlenderBody(this.plugin, this.cfg, this.voices);
-        hidden.prepare(this.toLocation((Loc) this.map.spawns().get(0)), true);
+        hidden.prepare(this.toLocation(this.map.spawns().get(0)), true);
         Bukkit.getScheduler().runTaskLater(this.plugin, hidden::remove, 200L);
     }
 
     private Location farthestSpot() {
-        Location var1 = this.toLocation((Loc)this.map.spawns().get(0));
-        Location var2 = var1;
-        double var3 = -1.0;
-        Iterator var5 = this.map.pageSpots().iterator();
-
-        while(var5.hasNext()) {
-            PageSpot var6 = (PageSpot)var5.next();
-            Location var7 = new Location(this.world, (double)var6.pos().x() + 0.5, (double)var6.pos().y(), (double)var6.pos().z() + 0.5);
-            double var8 = var7.distance(var1);
-            if (var8 > var3) {
-                Location var10 = SlenderBody.ground(var7, 2, 4);
-                if (var10 != null) {
-                    var3 = var8;
-                    var2 = var10;
+        Location at = this.toLocation(this.map.spawns().get(0));
+        Location at2 = at;
+        double farthest = -1.0;
+        for (PageSpot pageSpot : this.map.pageSpots()) {
+            Location loc = new Location(this.world, pageSpot.pos().x() + 0.5, (double)pageSpot.pos().y(), pageSpot.pos().z() + 0.5);
+            double distance = loc.distance(at);
+            if (distance > farthest) {
+                Location ground = SlenderBody.ground(loc, 2, 4);
+                if (ground != null) {
+                    farthest = distance;
+                    at2 = ground;
                 }
             }
         }
 
-        return var2;
+        return at2;
     }
 
+    /** Cada dos ticks con la partida en marcha. */
     private void playStep() {
-        List var1 = this.online();
-        List var2 = this.aliveSurvivors();
-        boolean var3 = this.state == GameState.ESCAPE;
-        double var4 = this.aggression();
-        this.flashlights.tick(var2, var1, this.tick, this.random, (var1x) -> {
-            this.msg.send(var1x, "battery-dead");
-        });
-        if (this.tick % 10L == 0L) {
+        List<Player> online = this.online();
+        List<Player> alive = this.aliveSurvivors();
+        boolean escaping = this.state == GameState.ESCAPE;
+        double aggression = this.aggression();
+        this.flashlights.tick(alive, online, this.tick, this.random, p -> this.msg.send(p, "battery-dead"));
+        if (this.tick % 10 == 0) {
             this.ambience.lights(this.tick, this.random);
         }
-        if (this.tick % MapLamps.EVERY_TICKS == 0L) {
-            this.surroundings(var2, var1);
+        if (this.tick % MapLamps.EVERY_TICKS == 0) {
+            this.surroundings(alive, online);
         }
-
-        if (var3 && this.beacon != null) {
+        if (escaping && this.beacon != null) {
             this.beaconStep();
         }
-
-        if (!var3 && this.whisper != null && this.whisper.due(this.tick, this.random)) {
+        if (!escaping && this.whisper != null && this.whisper.due(this.tick, this.random)) {
             this.whisperStep();
         }
-
-        boolean var6 = this.body != null && this.body.alive();
+        boolean here = this.body != null && this.body.alive();
         boolean watched = false;
-        Iterator var7 = var2.iterator();
-
-        do {
-            while(true) {
-                Player var8;
-                SurvivorState var9;
-                do {
-                    do {
-                        if (!var7.hasNext()) {
-                            if (var6) {
-                                this.body.animate(watched, this.tick);
-                            }
-                            this.scares.tickApparitions(this.tick, this.tension(), this.random);
-                            if (this.hooks != null) {
-                                this.hooks.onTick(this);
-                                if (!this.running()) {
-                                    return;
-                                }
-                            }
-                            if (this.slenderCtl != null && this.slenderCtl.slender() != null) {
-                                Player var15 = Bukkit.getPlayer(this.slenderCtl.slender());
-                                if (var15 != null) {
-                                    this.slenderCtl.tick(var15, this.aliveSurvivors(), this.pagesCollected, this.tick);
-                                }
-                            }
-
-                            if (this.tick % 10L == 0L) {
-                                if (this.director != null) {
-                                    boolean var16 = !var3 && (this.hooks == null || this.hooks.dormantAllowed()) && DirectorMath.dormant(this.pagesCollected, (double)(this.tick - this.startTick) / 20.0);
-                                    Director var10000 = this.director;
-                                    List var10001 = this.targetableSurvivors();
-                                    Function<UUID, SurvivorState> var10002 = this::stateOf;
-                                    Flashlights var10003 = this.flashlights;
-                                    Objects.requireNonNull(var10003);
-                                    var10000.tick(var10001, var10002, var10003::isOn, var4, var16, this.tick, this.random);
-                                    if (!this.running()) {
-                                        return;
-                                    }
-                                }
-
-                                var7 = this.aliveSurvivors().iterator();
-
-                                while(var7.hasNext()) {
-                                    var8 = (Player)var7.next();
-                                    var9 = this.stateOf(var8.getUniqueId());
-                                    Component line = this.effects.actionBar(var9, this.flashlights.battery(var8.getUniqueId()), this.flashlights.isOn(var8.getUniqueId()),
-                                            this.tick < var9.glitchUntil, this.random);
-                                    Component more = this.hooks == null ? null : this.hooks.status(this);
-                                    if (more == null && var3 && this.cfg.escapeHint) {
-                                        more = this.exitHint(var8);
-                                    }
-                                    var8.sendActionBar(more == null ? line : line.append(Component.text("   ")).append(more));
-                                }
-                            }
-
-                            if (this.tick % 20L == 0L) {
-                                this.secondStep(var4);
-                            }
-
-                            return;
-                        }
-
-                        var8 = (Player)var7.next();
-                        var9 = this.stateOf(var8.getUniqueId());
-                    } while(var9 == null);
-                } while(!var9.active());
-
-                this.effects.applyStamina(var8, var9, var8.isSprinting(), 0.1);
-                double var10 = var6 && this.body.location().getWorld() == var8.getWorld() ? this.body.location().distance(var8.getLocation()) : 999.0;
-                boolean var12 = var6 && this.sight.staticLook(var8, this.body.center(), this.body.head());
-                watched |= var12;
-                var9.stat.update(0.1, var12, var10, this.hooks != null ? this.hooks.staticRate(var8.getUniqueId()) : 1.0);
-                this.effects.applyStatic(var8, var9, var12, this.tick, this.random);
-                this.snow.tick(var8, var9, this.tick, this.random);
-                this.atmosphere.heartbeat(var8, var9, var10, this.tick);
-                if (var9.stat.lethal()) {
-                    this.kill(var8, "static");
-                    break;
-                }
-
-                Location var13 = var8.getLocation();
-                if (var3 && this.map.inExit(var13.getX(), var13.getY(), var13.getZ()) && this.whole(var8)) {
-                    this.escape(var8);
-                    if (!this.running()) {
-                        return;
-                    }
-                } else {
-                    boolean var14 = !this.map.inBounds(var13.getX(), var13.getZ()) && !this.map.inExit(var13.getX(), var13.getY(), var13.getZ());
-                    if (var14 || var13.getY() < (double)this.map.fallY()) {
-                        if (this.lake != null) {
-                            this.toShore(var8);
-                        } else {
-                            this.backToSafety(var8);
-                        }
-                    } else {
-                        if (this.lake != null && LakeCurrent.due(this.tick)) {
-                            this.lakeStep(var8, var13);
-                        }
-                        if (this.lake != null && this.tick % 10L == 0L) {
-                            this.mistStep(var8, var13);
-                        }
-                        if (Rescue.due(this.tick)) {
-                            this.footing(var8, var13);
-                        }
-                    }
+        for (Player p : alive) {
+            SurvivorState st = this.stateOf(p.getUniqueId());
+            if (st == null || !st.active()) {
+                continue;
+            }
+            watched |= this.survivorStep(p, st, here, escaping);
+            if (!this.running()) {
+                return;
+            }
+        }
+        if (here) {
+            this.body.animate(watched, this.tick);
+        }
+        this.scares.tickApparitions(this.tick, this.tension(), this.random);
+        if (this.hooks != null) {
+            this.hooks.onTick(this);
+            if (!this.running()) {
+                return;
+            }
+        }
+        Player slender = this.slenderCtl == null || this.slenderCtl.slender() == null ? null : Bukkit.getPlayer(this.slenderCtl.slender());
+        if (slender != null) {
+            this.slenderCtl.tick(slender, this.aliveSurvivors(), this.pagesCollected, this.tick);
+        }
+        if (this.tick % 10 == 0) {
+            if (this.director != null) {
+                boolean dormant = !escaping && (this.hooks == null || this.hooks.dormantAllowed())
+                        && DirectorMath.dormant(this.pagesCollected, (this.tick - this.startTick) / 20.0);
+                this.director.tick(this.targetableSurvivors(), this::stateOf, this.flashlights::isOn, aggression, dormant, this.tick, this.random);
+                if (!this.running()) {
+                    return;
                 }
             }
-        } while(this.running());
+            this.actionBars(escaping);
+        }
+        if (this.tick % 20 == 0) {
+            this.secondStep(aggression);
+        }
+    }
 
+    /** Lo de cada superviviente: aguante, estática, y si está donde no debe. Devuelve si está mirando a Slender. */
+    private boolean survivorStep(Player p, SurvivorState st, boolean here, boolean escaping) {
+        this.effects.applyStamina(p, st, p.isSprinting(), 0.1);
+        double distance = here && this.body.location().getWorld() == p.getWorld() ? this.body.location().distance(p.getLocation()) : 999;
+        boolean looking = here && this.sight.staticLook(p, this.body.center(), this.body.head());
+        st.stat.update(0.1, looking, distance, this.hooks != null ? this.hooks.staticRate(p.getUniqueId()) : 1.0);
+        this.effects.applyStatic(p, st, looking, this.tick, this.random);
+        this.snow.tick(p, st, this.tick, this.random);
+        this.atmosphere.heartbeat(p, st, distance, this.tick);
+        if (st.stat.lethal()) {
+            this.kill(p, "static");
+            return looking;
+        }
+        Location at = p.getLocation();
+        boolean inExit = this.map.inExit(at.getX(), at.getY(), at.getZ());
+        if (escaping && inExit && this.whole(p)) {
+            this.escape(p);
+        } else if (!inExit && !this.map.inBounds(at.getX(), at.getZ()) || at.getY() < this.map.fallY()) {
+            if (this.lake != null) {
+                this.toShore(p);
+            } else {
+                this.backToSafety(p);
+            }
+        } else {
+            if (this.lake != null && LakeCurrent.due(this.tick)) {
+                this.lakeStep(p, at);
+            }
+            if (this.lake != null && this.tick % 10 == 0) {
+                this.mistStep(p, at);
+            }
+            if (Rescue.due(this.tick)) {
+                this.footing(p, at);
+            }
+        }
+        return looking;
+    }
+
+    private void actionBars(boolean escaping) {
+        for (Player p : this.aliveSurvivors()) {
+            SurvivorState st = this.stateOf(p.getUniqueId());
+            Component line = this.effects.actionBar(st, this.flashlights.battery(p.getUniqueId()), this.flashlights.isOn(p.getUniqueId()),
+                    this.tick < st.glitchUntil, this.random);
+            Component more = this.hooks == null ? null : this.hooks.status(this);
+            if (more == null && escaping && this.cfg.escapeHint) {
+                more = this.exitHint(p);
+            }
+            p.sendActionBar(more == null ? line : line.append(Component.text("   ")).append(more));
+        }
     }
 
     public void lake(dev.two.slender.map.LakeBounds lake) {
@@ -821,7 +784,7 @@ public final class Game {
         } else if (this.lake != null) {
             this.toShore(p);
         } else {
-            p.teleport(this.toLocation((Loc) this.map.spawns().get(this.random.nextInt(this.map.spawns().size()))));
+            p.teleport(this.toLocation(this.map.spawns().get(this.random.nextInt(this.map.spawns().size()))));
         }
     }
 
@@ -842,7 +805,7 @@ public final class Game {
         boolean water = p.isInWater();
         java.util.Optional<dev.two.slender.map.BlockPos> b = this.lake.shore(at.getX(), at.getZ());
         if (b.isEmpty()) {
-            p.teleport(this.toLocation((Loc)this.map.spawns().get(this.random.nextInt(this.map.spawns().size()))));
+            p.teleport(this.toLocation(this.map.spawns().get(this.random.nextInt(this.map.spawns().size()))));
             return;
         }
         p.setFallDistance(0F);
@@ -852,53 +815,43 @@ public final class Game {
         this.lakeCurrent.forget(p.getUniqueId());
     }
 
-    private void secondStep(double var1) {
+    private void secondStep(double aggression) {
         if (this.hooks != null) {
             this.hooks.onSecond(this);
             if (!this.running()) {
                 return;
             }
         }
-        List var3 = this.aliveSurvivors();
-        boolean var4 = this.state == GameState.ESCAPE;
-        this.scares.tick(var3, this.tension(), var4, this.tick, this.random);
+        List<Player> alive = this.aliveSurvivors();
+        boolean escape = this.state == GameState.ESCAPE;
+        this.scares.tick(alive, this.tension(), escape, this.tick, this.random);
         this.ambience.second(this.aliveSurvivors().stream().filter(p -> !this.scares.quiet(p.getUniqueId(), this.tick)).toList(), this.random);
-        Iterator var5 = var3.iterator();
-
-        Player var6;
-        while(var5.hasNext()) {
-            var6 = (Player)var5.next();
-            boolean quiet = this.scares.quiet(var6.getUniqueId(), this.tick);
-            this.atmosphere.ambient(var6, this.tension(), quiet, this.tick, this.random);
-            this.bed.second(var6, quiet, this.tick);
-            if (var4 && this.body != null && this.body.alive()) {
-                this.atmosphere.roar(var6, this.body.location(), this.tick, this.random);
+        for (Player p : alive) {
+            boolean quiet = this.scares.quiet(p.getUniqueId(), this.tick);
+            this.atmosphere.ambient(p, this.tension(), quiet, this.tick, this.random);
+            this.bed.second(p, quiet, this.tick);
+            if (escape && this.body != null && this.body.alive()) {
+                this.atmosphere.roar(p, this.body.location(), this.tick, this.random);
             }
         }
 
-        this.sky.second(this.online(), this.dusk(), var4);
+        this.sky.second(this.online(), this.dusk(), escape);
         if (this.tick % 200L == 0L) {
-            var5 = var3.iterator();
-
-            while(var5.hasNext()) {
-                var6 = (Player)var5.next();
-                this.darken(var6);
-                this.fog(var6);
+            for (Player p : alive) {
+                this.darken(p);
+                this.fog(p);
             }
         }
 
-        if (var1 >= 4.0 && this.random.nextDouble() < 0.004166666666666667) {
-            var5 = var3.iterator();
-
-            while(var5.hasNext()) {
-                var6 = (Player)var5.next();
-                this.flashlights.disable(var6.getUniqueId(), this.tick + 100L);
-                var6.playSound(var6.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, SoundCategory.HOSTILE, 0.8F, 0.5F);
+        if (aggression >= 4.0 && this.random.nextDouble() < 0.004166666666666667) {
+            for (Player p : alive) {
+                this.flashlights.disable(p.getUniqueId(), this.tick + 100L);
+                p.playSound(p.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, SoundCategory.HOSTILE, 0.8F, 0.5F);
             }
         }
 
         int gone = this.hooks != null && this.hooks.clockStopped(this) ? 0 : 1;
-        if (!var4) {
+        if (!escape) {
             this.timeLeft -= gone;
             this.hud.update(this.msg.get("bossbar-playing", "pages", String.valueOf(this.pagesCollected), "total", String.valueOf(this.totalPages), "time", mmss(this.timeLeft)), (float)this.pagesCollected / (float)this.totalPages);
             if (this.timeLeft <= 0) {
@@ -977,56 +930,69 @@ public final class Game {
         return SpotRules.allows(this.map.id(), (int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
     }
 
+    /** Cómo se porta Slender con los que quedan (1.22): el último ya no se enfrenta a lo que era para un grupo. */
+    private SoloRules rules() {
+        return this.slenderCtl != null ? SoloRules.GROUP : SoloRules.forPlayers(this.aliveSurvivors().size(), this.cfg.solo, this.cfg.duo);
+    }
+
+    /** Slender anda por el mapa: las puertas que cruza se abren, y de cerca se le oyen los pasos (1.22). */
+    private void passing(Location from, Location to) {
+        this.doors.open(from, to);
+        if (this.tick % 20L == 0L) {
+            for (Player p : this.aliveSurvivors()) {
+                if (p.getWorld() == to.getWorld() && p.getLocation().distance(to) < HEARD) {
+                    ScareKit.step(p, to, 0.6F);
+                }
+            }
+        }
+    }
+
     private double aggression() {
         // el enfado va al ritmo del reloj: si a uno solo se le da ×1,5 de tiempo, tarda ×1,5 en enfadarse (1.17)
-        double secs = (double)(this.tick - this.lastPageTick) / 20.0 / this.clock;
+        double secs = (this.tick - this.lastPageTick) / 20.0 / this.clock;
         boolean escape = this.state == GameState.ESCAPE;
-        return this.hooks != null ? this.hooks.aggression(this.pagesCollected, this.totalPages, secs, escape, this.solo)
-                : DirectorMath.aggression(this.pagesCollected, secs, escape, this.solo, this.cfg.angerSeconds);
+        return this.hooks != null ? this.hooks.aggression(this.pagesCollected, this.totalPages, secs, escape, this.rules())
+                : DirectorMath.aggression(this.pagesCollected, secs, escape, this.rules(), this.cfg.angerSeconds);
     }
 
     private boolean whole(Player p) {
         return this.hooks == null || this.hooks.whole(this, p);
     }
 
-    public void interactFrame(Player var1, Entity var2) {
-        if (this.isAliveSurvivor(var1) && this.whole(var1)) {
-            if (!this.scares.onFakePage(var1, var2, this.random)) {
-                if (this.pages.isPage(var2)) {
+    public void interactFrame(Player p, Entity frame) {
+        if (this.isAliveSurvivor(p) && this.whole(p)) {
+            if (!this.scares.onFakePage(p, frame, this.random)) {
+                if (this.pages.isPage(frame)) {
                     if (this.cfg.lampsGoOut) {
                         // aquí ya se ha buscado: las lámparas de alrededor no vuelven
-                        this.lightsOut(var2.getLocation(), MapLamps.PAGE, Long.MAX_VALUE);
+                        this.lightsOut(frame.getLocation(), MapLamps.PAGE, Long.MAX_VALUE);
                     }
-                    this.pages.collect(var2);
+                    this.pages.collect(frame);
                     ++this.pagesCollected;
                     this.lastPageTick = this.tick;
                     if (this.whisper != null) {
                         this.whisper.pageFound(this.tick);
                     }
-                    ++this.stateOf(var1.getUniqueId()).pages;
+                    ++this.stateOf(p.getUniqueId()).pages;
                     if (this.phrases == null) {
                         this.phrases = new PhraseDeck(this.map.ambience().phrasesOr(this.cfg.pagePhrases), this.random);
                     }
-                    String var4 = this.phrases.next();
-                    Iterator var5 = this.online().iterator();
-
-                    Player var6;
-                    while(var5.hasNext()) {
-                        var6 = (Player)var5.next();
-                        Hud.title(var6, this.msg.get("page-title", "phrase", var4), 5, 40, 15);
-                        var6.playSound(var6.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, SoundCategory.MASTER, 1.0F, 0.7F);
-                        this.atmosphere.pageTaken(var6);
-                        var6.setLevel(this.pagesCollected);
+                    String phrase = this.phrases.next();
+                    for (Player p2 : this.online()) {
+                        Hud.title(p2, this.msg.get("page-title", "phrase", phrase), 5, 40, 15);
+                        p2.playSound(p2.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, SoundCategory.MASTER, 1.0F, 0.7F);
+                        this.atmosphere.pageTaken(p2);
+                        p2.setLevel(this.pagesCollected);
                     }
 
-                    this.broadcast("page-collected", "player", var1.getName(), "pages", String.valueOf(this.pagesCollected), "total", String.valueOf(this.totalPages));
+                    this.broadcast("page-collected", "player", p.getName(), "pages", String.valueOf(this.pagesCollected), "total", String.valueOf(this.totalPages));
                     this.aliveSurvivors().forEach(this::fog);
 
-                    long read = this.readAloud(var4);
+                    long read = this.readAloud(phrase);
                     if (this.pagesCollected >= this.totalPages) {
                         this.startEscape(read);
                     } else {
-                        this.scares.onPage(var1, this.pagesCollected, this.totalPages, this.tick, this.random);
+                        this.scares.onPage(p, this.pagesCollected, this.totalPages, this.tick, this.random);
                     }
 
                 }
@@ -1073,32 +1039,32 @@ public final class Game {
         }, ticks);
     }
 
-    public void pickupBattery(Player var1, Item var2) {
-        if (this.batteries.isBattery(var2) && this.isAliveSurvivor(var1)) {
-            this.batteries.remove(var2);
-            this.flashlights.charge(var1.getUniqueId(), this.cfg.batteryCharge);
-            var1.playSound(var1.getLocation(), Sound.ENTITY_ITEM_PICKUP, SoundCategory.PLAYERS, 0.8F, 1.2F);
-            var1.sendActionBar((Component)this.msg.get("battery-picked", "battery", String.valueOf((int)this.flashlights.battery(var1.getUniqueId()))));
+    public void pickupBattery(Player p, Item item) {
+        if (this.batteries.isBattery(item) && this.isAliveSurvivor(p)) {
+            this.batteries.remove(item);
+            this.flashlights.charge(p.getUniqueId(), this.cfg.batteryCharge);
+            p.playSound(p.getLocation(), Sound.ENTITY_ITEM_PICKUP, SoundCategory.PLAYERS, 0.8F, 1.2F);
+            p.sendActionBar(this.msg.get("battery-picked", "battery", String.valueOf((int)this.flashlights.battery(p.getUniqueId()))));
         }
     }
 
-    public void toggleFlashlight(Player var1) {
-        if (this.isAliveSurvivor(var1)) {
-            this.flashlights.toggle(var1);
-        }
-
-    }
-
-    public void useAbility(Player var1, String var2) {
-        if (this.isSlender(var1)) {
-            this.slenderCtl.use(var1, var2, this.aliveSurvivors(), this.pagesCollected, this.tick, this.random);
+    public void toggleFlashlight(Player p) {
+        if (this.isAliveSurvivor(p)) {
+            this.flashlights.toggle(p);
         }
 
     }
 
-    public void slenderHit(Player var1, Player var2) {
-        if (this.isSlender(var1) && this.isAliveSurvivor(var2)) {
-            this.slenderCtl.tryGrab(var1, var2, this.pagesCollected, this.tick);
+    public void useAbility(Player p, String ability) {
+        if (this.isSlender(p)) {
+            this.slenderCtl.use(p, ability, this.aliveSurvivors(), this.pagesCollected, this.tick, this.random);
+        }
+
+    }
+
+    public void slenderHit(Player p, Player prey) {
+        if (this.isSlender(p) && this.isAliveSurvivor(prey)) {
+            this.slenderCtl.tryGrab(p, prey, this.pagesCollected, this.tick);
         }
 
     }
@@ -1112,18 +1078,15 @@ public final class Game {
     /** read: lo que tardan en leerle la última página a quien la oye; la sirena, después. */
     private void startEscape(long read) {
         this.state = GameState.ESCAPE;
-        // en solitario, unos segundos sin Slender para orientarse y echar a correr
-        if (this.director != null && this.solo.escapeGraceSeconds() > 0) {
-            this.director.banish(this.tick + 20L * this.solo.escapeGraceSeconds());
+        // con pocos, unos segundos sin Slender para orientarse y echar a correr
+        if (this.director != null && this.rules().escapeGraceSeconds() > 0) {
+            this.director.banish(this.tick + 20L * this.rules().escapeGraceSeconds());
         }
         this.escapeTotal = TimeRules.scaled(EscapeTime.seconds(this.cfg.escapeSeconds, this.map.farthestPageFromExit(),
                 this.longestWalk()), this.aliveSurvivors().size(), this.cfg.timeByPlayers);
         this.escapeLeft = this.escapeTotal;
-        Iterator var1 = this.map.gate().iterator();
-
-        while(var1.hasNext()) {
-            BlockPos var2 = (BlockPos)var1.next();
-            org.bukkit.block.Block cell = this.world.getBlockAt(var2.x(), var2.y(), var2.z());
+        for (BlockPos pos : this.map.gate()) {
+            org.bukkit.block.Block cell = this.world.getBlockAt(pos.x(), pos.y(), pos.z());
             boolean waterlogged = cell.getBlockData() instanceof org.bukkit.block.data.Waterlogged w && w.isWaterlogged();
             cell.setType(GateWater.opened(waterlogged), false);
         }
@@ -1177,6 +1140,8 @@ public final class Game {
     private void dropWayOut() {
         this.wayOutRun++;
         this.wayOut = null;
+        this.wayToPages = java.util.Optional.empty();
+        this.pagesAsked = Set.of();
         this.rescues = false;
         this.rescue.clear();
         if (this.wayOutTask != null) {
@@ -1253,44 +1218,44 @@ public final class Game {
         }
     }
 
-    private void escape(Player var1) {
-        SurvivorState var2 = this.stateOf(var1.getUniqueId());
+    private void escape(Player p) {
+        SurvivorState stateOf = this.stateOf(p.getUniqueId());
         if (this.hooks != null) {
-            this.hooks.onEscape(this, var1);
+            this.hooks.onEscape(this, p);
         }
-        var2.escaped = true;
+        stateOf.escaped = true;
         if (this.observer != null) {
-            this.observer.onEscape(this, var1.getUniqueId());
+            this.observer.onEscape(this, p.getUniqueId());
         }
-        this.escapes.escaped(var1.getUniqueId());
-        this.scares.forget(var1.getUniqueId());
-        this.hush(var1);
-        var1.setGameMode(GameMode.SPECTATOR);
-        this.broadcast("escaped", "player", var1.getName());
+        this.escapes.escaped(p.getUniqueId());
+        this.scares.forget(p.getUniqueId());
+        this.hush(p);
+        p.setGameMode(GameMode.SPECTATOR);
+        this.broadcast("escaped", "player", p.getName());
         this.checkEnd();
     }
 
-    public void kill(Player var1, String var2) {
-        SurvivorState var3 = this.stateOf(var1.getUniqueId());
+    public void kill(Player p, String cause) {
+        SurvivorState stateOf = this.stateOf(p.getUniqueId());
         // la fase puede encargarse, y esta vez no muere
-        if (var3 != null && var3.active() && this.running() && (this.hooks == null || !this.hooks.onCaught(this, var1))) {
-            var3.alive = false;
+        if (stateOf != null && stateOf.active() && this.running() && (this.hooks == null || !this.hooks.onCaught(this, p))) {
+            stateOf.alive = false;
             if (this.observer != null) {
-                this.observer.onDeath(this, var1.getUniqueId());
+                this.observer.onDeath(this, p.getUniqueId());
             }
-            this.scares.forget(var1.getUniqueId());
-            this.hush(var1);
-            this.causes.merge("static".equals(var2) ? "estática" : "atrapado", 1, Integer::sum);
+            this.scares.forget(p.getUniqueId());
+            this.hush(p);
+            this.causes.merge("static".equals(cause) ? "estática" : "atrapado", 1, Integer::sum);
             List<Entity> hidden = new ArrayList<>();
-            Entity corpse = this.spawnCorpse(var1);
+            Entity corpse = this.spawnCorpse(p);
             if (corpse != null) {
                 hidden.add(corpse);
             }
             if (this.hooks != null) {
-                this.hooks.onKill(this, var1);
+                this.hooks.onKill(this, p);
             }
-            this.showDeath(var1, hidden, () -> this.msg.send(var1, "spectating"));
-            this.broadcast("died", "player", var1.getName());
+            this.showDeath(p, hidden, () -> this.msg.send(p, "spectating"));
+            this.broadcast("died", "player", p.getName());
             this.checkEnd();
         }
     }
@@ -1355,24 +1320,24 @@ public final class Game {
         });
     }
 
-    private Entity spawnCorpse(Player var1) {
+    private Entity spawnCorpse(Player p) {
         try {
-            Location var2 = var1.getLocation();
-            var2.setPitch(0.0F);
-            Mannequin var3 = (Mannequin)this.world.spawn(var2, Mannequin.class, (var1x) -> {
-                var1x.setProfile(ResolvableProfile.resolvableProfile(var1.getPlayerProfile()));
-                var1x.setImmovable(true);
-                var1x.setInvulnerable(true);
-                var1x.setPersistent(false);
-                var1x.setSilent(true);
-                var1x.setDescription(Component.empty());
-                var1x.setPose(Mannequin.validPoses().contains(Pose.SLEEPING) ? Pose.SLEEPING : Pose.SWIMMING, true);
-                var1x.getScoreboardTags().add("slender_body");
+            Location at = p.getLocation();
+            at.setPitch(0.0F);
+            Mannequin spawn = this.world.spawn(at, Mannequin.class, (mannequin) -> {
+                mannequin.setProfile(ResolvableProfile.resolvableProfile(p.getPlayerProfile()));
+                mannequin.setImmovable(true);
+                mannequin.setInvulnerable(true);
+                mannequin.setPersistent(false);
+                mannequin.setSilent(true);
+                mannequin.setDescription(Component.empty());
+                mannequin.setPose(Mannequin.validPoses().contains(Pose.SLEEPING) ? Pose.SLEEPING : Pose.SWIMMING, true);
+                mannequin.getScoreboardTags().add("slender_body");
             });
-            this.corpses.add(var3);
-            return var3;
-        } catch (RuntimeException var4) {
-            this.plugin.getLogger().fine("Sin cadáver: " + var4.getMessage());
+            this.corpses.add(spawn);
+            return spawn;
+        } catch (RuntimeException e) {
+            this.plugin.getLogger().fine("Sin cadáver: " + e.getMessage());
             return null;
         }
     }
@@ -1395,69 +1360,53 @@ public final class Game {
     }
 
     private void checkEnd() {
-        if (this.running()) {
-            Iterator var1 = this.participants.values().iterator();
-
-            Participant var2;
-            do {
-                if (!var1.hasNext()) {
-                    this.end(this.outcome());
-                    return;
-                }
-
-                var2 = (Participant)var1.next();
-            } while(var2.role != Role.SURVIVOR || var2.state == null || !var2.state.in() || Bukkit.getPlayer(var2.id) == null);
-
+        if (this.running() && this.participants.values().stream().noneMatch(one -> one.role == Role.SURVIVOR && one.state != null
+                && one.state.in() && Bukkit.getPlayer(one.id) != null)) {
+            this.end(this.outcome());
         }
     }
 
-    public void end(Winner var1) {
+    public void end(Winner winner) {
         if (this.running()) {
             this.state = GameState.ENDING;
             this.endLeft = this.cfg.endSeconds;
             if (this.hooks != null) {
                 this.hooks.onEnd(this);
             }
-            Msg var10000 = this.msg;
-            String var10001;
-            switch (var1.ordinal()) {
-                case 0 -> var10001 = "win-survivors";
-                case 1 -> var10001 = "win-slender";
-                case 2 -> var10001 = "lose-coop";
+            Msg msg = this.msg;
+            String key;
+            switch (winner.ordinal()) {
+                case 0 -> key = "win-survivors";
+                case 1 -> key = "win-slender";
+                case 2 -> key = "lose-coop";
                 default -> throw new MatchException((String)null, (Throwable)null);
             }
 
-            Component var2 = var10000.get(var10001);
-            ArrayList var3 = new ArrayList();
-            Iterator var4 = this.participants.values().iterator();
-
-            while(var4.hasNext()) {
-                Participant var5 = (Participant)var4.next();
-                if (var5.role == Role.SURVIVOR && var5.state != null) {
-                    var3.add(this.msg.get(var5.state.escaped ? "result-escaped" : "result-dead", "player", var5.name));
+            Component title = msg.get(key);
+            ArrayList<Component> out = new ArrayList<>();
+            for (Participant participant : this.participants.values()) {
+                if (participant.role == Role.SURVIVOR && participant.state != null) {
+                    out.add(this.msg.get(participant.state.escaped ? "result-escaped" : "result-dead", "player", participant.name));
                 }
             }
 
-            var4 = this.online().iterator();
-
-            while(var4.hasNext()) {
-                Player var6 = (Player)var4.next();
-                this.deaths.after(var6, () -> {
-                    Hud.title(var6, var2, 10, 80, 20);
-                    var6.sendMessage((Component)var2);
-                    for (Object line : var3) {
-                        var6.sendMessage((Component)line);
+            for (Player p : this.online()) {
+                this.deaths.after(p, () -> {
+                    Hud.title(p, title, 10, 80, 20);
+                    p.sendMessage(title);
+                    for (Object line : out) {
+                        p.sendMessage((Component)line);
                     }
                 });
             }
 
-            this.hud.update(var2, 1.0F);
-            this.plugin.getLogger().info("Partida " + this.map.id() + ": " + var1 + " en " + mmss((int) ((this.tick - this.startTick) / 20))
-                    + ", jugadores " + var3.size() + ", páginas " + this.pagesCollected + "/" + this.totalPages + ", muertes "
+            this.hud.update(title, 1.0F);
+            this.plugin.getLogger().info("Partida " + this.map.id() + ": " + winner + " en " + mmss((int) ((this.tick - this.startTick) / 20))
+                    + ", jugadores " + out.size() + ", páginas " + this.pagesCollected + "/" + this.totalPages + ", muertes "
                     + this.causes + ", sustos (salidos/vistos) " + this.scares.summary() + ".");
             this.scares.clear();
             if (this.observer != null) {
-                this.observer.onEnd(this, var1, this.stopping);
+                this.observer.onEnd(this, winner, this.stopping);
             }
         }
     }
@@ -1473,6 +1422,11 @@ public final class Game {
         } finally {
             this.stopping = false;
         }
+    }
+
+    /** /slender susto: ese, ahora y a ese jugador; false si no está jugando o no cabe donde está (1.22). */
+    public boolean scare(Player p, Mood.Act which) {
+        return this.running() && this.scares != null && this.isAliveSurvivor(p) && this.scares.force(p, which, this.tick, this.random);
     }
 
     /** Apaga las luces del mapa a ≤ radius de center hasta untilTick (tick de la partida). */
@@ -1501,11 +1455,8 @@ public final class Game {
             result = new PhaseResult(this.outcome(), PhaseResult.aborted(this.state == GameState.ENDING, this.stopping), esc, dead,
                     List.copyOf(this.participants.keySet()));
         }
-        Iterator var1 = (new ArrayList(this.participants.keySet())).iterator();
-
-        while(var1.hasNext()) {
-            UUID var2 = (UUID)var1.next();
-            this.leave(var2, LeaveReason.RESET);
+        for (UUID id : new ArrayList<>(this.participants.keySet())) {
+            this.leave(id, LeaveReason.RESET);
         }
 
         this.dropWayOut();
@@ -1520,7 +1471,7 @@ public final class Game {
         if (this.team != null) {
             try {
                 this.team.unregister();
-            } catch (IllegalStateException var3) {
+            } catch (IllegalStateException e) {
             }
 
             this.team = null;
@@ -1542,9 +1493,29 @@ public final class Game {
         }
     }
 
-    /** Sitios de las páginas que quedan por coger (Mapa del Merodeador). */
-    public List<dev.two.slender.map.BlockPos> remainingPageSpots() {
-        return this.pages.activeSpots().stream().map(dev.two.slender.map.PageSpot::pos).toList();
+    /** Dónde hay que ponerse para coger las páginas que quedan: {x, y, z} de los pies (Mapa del Merodeador). */
+    public List<double[]> remainingPages() {
+        return this.pages.activeSpots().stream().map(s -> new double[]{s.pos().x() + 0.5, s.pos().y() - 1, s.pos().z() + 0.5}).toList();
+    }
+
+    /** El camino a la página que quede más cerca andando (1.22); vacío mientras se calcula, que es fuera del hilo del juego. */
+    public java.util.Optional<WayOut.Approach> wayToPages() {
+        Set<PageSpot> now = this.pages.activeSpots();
+        if (this.wayOut != null && !now.equals(this.pagesAsked)) {
+            this.pagesAsked = now;
+            this.wayToPages = java.util.Optional.empty();
+            WayOut map = this.wayOut;
+            List<double[]> places = this.remainingPages();
+            Bukkit.getScheduler().runTaskAsynchronously(this.plugin, () -> {
+                java.util.Optional<WayOut.Approach> way = map.toAny(places, Double.POSITIVE_INFINITY);
+                Bukkit.getScheduler().runTask(this.plugin, () -> {
+                    if (this.wayOut == map && now.equals(this.pagesAsked)) {
+                        this.wayToPages = way;
+                    }
+                });
+            });
+        }
+        return this.wayToPages;
     }
 
     /** Vivos que Slender puede elegir y atrapar (en la noche, sin Capa, Poción ni nube). */
@@ -1597,22 +1568,19 @@ public final class Game {
         return this.hooks != null && this.running() ? this.hooks.onPickup(this, p, item) : PhaseHooks.Pickup.IGNORE;
     }
 
-    private void holdChunks(boolean var1) {
-        Iterator var2 = ChunkArea.chunks(this.map.min().x(), this.map.min().z(), this.map.max().x(), this.map.max().z()).iterator();
-
-        while(var2.hasNext()) {
-            int[] var3 = (int[])var2.next();
-            if (var1) {
-                this.world.addPluginChunkTicket(var3[0], var3[1], this.plugin);
+    private void holdChunks(boolean hold) {
+        for (int[] a : ChunkArea.chunks(this.map.min().x(), this.map.min().z(), this.map.max().x(), this.map.max().z())) {
+            if (hold) {
+                this.world.addPluginChunkTicket(a[0], a[1], this.plugin);
             } else {
-                this.world.removePluginChunkTicket(var3[0], var3[1], this.plugin);
+                this.world.removePluginChunkTicket(a[0], a[1], this.plugin);
             }
         }
 
     }
 
     private void cleanupWorld() {
-        List var1 = this.online();
+        List<Player> online = this.online();
         this.deaths.clear();
         this.online().forEach(this.snow::clear);
         this.pages.clear();
@@ -1633,22 +1601,16 @@ public final class Game {
             this.body.remove();
         }
 
-        this.flashlights.clearAll(var1, this.world);
-        Iterator var2 = this.corpses.iterator();
-
-        while(var2.hasNext()) {
-            Entity var3 = (Entity)var2.next();
-            var3.remove();
+        this.flashlights.clearAll(online, this.world);
+        for (Entity entity : this.corpses) {
+            entity.remove();
         }
 
         this.corpses.clear();
-        BlockData var5 = Bukkit.createBlockData(this.map.gateBlock());
-        Iterator var6 = this.map.gate().iterator();
-
-        while(var6.hasNext()) {
-            BlockPos var4 = (BlockPos)var6.next();
-            org.bukkit.block.Block cell = this.world.getBlockAt(var4.x(), var4.y(), var4.z());
-            BlockData closed = var5.clone();
+        BlockData blockData = Bukkit.createBlockData(this.map.gateBlock());
+        for (BlockPos pos : this.map.gate()) {
+            org.bukkit.block.Block cell = this.world.getBlockAt(pos.x(), pos.y(), pos.z());
+            BlockData closed = blockData.clone();
             if (closed instanceof org.bukkit.block.data.Waterlogged w) {
                 w.setWaterlogged(GateWater.wet(cell.getType(),
                         cell.getBlockData() instanceof org.bukkit.block.data.Levelled l ? l.getLevel() : 0,
@@ -1669,54 +1631,51 @@ public final class Game {
         this.body = null;
     }
 
-    private void teamAdd(Player var1) {
+    private void teamAdd(Player p) {
         if (this.team == null) {
-            Scoreboard var2 = Bukkit.getScoreboardManager().getMainScoreboard();
-            String var3 = "slender_" + this.map.id();
-            this.team = var2.getTeam(var3);
+            Scoreboard mainScoreboard = Bukkit.getScoreboardManager().getMainScoreboard();
+            String id = "slender_" + this.map.id();
+            this.team = mainScoreboard.getTeam(id);
             if (this.team == null) {
-                this.team = var2.registerNewTeam(var3);
+                this.team = mainScoreboard.registerNewTeam(id);
             }
 
             this.team.setOption(Option.NAME_TAG_VISIBILITY, OptionStatus.NEVER);
             this.team.setOption(Option.COLLISION_RULE, OptionStatus.NEVER);
         }
 
-        this.team.addEntry(var1.getName());
+        this.team.addEntry(p.getName());
     }
 
-    private void teamRemove(Player var1) {
+    private void teamRemove(Player p) {
         if (this.team != null) {
-            this.team.removeEntry(var1.getName());
+            this.team.removeEntry(p.getName());
         }
 
     }
 
-    private void broadcast(String var1, String... var2) {
-        Component var3 = this.msg.prefixed(var1, var2);
-        Iterator var4 = this.online().iterator();
-
-        while(var4.hasNext()) {
-            Player var5 = (Player)var4.next();
-            this.deaths.after(var5, () -> var5.sendMessage((Component)var3));
+    private void broadcast(String key, String... pairs) {
+        Component prefixed = this.msg.prefixed(key, pairs);
+        for (Player p : this.online()) {
+            this.deaths.after(p, () -> p.sendMessage(prefixed));
         }
 
     }
 
-    private Location toLocation(Loc var1) {
-        return new Location(this.world, var1.x(), var1.y(), var1.z(), var1.yaw(), 0.0F);
+    private Location toLocation(Loc loc) {
+        return new Location(this.world, loc.x(), loc.y(), loc.z(), loc.yaw(), 0.0F);
     }
 
     private List<PageSpot> freePageSpots() {
-        Set var1 = this.pages.activeSpots();
-        return this.map.pageSpots().stream().filter((var1x) -> {
-            return !var1.contains(var1x);
+        Set<PageSpot> activeSpots = this.pages.activeSpots();
+        return this.map.pageSpots().stream().filter((pageSpot) -> {
+            return !activeSpots.contains(pageSpot);
         }).toList();
     }
 
-    private static String mmss(int var0) {
-        var0 = Math.max(0, var0);
-        return String.format("%d:%02d", var0 / 60, var0 % 60);
+    private static String mmss(int seconds) {
+        seconds = Math.max(0, seconds);
+        return String.format("%d:%02d", seconds / 60, seconds % 60);
     }
 
     public static enum Winner {

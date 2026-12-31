@@ -1,6 +1,7 @@
 package dev.two.slender.config;
 
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
@@ -8,44 +9,54 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.ConfigurationSection;
 
 public final class Msg {
-    private final Map<String, String> raw = new HashMap();
+    private static final int KEPT = 256;
+    private final Map<String, String> raw = new HashMap<>();
     private final MiniMessage mm = MiniMessage.miniMessage();
+    /** Los últimos textos, ya leídos: los de la barra y el marcador se repiten muchas veces por segundo. */
+    private final Map<String, Component> read = new LinkedHashMap<>(64, 0.75F, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, Component> eldest) {
+            return this.size() > KEPT;
+        }
+    };
     private final ConfigurationSection messages;
 
-    public Msg(ConfigurationSection var1) {
-        this.messages = var1;
+    public Msg(ConfigurationSection section) {
+        this.messages = section;
     }
 
-    public String raw(String var1) {
-        return (String)this.raw.computeIfAbsent(var1, (var1x) -> {
-            String var2 = this.messages == null ? null : this.messages.getString(var1x);
-            return var2 == null ? "<red>" + var1x + "</red>" : var2;
+    public String raw(String key) {
+        return this.raw.computeIfAbsent(key, (text) -> {
+            String string = this.messages == null ? null : this.messages.getString(text);
+            return string == null ? "<red>" + text + "</red>" : string;
         });
     }
 
-    public String fill(String var1, String... var2) {
-        String var3 = this.raw(var1);
+    public String fill(String text, String... pairs) {
+        String raw = this.raw(text);
 
-        for(int var4 = 0; var4 + 1 < var2.length; var4 += 2) {
-            var3 = var3.replace("{" + var2[var4] + "}", var2[var4 + 1]);
+        for(int i = 0; i + 1 < pairs.length; i += 2) {
+            raw = raw.replace("{" + pairs[i] + "}", pairs[i + 1]);
         }
 
-        return var3;
+        return raw;
     }
 
-    public Component get(String var1, String... var2) {
-        return this.mm.deserialize(this.fill(var1, var2));
+    public Component get(String key, String... pairs) {
+        return this.parse(this.fill(key, pairs));
     }
 
-    public Component parse(String var1) {
-        return this.mm.deserialize(var1);
+    public Component parse(String text) {
+        synchronized (this.read) {
+            return this.read.computeIfAbsent(text, this.mm::deserialize);
+        }
     }
 
-    public Component prefixed(String var1, String... var2) {
-        return this.mm.deserialize(this.raw("prefix")).append(this.get(var1, var2));
+    public Component prefixed(String key, String... pairs) {
+        return this.parse(this.raw("prefix")).append(this.get(key, pairs));
     }
 
-    public void send(CommandSender var1, String var2, String... var3) {
-        var1.sendMessage(this.prefixed(var2, var3));
+    public void send(CommandSender to, String key, String... pairs) {
+        to.sendMessage(this.prefixed(key, pairs));
     }
 }

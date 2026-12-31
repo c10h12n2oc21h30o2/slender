@@ -93,4 +93,25 @@ class DirectorMathTest {
         assertEquals(3, PageSelector.choose(List.of(1, 2, 3), 8, new Random(5)).size());
         assertEquals(12, spots.size(), "no modifica la lista original");
     }
+
+    /** 1.22: entre los sitios andables, los que caen a esa distancia y a su espalda; antes, los de su misma altura. */
+    @Test
+    void theRingIsBehindHimAndHisOwnFloorComesFirst() {
+        DirectorMath.Bounds all = new DirectorMath.Bounds(-100, -100, 100, 100);
+        java.util.List<double[]> cells = java.util.List.of(
+                new double[]{0, 64, 20},     // delante (mira a +z)
+                new double[]{0, 67, -20},    // detrás, tres más arriba
+                new double[]{3, 64, -20},    // detrás
+                new double[]{0, 64, -5},     // demasiado cerca
+                new double[]{0, 80, -20},    // otra planta
+                new double[]{-3, 65, -21});  // detrás
+        for (int seed = 0; seed < 20; seed++) {
+            java.util.List<double[]> ring = DirectorMath.ring(cells, new Vec3(0, 64, 0), new Vec3(0, 0.3, 1), 16, 100, all, new java.util.Random(seed));
+            assertEquals(3, ring.size());
+            assertEquals(java.util.Set.of(3.0, -3.0), java.util.Set.of(ring.get(0)[0], ring.get(1)[0]));
+            assertEquals(67, ring.get(2)[1], 1e-9);
+        }
+        assertTrue(DirectorMath.ring(cells, new Vec3(0, 64, 0), new Vec3(0, 0, 1), 16, 100, new DirectorMath.Bounds(-1, -1, 1, 1),
+                new java.util.Random(1)).isEmpty(), "fuera del mapa no");
+    }
 }

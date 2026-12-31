@@ -4,20 +4,20 @@ public final class BatteryModel {
     private final double drainPerSec;
     private double level = 100.0;
 
-    public BatteryModel(double var1) {
-        this.drainPerSec = var1;
+    public BatteryModel(double drainPerSec) {
+        this.drainPerSec = drainPerSec;
     }
 
-    public void drain(double var1) {
-        this.level = Math.max(0.0, this.level - this.drainPerSec * var1);
+    public void drain(double amount) {
+        this.level = Math.max(0.0, this.level - this.drainPerSec * amount);
     }
 
-    public void charge(double var1) {
-        this.level = Math.min(100.0, this.level + var1);
+    public void charge(double amount) {
+        this.level = Math.min(100.0, this.level + amount);
     }
 
-    public void set(double var1) {
-        this.level = Math.max(0.0, Math.min(100.0, var1));
+    public void set(double level) {
+        this.level = Math.max(0.0, Math.min(100.0, level));
     }
 
     public double level() {

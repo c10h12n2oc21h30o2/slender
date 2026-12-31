@@ -2,7 +2,6 @@ package dev.two.slender.map;
 
 import dev.two.slender.map.schem.Schematic;
 import java.util.ArrayDeque;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
 import net.kyori.adventure.text.Component;
@@ -24,38 +23,38 @@ import org.bukkit.util.BoundingBox;
 
 public final class BlockQueue {
     private static final int CHUNK = 4096;
-    private final ArrayDeque<Job> jobs = new ArrayDeque();
+    private final ArrayDeque<Job> jobs = new ArrayDeque<>();
     private Placement current;
     private long total;
     private long done;
 
-    public void set(int var1, int var2, int var3, BlockData var4) {
+    public void set(int x, int y, int z, BlockData block) {
         if (this.current == null || this.current.size == 4096) {
             this.current = new Placement();
             this.jobs.add(this.current);
         }
 
-        this.current.add(var1, var2, var3, var4);
+        this.current.add(x, y, z, block);
         ++this.total;
     }
 
-    public void add(Job var1, long var2) {
+    public void add(Job job, long cost) {
         this.current = null;
-        this.jobs.add(var1);
-        this.total += var2;
+        this.jobs.add(job);
+        this.total += cost;
     }
 
-    public boolean tick(World var1, int var2, long var3) {
-        Budget var5 = new Budget(System.nanoTime() + var3, var2);
+    public boolean tick(World world, int maxBlocks, long maxNanos) {
+        Budget budget = new Budget(System.nanoTime() + maxNanos, maxBlocks);
 
-        while(!this.jobs.isEmpty() && !var5.spent()) {
-            Job var6 = (Job)this.jobs.peek();
-            if (var6.run(var1, var5)) {
+        while(!this.jobs.isEmpty() && !budget.spent()) {
+            Job peek = this.jobs.peek();
+            if (peek.run(world, budget)) {
                 this.jobs.poll();
             }
         }
 
-        this.done += (long)var5.used;
+        this.done += (long)budget.used;
         return this.jobs.isEmpty();
     }
 
@@ -72,44 +71,41 @@ public final class BlockQueue {
         };
     }
 
-    public static Job clearJob(final int var0, final int var1, final int var2, final int var3, final int var4, final int var5) {
+    public static Job clearJob(final int x1, final int y1, final int z1, final int x2, final int y2, final int z2) {
         return new Job() {
-            int x = var0;
-            int y = var1;
-            int z = var2;
+            int x = x1;
+            int y = y1;
+            int z = z1;
             boolean entitiesCleared;
             int checks;
 
-            public boolean run(World var1x, Budget var2x) {
+            public boolean run(World world, Budget budget) {
                 if (!this.entitiesCleared) {
-                    Iterator var3x = var1x.getNearbyEntities(new BoundingBox((double)var0, (double)var1, (double)var2, (double)(var3 + 1), (double)(var4 + 1), (double)(var5 + 1))).iterator();
-
-                    while(var3x.hasNext()) {
-                        Entity var4x = (Entity)var3x.next();
-                        if (!(var4x instanceof Player)) {
-                            var4x.remove();
+                    for (Entity entity : world.getNearbyEntities(new BoundingBox((double)x1, (double)y1, (double)z1, (double)(x2 + 1), (double)(y2 + 1), (double)(z2 + 1)))) {
+                        if (!(entity instanceof Player)) {
+                            entity.remove();
                         }
                     }
 
                     this.entitiesCleared = true;
                 }
 
-                while(!var2x.spent()) {
-                    Block var5x = var1x.getBlockAt(this.x, this.y, this.z);
-                    if (!var5x.getType().isAir()) {
-                        var5x.setType(Material.AIR, false);
-                        var2x.use(1);
+                while(!budget.spent()) {
+                    Block blockAt = world.getBlockAt(this.x, this.y, this.z);
+                    if (!blockAt.getType().isAir()) {
+                        blockAt.setType(Material.AIR, false);
+                        budget.use(1);
                     }
 
                     if (++this.checks % 64 == 0) {
-                        var2x.use(1);
+                        budget.use(1);
                     }
 
-                    if (++this.y > var4) {
-                        this.y = var1;
-                        if (++this.z > var5) {
-                            this.z = var2;
-                            if (++this.x > var3) {
+                    if (++this.y > y2) {
+                        this.y = y1;
+                        if (++this.z > z2) {
+                            this.z = z1;
+                            if (++this.x > x2) {
                                 return true;
                             }
                         }
@@ -121,26 +117,26 @@ public final class BlockQueue {
         };
     }
 
-    public static Job schematicJob(final Schematic var0, final BlockData[] var1, final int var2, final int var3, final int var4) {
+    public static Job schematicJob(final Schematic schematic, final BlockData[] palette, final int x, final int y, final int z) {
         return new Job() {
             int i;
             int skipped;
-            final int w = var0.width();
-            final int layer = var0.width() * var0.length();
-            final int n = var0.size();
+            final int w = schematic.width();
+            final int layer = schematic.width() * schematic.length();
+            final int n = schematic.size();
 
-            public boolean run(World var1x, Budget var2x) {
-                for(; this.i < this.n && !var2x.spent(); ++this.i) {
-                    BlockData var3x = var1[var0.paletteAt(this.i)];
-                    if (var3x != null) {
-                        int var4x = this.i / this.layer;
-                        int var5 = this.i - var4x * this.layer;
-                        int var6 = var5 / this.w;
-                        int var7 = var5 - var6 * this.w;
-                        var1x.getBlockAt(var2 + var7, var3 + var4x, var4 + var6).setBlockData(var3x, false);
-                        var2x.use(1);
+            public boolean run(World world, Budget budget) {
+                for(; this.i < this.n && !budget.spent(); ++this.i) {
+                    BlockData data = palette[schematic.paletteAt(this.i)];
+                    if (data != null) {
+                        int i = this.i / this.layer;
+                        int n = this.i - i * this.layer;
+                        int n2 = n / this.w;
+                        int n3 = n - n2 * this.w;
+                        world.getBlockAt(x + n3, y + i, z + n2).setBlockData(data, false);
+                        budget.use(1);
                     } else if (++this.skipped % 512 == 0) {
-                        var2x.use(1);
+                        budget.use(1);
                     }
                 }
 
@@ -149,62 +145,62 @@ public final class BlockQueue {
         };
     }
 
-    public static Job treeJob(int var0, int var1, int var2, TreeType var3, long var4) {
-        return (var6, var7) -> {
-            var7.use(60);
-            Random var8 = new Random(var4);
-            if (var6.generateTree(new Location(var6, (double)var0, (double)var1, (double)var2), var8, var3)) {
+    public static Job treeJob(int x, int y, int z, TreeType type, long seed) {
+        return (world, budget) -> {
+            budget.use(60);
+            Random random = new Random(seed);
+            if (world.generateTree(new Location(world, (double)x, (double)y, (double)z), random, type)) {
                 return true;
             } else {
-                int var9 = 6 + var8.nextInt(4);
-                BlockData var10 = Material.SPRUCE_LOG.createBlockData();
-                BlockData var11 = Material.SPRUCE_LEAVES.createBlockData((var0x) -> {
-                    ((Leaves)var0x).setPersistent(true);
+                int n = 6 + random.nextInt(4);
+                BlockData blockData = Material.SPRUCE_LOG.createBlockData();
+                BlockData data = Material.SPRUCE_LEAVES.createBlockData((data2) -> {
+                    ((Leaves)data2).setPersistent(true);
                 });
 
-                int var12;
-                for(var12 = 0; var12 < var9; ++var12) {
-                    var6.getBlockAt(var0, var1 + var12, var2).setBlockData(var10, false);
+                int n2;
+                for(n2 = 0; n2 < n; ++n2) {
+                    world.getBlockAt(x, y + n2, z).setBlockData(blockData, false);
                 }
 
-                for(var12 = 3; var12 <= var9; ++var12) {
-                    int var13 = Math.max(0, (var9 - var12) / 2);
+                for(n2 = 3; n2 <= n; ++n2) {
+                    int n3 = Math.max(0, (n - n2) / 2);
 
-                    for(int var14 = -var13; var14 <= var13; ++var14) {
-                        for(int var15 = -var13; var15 <= var13; ++var15) {
-                            if ((var14 != 0 || var15 != 0) && Math.abs(var14) + Math.abs(var15) <= var13 + 1) {
-                                Block var16 = var6.getBlockAt(var0 + var14, var1 + var12, var2 + var15);
-                                if (var16.getType().isAir()) {
-                                    var16.setBlockData(var11, false);
+                    for(int j = -n3; j <= n3; ++j) {
+                        for(int k = -n3; k <= n3; ++k) {
+                            if ((j != 0 || k != 0) && Math.abs(j) + Math.abs(k) <= n3 + 1) {
+                                Block blockAt = world.getBlockAt(x + j, y + n2, z + k);
+                                if (blockAt.getType().isAir()) {
+                                    blockAt.setBlockData(data, false);
                                 }
                             }
                         }
                     }
                 }
 
-                var6.getBlockAt(var0, var1 + var9, var2).setBlockData(var11, false);
+                world.getBlockAt(x, y + n, z).setBlockData(data, false);
                 return true;
             }
         };
     }
 
-    public static Job signJob(int var0, int var1, int var2, BlockData var3, List<String> var4, DyeColor var5) {
-        return (var6, var7) -> {
-            var7.use(1);
-            Block var8 = var6.getBlockAt(var0, var1, var2);
-            var8.setBlockData(var3, false);
-            BlockState var10 = var8.getState();
-            if (var10 instanceof Sign var9) {
-                SignSide var12 = var9.getSide(Side.FRONT);
+    public static Job signJob(int x, int y, int z, BlockData block, List<String> lines, DyeColor color) {
+        return (world, budget) -> {
+            budget.use(1);
+            Block blockAt = world.getBlockAt(x, y, z);
+            blockAt.setBlockData(block, false);
+            BlockState state = blockAt.getState();
+            if (state instanceof Sign sign) {
+                SignSide side = sign.getSide(Side.FRONT);
 
-                for(int var11 = 0; var11 < 4 && var11 < var4.size(); ++var11) {
-                    var12.line(var11, Component.text((String)var4.get(var11)));
+                for(int i = 0; i < 4 && i < lines.size(); ++i) {
+                    side.line(i, Component.text(lines.get(i)));
                 }
 
-                var12.setColor(var5);
-                var12.setGlowingText(true);
-                var9.setWaxed(true);
-                var9.update(true, false);
+                side.setColor(color);
+                side.setGlowingText(true);
+                sign.setWaxed(true);
+                sign.update(true, false);
             }
 
             return true;
@@ -219,19 +215,19 @@ public final class BlockQueue {
         int size;
         int idx;
 
-        void add(int var1, int var2, int var3, BlockData var4) {
-            this.xs[this.size] = var1;
-            this.ys[this.size] = var2;
-            this.zs[this.size] = var3;
-            this.data[this.size] = var4;
+        void add(int n, int n2, int n3, BlockData data) {
+            this.xs[this.size] = n;
+            this.ys[this.size] = n2;
+            this.zs[this.size] = n3;
+            this.data[this.size] = data;
             ++this.size;
         }
 
-        public boolean run(World var1, Budget var2) {
-            while(this.idx < this.size && !var2.spent()) {
-                var1.getBlockAt(this.xs[this.idx], this.ys[this.idx], this.zs[this.idx]).setBlockData(this.data[this.idx], false);
+        public boolean run(World world, Budget budget) {
+            while(this.idx < this.size && !budget.spent()) {
+                world.getBlockAt(this.xs[this.idx], this.ys[this.idx], this.zs[this.idx]).setBlockData(this.data[this.idx], false);
                 ++this.idx;
-                var2.use(1);
+                budget.use(1);
             }
 
             return this.idx >= this.size;
@@ -243,13 +239,13 @@ public final class BlockQueue {
         private final int maxBlocks;
         private int used;
 
-        Budget(long var1, int var3) {
-            this.deadline = var1;
-            this.maxBlocks = var3;
+        Budget(long deadline, int maxBlocks) {
+            this.deadline = deadline;
+            this.maxBlocks = maxBlocks;
         }
 
-        public void use(int var1) {
-            this.used += var1;
+        public void use(int n) {
+            this.used += n;
         }
 
         public boolean spent() {
@@ -258,6 +254,6 @@ public final class BlockQueue {
     }
 
     public interface Job {
-        boolean run(World var1, Budget var2);
+        boolean run(World world, Budget budget);
     }
 }

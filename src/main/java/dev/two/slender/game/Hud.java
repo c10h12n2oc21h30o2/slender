@@ -5,7 +5,6 @@ import dev.two.slender.logic.TitleFit;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -28,23 +27,23 @@ public final class Hud {
     private final Set<UUID> viewers;
 
     public Hud() {
-        this.bar = BossBar.bossBar((Component)Component.empty(), 0.0F, Color.RED, Overlay.PROGRESS);
-        this.viewers = new HashSet();
+        this.bar = BossBar.bossBar(Component.empty(), 0.0F, Color.RED, Overlay.PROGRESS);
+        this.viewers = new HashSet<>();
     }
 
-    public void show(Player var1) {
-        var1.showBossBar(this.bar);
-        this.viewers.add(var1.getUniqueId());
+    public void show(Player p) {
+        p.showBossBar(this.bar);
+        this.viewers.add(p.getUniqueId());
     }
 
-    public void hide(Player var1) {
-        var1.hideBossBar(this.bar);
-        this.viewers.remove(var1.getUniqueId());
+    public void hide(Player p) {
+        p.hideBossBar(this.bar);
+        this.viewers.remove(p.getUniqueId());
     }
 
-    public void update(Component var1, float var2) {
-        this.bar.name(var1);
-        this.bar.progress(Math.max(0.0F, Math.min(1.0F, var2)));
+    public void update(Component title, float progress) {
+        this.bar.name(title);
+        this.bar.progress(Math.max(0.0F, Math.min(1.0F, progress)));
     }
 
     /** El color de la partida (1.19): la bruma, que coge el del cielo, y el rojo de la huida. Van con la barra. */
@@ -62,13 +61,10 @@ public final class Hud {
     }
 
     public void hideAll() {
-        Iterator var1 = (new ArrayList(this.viewers)).iterator();
-
-        while(var1.hasNext()) {
-            UUID var2 = (UUID)var1.next();
-            Player var3 = Bukkit.getPlayer(var2);
-            if (var3 != null) {
-                var3.hideBossBar(this.bar);
+        for (UUID id : new ArrayList<>(this.viewers)) {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) {
+                p.hideBossBar(this.bar);
             }
         }
 
@@ -113,7 +109,7 @@ public final class Hud {
         return h.heightKey().isEmpty() ? line : line.append(msg.get(h.heightKey(), "height", String.valueOf(h.height())));
     }
 
-    public static void title(Player var0, Component var1, Component var2, int var3, int var4, int var5) {
-        var0.showTitle((Title)Title.title(var1, var2, Times.times(Duration.ofMillis((long)var3 * 50L), Duration.ofMillis((long)var4 * 50L), Duration.ofMillis((long)var5 * 50L))));
+    public static void title(Player title, Component subtitle, Component in, int stay, int out, int n) {
+        title.showTitle(Title.title(subtitle, in, Times.times(Duration.ofMillis((long)stay * 50L), Duration.ofMillis((long)out * 50L), Duration.ofMillis((long)n * 50L))));
     }
 }

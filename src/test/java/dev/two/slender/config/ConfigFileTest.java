@@ -140,6 +140,10 @@ class ConfigFileTest {
         SoloRules want = new SoloRules(0.5, false, 8, 6.0, 3.0);
         assertEquals(want, new SlenderConfig(load()).solo);
         assertEquals(want, new SlenderConfig(new YamlConfiguration()).solo, "sin las claves, lo mismo");
+        SoloRules two = new SoloRules(0.75, false, 4, 8.0, 5.0);
+        assertEquals(two, new SlenderConfig(load()).duo);
+        assertEquals(two, new SlenderConfig(new YamlConfiguration()).duo, "sin las claves, lo mismo");
+        assertTrue(new SlenderConfig(load()).roundCorners && new SlenderConfig(new YamlConfiguration()).roundCorners);
         YamlConfiguration y = load();
         for (String k : List.of("salida-flecha", "salida-abajo", "salida-arriba")) {
             assertNotNull(y.getString("messages." + k), "falta messages." + k);
@@ -162,5 +166,28 @@ class ConfigFileTest {
             "item-battery", "mode-coop", "mode-asim", "slender-left", "spectating", "usage", "tp-done", "start-forced",
             "not-enough-players", "static-glitch", "result-escaped", "result-dead");
         for (String k : keys) assertNotNull(y.getString("messages." + k), "falta messages." + k);
+    }
+
+    /** Los textos que se piden por su nombre en cualquier parte del código, sin tener que apuntarlos aquí (1.22). */
+    @Test
+    void everyLiteralMessageKeyExists() throws java.io.IOException {
+        YamlConfiguration y = load();
+        java.util.regex.Pattern use = java.util.regex.Pattern.compile(
+                "(?:msg|msg\\(\\))\\.(?:send\\([\\w.()]+, |(?:get|raw|fill|prefixed)\\()\"([a-z0-9_-]+)\"(?=[,)])");
+        java.util.Set<String> missing = new java.util.TreeSet<>();
+        int seen = 0;
+        try (java.util.stream.Stream<java.nio.file.Path> files = java.nio.file.Files.walk(java.nio.file.Path.of("src/main/java"))) {
+            for (java.nio.file.Path f : files.filter(f -> f.toString().endsWith(".java")).toList()) {
+                java.util.regex.Matcher m = use.matcher(java.nio.file.Files.readString(f));
+                while (m.find()) {
+                    seen++;
+                    if (y.getString("messages." + m.group(1)) == null) {
+                        missing.add(m.group(1) + " (" + f.getFileName() + ")");
+                    }
+                }
+            }
+        }
+        assertTrue(seen > 150, "solo " + seen);
+        assertEquals(java.util.Set.of(), missing);
     }
 }

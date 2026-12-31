@@ -22,28 +22,28 @@ import org.bukkit.event.player.PlayerInteractEvent;
 public final class ProtectionListener implements Listener {
     private final SlenderPlugin plugin;
 
-    public ProtectionListener(SlenderPlugin var1) {
-        this.plugin = var1;
+    public ProtectionListener(SlenderPlugin plugin) {
+        this.plugin = plugin;
     }
 
-    private boolean guarded(World var1) {
-        return var1.getName().equals(this.plugin.cfg().world);
+    private boolean guarded(World world) {
+        return world.getName().equals(this.plugin.cfg().world);
     }
 
-    private boolean bypass(Player var1) {
-        return var1.hasPermission("slender.admin") && var1.getGameMode() == GameMode.CREATIVE;
+    private boolean bypass(Player p) {
+        return p.hasPermission("slender.admin") && p.getGameMode() == GameMode.CREATIVE;
     }
 
-    public static boolean isOpenable(Material var0) {
-        return Tag.DOORS.isTagged(var0) && var0 != Material.IRON_DOOR || Tag.TRAPDOORS.isTagged(var0) && var0 != Material.IRON_TRAPDOOR;
+    public static boolean isOpenable(Material material) {
+        return Tag.DOORS.isTagged(material) && material != Material.IRON_DOOR || Tag.TRAPDOORS.isTagged(material) && material != Material.IRON_TRAPDOOR;
     }
 
     @EventHandler(
         ignoreCancelled = true
     )
-    public void onBreak(BlockBreakEvent var1) {
-        if (this.guarded(var1.getBlock().getWorld()) && !this.bypass(var1.getPlayer())) {
-            var1.setCancelled(true);
+    public void onBreak(BlockBreakEvent e) {
+        if (this.guarded(e.getBlock().getWorld()) && !this.bypass(e.getPlayer())) {
+            e.setCancelled(true);
         }
 
     }
@@ -51,9 +51,9 @@ public final class ProtectionListener implements Listener {
     @EventHandler(
         ignoreCancelled = true
     )
-    public void onPlace(BlockPlaceEvent var1) {
-        if (this.guarded(var1.getBlock().getWorld()) && !this.bypass(var1.getPlayer())) {
-            var1.setCancelled(true);
+    public void onPlace(BlockPlaceEvent e) {
+        if (this.guarded(e.getBlock().getWorld()) && !this.bypass(e.getPlayer())) {
+            e.setCancelled(true);
         }
 
     }
@@ -61,9 +61,9 @@ public final class ProtectionListener implements Listener {
     @EventHandler(
         ignoreCancelled = true
     )
-    public void onBucket(PlayerBucketEmptyEvent var1) {
-        if (this.guarded(var1.getBlock().getWorld()) && !this.bypass(var1.getPlayer())) {
-            var1.setCancelled(true);
+    public void onBucket(PlayerBucketEmptyEvent e) {
+        if (this.guarded(e.getBlock().getWorld()) && !this.bypass(e.getPlayer())) {
+            e.setCancelled(true);
         }
 
     }
@@ -71,9 +71,9 @@ public final class ProtectionListener implements Listener {
     @EventHandler(
         ignoreCancelled = true
     )
-    public void onBucketFill(PlayerBucketFillEvent var1) {
-        if (this.guarded(var1.getBlock().getWorld()) && !this.bypass(var1.getPlayer())) {
-            var1.setCancelled(true);
+    public void onBucketFill(PlayerBucketFillEvent e) {
+        if (this.guarded(e.getBlock().getWorld()) && !this.bypass(e.getPlayer())) {
+            e.setCancelled(true);
         }
 
     }
@@ -81,17 +81,17 @@ public final class ProtectionListener implements Listener {
     @EventHandler(
         priority = EventPriority.LOW
     )
-    public void onInteract(PlayerInteractEvent var1) {
-        if (this.guarded(var1.getPlayer().getWorld()) && !this.bypass(var1.getPlayer())) {
-            Block var2 = var1.getClickedBlock();
-            if (var2 != null) {
-                if (var1.getAction() == Action.PHYSICAL) {
-                    if (var2.getType() == Material.FARMLAND) {
-                        var1.setCancelled(true);
+    public void onInteract(PlayerInteractEvent e) {
+        if (this.guarded(e.getPlayer().getWorld()) && !this.bypass(e.getPlayer())) {
+            Block clickedBlock = e.getClickedBlock();
+            if (clickedBlock != null) {
+                if (e.getAction() == Action.PHYSICAL) {
+                    if (clickedBlock.getType() == Material.FARMLAND) {
+                        e.setCancelled(true);
                     }
 
-                } else if (var1.getAction() != Action.RIGHT_CLICK_BLOCK || !isOpenable(var2.getType())) {
-                    var1.setUseInteractedBlock(Result.DENY);
+                } else if (e.getAction() != Action.RIGHT_CLICK_BLOCK || !isOpenable(clickedBlock.getType())) {
+                    e.setUseInteractedBlock(Result.DENY);
                 }
             }
         }
@@ -100,9 +100,9 @@ public final class ProtectionListener implements Listener {
     @EventHandler(
         ignoreCancelled = true
     )
-    public void onEntityChange(EntityChangeBlockEvent var1) {
-        if (this.guarded(var1.getBlock().getWorld())) {
-            var1.setCancelled(true);
+    public void onEntityChange(EntityChangeBlockEvent e) {
+        if (this.guarded(e.getBlock().getWorld())) {
+            e.setCancelled(true);
         }
 
     }

@@ -6,29 +6,29 @@ public record Zone(BlockPos min, BlockPos max) {
         this.max = max;
     }
 
-    public static Zone of(BlockPos var0, BlockPos var1) {
-        return new Zone(new BlockPos(Math.min(var0.x(), var1.x()), Math.min(var0.y(), var1.y()), Math.min(var0.z(), var1.z())), new BlockPos(Math.max(var0.x(), var1.x()), Math.max(var0.y(), var1.y()), Math.max(var0.z(), var1.z())));
+    public static Zone of(BlockPos pos, BlockPos pos2) {
+        return new Zone(new BlockPos(Math.min(pos.x(), pos2.x()), Math.min(pos.y(), pos2.y()), Math.min(pos.z(), pos2.z())), new BlockPos(Math.max(pos.x(), pos2.x()), Math.max(pos.y(), pos2.y()), Math.max(pos.z(), pos2.z())));
     }
 
-    public boolean contains(double var1, double var3, double var5) {
-        return var1 >= (double)this.min.x() && var1 < (double)(this.max.x() + 1) && var3 >= (double)this.min.y() && var3 < (double)(this.max.y() + 1) && var5 >= (double)this.min.z() && var5 < (double)(this.max.z() + 1);
+    public boolean contains(double x, double y, double z) {
+        return x >= this.min.x() && x < (this.max.x() + 1) && y >= this.min.y() && y < (this.max.y() + 1) && z >= this.min.z() && z < (this.max.z() + 1);
     }
 
-    public Zone tall(int var1) {
-        return new Zone(this.min, new BlockPos(this.max.x(), Math.max(this.max.y(), this.min.y() + var1 - 1), this.max.z()));
+    public Zone tall(int height) {
+        return new Zone(this.min, new BlockPos(this.max.x(), Math.max(this.max.y(), this.min.y() + height - 1), this.max.z()));
     }
 
     public String serialize() {
-        String var10000 = this.min.serialize();
-        return var10000 + ";" + this.max.serialize();
+        String serialize = this.min.serialize();
+        return serialize + ";" + this.max.serialize();
     }
 
-    public static Zone parse(String var0) {
-        String[] var1 = var0.split(";");
-        if (var1.length != 2) {
-            throw new IllegalArgumentException("Zona inválida: " + var0);
+    public static Zone parse(String text) {
+        String[] split = text.split(";");
+        if (split.length != 2) {
+            throw new IllegalArgumentException("Zona inválida: " + text);
         } else {
-            return of(BlockPos.parse(var1[0]), BlockPos.parse(var1[1]));
+            return of(BlockPos.parse(split[0]), BlockPos.parse(split[1]));
         }
     }
 

@@ -24,7 +24,6 @@ import dev.two.slender.map.gen.Place;
 import dev.two.slender.map.gen.Post;
 import dev.two.slender.map.schem.Schematic;
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
@@ -35,6 +34,8 @@ public final class InstitutoLayout {
     public static final int SHIFT_Z = -218;
     public static final int GROUND = 1;
     public static final int STOREY = 5;
+    /** Lo más hondo del mapa: por debajo ya se cae. */
+    public static final int LOWEST = -6;
     public static final int[] BOUNDS = new int[]{1, 1, 300, 444};
     public static final int FENCE_X1 = 1;
     public static final int FENCE_X2 = 300;
@@ -51,41 +52,58 @@ public final class InstitutoLayout {
     public static final List<Place> PLACES = List.of(new Place("a", "Edificio A", 100, 180, 0), new Place("b", "Edificio B", 219, 170, 0), new Place("c", "Edificio C", 100, 70, 0), new Place("poli", "Polideportivo", 212, 240, 0), new Place("cubierta", "Cubierta", 182, 102, 0), new Place("cubierta2", "Cubierta sur", 176, 228, 0), new Place("roja", "Pista roja", 142, 228, 0), new Place("invernadero", "Invernadero", 167, 25, 0), new Place("aparcamiento", "Aparcamiento", 60, 60, 0), new Place("ruinas", "Ruinas", 130, 305, 0), new Place("ruinas2", "Ruinas sur", 180, 395, 0), new Place("parada", "Parada de bus", 30, 146, 0));
     public static final List<PageWall> PAGES = List.of(new PageWall("a", -19, 2, 19, "NORTH", "Conserjería", "white_concrete"), new PageWall("a", -13, 2, -28, "WEST", "Sala de profesores", "white_concrete"), new PageWall("a", -22, 2, -10, "SOUTH", "Dirección", "white_concrete"), new PageWall("a", 7, 2, 34, "NORTH", "Aula 0.08", "white_concrete"), new PageWall("a", -14, 7, -14, "NORTH", "Biblioteca", "white_concrete"), new PageWall("a", -16, 7, 3, "WEST", "Laboratorio", "white_concrete"), new PageWall("b", -2, 2, -4, "NORTH", "Comedor", "white_concrete"), new PageWall("b", -10, 7, -22, "EAST", "Aula de música", "white_concrete"), new PageWall("c", 16, 2, 37, "WEST", "Taller", "white_concrete"), new PageWall("c", 20, 2, 22, "NORTH", "Salón de actos", "white_concrete"), new PageWall("c", -21, 7, -25, "NORTH", "Aula de informática", "white_concrete"), new PageWall("poli", 1, 2, 19, "WEST", "Vestuarios", "white_concrete"), new PageWall("cubierta", 2, 2, -21, "SOUTH", "Pista cubierta", "light_gray_concrete"), new PageWall("cubierta2", -17, 2, -2, "EAST", "Pista cubierta sur", "light_gray_concrete"), new PageWall("invernadero", -34, 2, 0, "EAST", "Invernadero", "glass"), new PageWall("roja", 0, 2, -30, "SOUTH", "Canasta", "light_gray_concrete"), new PageWall("aparcamiento", -20, 2, -11, "SOUTH", "Coche abandonado", "red_concrete"), new PageWall("ruinas", -3, 2, -17, "SOUTH", "Ruinas", "cobblestone"), new PageWall("ruinas2", -16, 2, 5, "EAST", "Ruinas del sur", "cobblestone"), new PageWall("parada", 3, 2, 0, "WEST", "Parada de autobús", "light_gray_concrete"));
     public static final List<Note> NOTES = List.of(new Note("a", -20, 2, 18, "NORTH", List.of("Ronda de noche", "Xosé Lamas,", "conserje.", "Todo cerrado."), "white_concrete"), new Note("a", -22, 2, -15, "NORTH", List.of("Alguien deja", "las luces", "encendidas.", "No soy yo."), "white_concrete"), new Note("a", -13, 7, -15, "NORTH", List.of("La laguna se", "secó en 1958.", "El agua no", "se fue."), "white_concrete"), new Note("a", -22, 7, -7, "SOUTH", List.of("Barro del", "patio: es", "fondo de", "laguna."), "white_concrete"), new Note("b", 2, 2, -5, "NORTH", List.of("Platos puestos", "para nadie.", "Otra vez.", ""), "white_concrete"), new Note("c", -10, 2, 27, "SOUTH", List.of("Las máquinas", "se encienden", "solas a las", "tres."), "white_concrete"), new Note("c", 21, 2, 21, "NORTH", List.of("Ensayo cerrado", "y aun así", "aplauden.", ""), "white_concrete"), new Note("poli", 7, 2, 13, "SOUTH", List.of("Duchas", "abiertas. Agua", "turbia, huele", "a laguna."), "white_concrete"), new Note("cubierta", 8, 2, -20, "SOUTH", List.of("Pasos en la", "pista. Nadie", "en la pista.", ""), "light_gray_concrete"), new Note("cubierta2", -16, 2, 4, "EAST", List.of("Balones en la", "pista. No hay", "nadie jugando.", ""), "light_gray_concrete"), new Note("roja", 0, 2, -31, "NORTH", List.of("Canasta", "doblada.", "Como si algo", "colgara."), "light_gray_concrete"), new Note("invernadero", -5, 2, 18, "NORTH", List.of("Aquí crecen", "juncos. Nadie", "los plantó.", ""), "glass"), new Note("aparcamiento", -17, 2, -12, "EAST", List.of("El coche de", "Xosé lleva", "aquí desde", "el invierno."), "red_concrete"), new Note("ruinas", -43, 2, 17, "EAST", List.of("Dicen que bajo", "la Lagoa de", "Antela duerme", "una ciudad."), "cobblestone"), new Note("ruinas2", 60, 2, -68, "SOUTH", List.of("Sus campanas", "suenan bajo", "la tierra.", ""), "cobblestone"), new Note("parada", 2, 2, 2, "WEST", List.of("Último bus", "22:40.", "Xosé nunca", "lo cogió."), "light_gray_concrete"));
-    public static final int[][] BATTERIES_OUT = new int[][]{{150, 100}, {176, 240}, {140, 230}, {167, 30}, {60, 55}, {130, 300}, {180, 405}, {28, 300}, {250, 200}, {210, 290}, {110, 128}, {25, 60}};
+    public static final int[][] BATTERIES_OUT = new int[][]{{150, 100}, {176, 240}, {140, 230}, {169, 34}, {60, 55}, {130, 300}, {180, 405}, {28, 300}, {250, 200}, {214, 283}, {110, 128}, {25, 60}};
     public static final int[][] BATTERIES_IN = new int[][]{{0, 99, 180}, {0, 90, 205}, {1, 99, 220}, {1, 90, 180}, {0, 211, 190}, {1, 214, 170}, {0, 86, 50}, {1, 100, 94}, {0, 205, 240}};
     public static final List<Post> POSTS = List.of(new Post(140, 186, "SOUTH", List.of("c", "roja", "ruinas", "salida")), new Post(42, 191, "SOUTH", List.of("a", "aparcamiento", "parada", "salida")), new Post(100, 124, "NORTH", List.of("c", "invernadero", "cubierta", "aparcamiento")), new Post(201, 210, "WEST", List.of("poli", "b", "cubierta2", "ruinas")));
     public static final List<String> PHRASES = List.of("LA RONDA NO TERMINA", "XOSÉ CIERRA LAS PUERTAS", "NO HAY CLASE ESTA NOCHE", "LA LAGUNA VUELVE", "BAJO EL PATIO HAY AGUA", "EL TIMBRE NO SUENA", "NO TIENE CARA", "LAS LUCES NO SE APAGAN", "LA CIUDAD HUNDIDA", "NO MIRES POR LA VENTANA", "ALGUIEN PASA LISTA", "ME HA VISTO");
 
+    /** Cómo está cada lámpara de techo (1.22). Las que parpadean van a su aire: no se apagan cuando se acerca él. */
+    public enum Light { STEADY, FLICKER, DEAD }
+
+    /** Salas con todas sus lámparas iguales, por lo que cuentan. */
+    private static final Map<String, Light> ROOM_LIGHT = Map.of("AULA 0.03", Light.DEAD, "AULA 0.06", Light.DEAD, "AULA 0.09", Light.STEADY, "AULA 1.04", Light.DEAD,
+            "AULA 1.05", Light.DEAD, "AULA B.11", Light.FLICKER, "AULA B.12", Light.STEADY, "AULA C.03", Light.DEAD, "AULA C.15", Light.DEAD);
+
     private InstitutoLayout() {
     }
 
-    public static Place place(String var0) {
-        Iterator var1 = PLACES.iterator();
-
-        Place var2;
-        do {
-            if (!var1.hasNext()) {
-                throw new IllegalArgumentException("Lugar desconocido: " + var0);
+    /** La mitad lucen bien, una de cada cuatro parpadea y una de cada cuatro está fundida; siempre las mismas. */
+    public static Light light(String building, FloorPlan.Cell cell) {
+        for (Room room : ROOMS) {
+            if (room.sign() != null && ROOM_LIGHT.containsKey(room.sign()) && room.building().equals(building) && room.floor() == cell.floor()
+                    && room.contains(cell.x(), cell.z())) {
+                return ROOM_LIGHT.get(room.sign());
             }
-
-            var2 = (Place)var1.next();
-        } while(!var2.id().equals(var0));
-
-        return var2;
+        }
+        return switch (new java.util.Random(building.hashCode() * 31L + cell.floor() * 7919L + cell.x() * 104729L + cell.z() * 1299709L).nextInt(4)) {
+            case 0 -> Light.FLICKER;
+            case 1 -> Light.DEAD;
+            default -> Light.STEADY;
+        };
     }
 
-    public static FloorPlan plan(String var0) {
-        int[] var1 = (int[])BUILDINGS.get(var0);
-        if (var1 == null) {
-            throw new IllegalArgumentException("Edificio desconocido: " + var0);
-        } else {
-            ArrayList var2 = new ArrayList();
+    public static Place place(String name) {
+        for (Place out : PLACES) {
+            if (out.id().equals(name)) {
+                return out;
+            }
+        }
 
-            for(int var3 = 0; var3 < var1[2]; ++var3) {
-                var2.add(rows("maps/instituto/" + var0 + var3 + ".txt"));
+        throw new IllegalArgumentException("Lugar desconocido: " + name);
+    }
+
+    public static FloorPlan plan(String name) {
+        int[] a = BUILDINGS.get(name);
+        if (a == null) {
+            throw new IllegalArgumentException("Edificio desconocido: " + name);
+        } else {
+            ArrayList<List<String>> out = new ArrayList<>();
+
+            for(int i = 0; i < a[2]; ++i) {
+                out.add(rows("maps/instituto/" + name + i + ".txt"));
             }
 
-            return new FloorPlan(var1[0], var1[1], 0, 5, var2);
+            return new FloorPlan(a[0], a[1], 0, 5, out);
         }
     }
 
@@ -101,142 +119,130 @@ public final class InstitutoLayout {
     }
 
     public static Heightmap ground() {
-        Heightmap var0 = new Heightmap(460, -10);
+        Heightmap out = new Heightmap(460, -10);
 
-        for(int var1 = 0; var1 <= 460; ++var1) {
-            for(int var2 = 0; var2 <= 460; ++var2) {
-                var0.set(var1, var2, 1);
+        for(int x = 0; x <= 460; ++x) {
+            for(int z = 0; z <= 460; ++z) {
+                out.set(x, z, 1);
             }
         }
 
-        return var0;
+        return out;
     }
 
     public static List<Note> signs() {
-        ArrayList var0 = new ArrayList();
-        Map var1 = Map.of("A", "a", "B", "b", "C", "c", "P", "poli");
-        Iterator var2 = ROOMS.iterator();
-
-        while(var2.hasNext()) {
-            Room var3 = (Room)var2.next();
-            if (var3.sign() != null) {
-                int var4 = var3.doorX();
-                int var5 = var3.doorZ();
-                String var6;
-                if (var5 == var3.z1()) {
-                    --var5;
-                    var6 = "NORTH";
-                } else if (var5 == var3.z2()) {
-                    ++var5;
-                    var6 = "SOUTH";
-                } else if (var4 == var3.x1()) {
-                    --var4;
-                    var6 = "WEST";
+        ArrayList<Note> out = new ArrayList<>();
+        Map<String, String> map = Map.of("A", "a", "B", "b", "C", "c", "P", "poli");
+        for (Room room : ROOMS) {
+            if (room.sign() != null) {
+                int doorX = room.doorX();
+                int doorZ = room.doorZ();
+                String facing;
+                if (doorZ == room.z1()) {
+                    --doorZ;
+                    facing = "NORTH";
+                } else if (doorZ == room.z2()) {
+                    ++doorZ;
+                    facing = "SOUTH";
+                } else if (doorX == room.x1()) {
+                    --doorX;
+                    facing = "WEST";
                 } else {
-                    ++var4;
-                    var6 = "EAST";
+                    ++doorX;
+                    facing = "EAST";
                 }
 
-                Place var7 = place((String)var1.get(var3.building()));
-                var0.add(new Note(var7.id(), var4 - var7.x(), 3 + var3.floor() * 5, var5 - var7.z(), var6, List.of("", var3.sign(), "", ""), "white_concrete"));
+                Place place = place(map.get(room.building()));
+                out.add(new Note(place.id(), doorX - place.x(), 3 + room.floor() * 5, doorZ - place.z(), facing, List.of("", room.sign(), "", ""), "white_concrete"));
             }
         }
 
-        return var0;
+        return out;
     }
 
-    public static List<int[]> streetLamps(Schematic var0) {
-        ArrayList var1 = new ArrayList();
+    public static List<int[]> streetLamps(Schematic schematic) {
+        ArrayList<int[]> out = new ArrayList<>();
 
-        int var2;
-        for(var2 = 12; var2 <= 420; var2 += 24) {
-            var1.add(new int[]{21, var2});
+        int n;
+        for(n = 12; n <= 420; n += 24) {
+            out.add(new int[]{21, n});
         }
 
-        int[] var10 = new int[]{56, 96};
-        int var3 = var10.length;
+        int[] a = new int[]{56, 96};
+        int length = a.length;
 
-        int var7;
-        int var8;
-        for(int var4 = 0; var4 < var3; ++var4) {
-            int var5 = var10[var4];
-            int[] var6 = new int[]{24, 64, 104};
-            var7 = var6.length;
+        int z;
+        int y;
+        for(int i = 0; i < length; ++i) {
+            int n2 = a[i];
+            int[] a2 = new int[]{24, 64, 104};
+            z = a2.length;
 
-            for(var8 = 0; var8 < var7; ++var8) {
-                int var9 = var6[var8];
-                var1.add(new int[]{var5, var9});
+            for(y = 0; y < z; ++y) {
+                int n3 = a2[y];
+                out.add(new int[]{n2, n3});
             }
         }
 
-        for(var2 = 150; var2 <= 260; var2 += 36) {
-            var1.add(new int[]{54, var2});
+        for(n = 150; n <= 260; n += 36) {
+            out.add(new int[]{54, n});
         }
 
-        ArrayList var12 = new ArrayList();
-        Iterator var11 = var1.iterator();
+        ArrayList<int[]> list = new ArrayList<>();
+        for (int[] a2 : out) {
+            boolean ok = true;
 
-        while(var11.hasNext()) {
-            int[] var13 = (int[])var11.next();
-            boolean var14 = true;
-
-            for(int var15 = -1; var15 <= 1; ++var15) {
-                for(var7 = -1; var7 <= 1; ++var7) {
-                    for(var8 = 2; var8 <= 9; ++var8) {
-                        if (!var0.isAir(var13[0] + var15, var8, var13[1] + var7)) {
-                            var14 = false;
+            for(int i = -1; i <= 1; ++i) {
+                for(z = -1; z <= 1; ++z) {
+                    for(y = 2; y <= 9; ++y) {
+                        if (!schematic.isAir(a2[0] + i, y, a2[1] + z)) {
+                            ok = false;
                         }
                     }
                 }
             }
 
-            if (var14 && Math.abs(var13[1] - 146) > 5) {
-                var12.add(var13);
+            if (ok && Math.abs(a2[1] - 146) > 5) {
+                list.add(a2);
             }
         }
 
-        return var12;
+        return list;
     }
 
-    public static Ambience ambience(Schematic var0) {
-        ArrayList var1 = new ArrayList();
-        var1.add(zone(100, 2, 190, 60, "BLOCK_BELL_USE", 0.4F, 0.5F, 0.01));
-        var1.add(zone(100, 2, 190, 30, "BLOCK_WOODEN_DOOR_CLOSE", 0.4F, 0.7F, 0.03));
-        var1.add(zone(205, 2, 170, 25, "BLOCK_WOODEN_DOOR_CLOSE", 0.4F, 0.7F, 0.03));
-        var1.add(zone(100, 2, 70, 30, "BLOCK_WOODEN_DOOR_CLOSE", 0.4F, 0.7F, 0.03));
-        var1.add(zone(212, 2, 240, 18, "ENTITY_SLIME_JUMP", 0.5F, 0.5F, 0.06));
-        var1.add(zone(170, 2, 330, 55, "ENTITY_FROG_AMBIENT", 0.5F, 0.6F, 0.08));
-        var1.add(zone(170, 2, 330, 45, "BLOCK_WATER_AMBIENT", 0.4F, 0.6F, 0.08));
-        var1.add(zone(150, 2, 220, 260, "ITEM_ELYTRA_FLYING", 0.15F, 0.5F, 0.04));
-        var1.add(zone(86, 7, 152, 12, "ENTITY_VEX_AMBIENT", 0.3F, 0.5F, 0.03));
-        var1.add(zone(99, 2, 200, 25, "BLOCK_BEACON_AMBIENT", 0.2F, 0.7F, 0.05));
-        ArrayList var2 = new ArrayList();
-        var2.add(new MapLight(new BlockPos(BEACON[0], BEACON[1], BEACON[2]), "blink"));
-        Iterator var3 = List.of("A", "B", "C", "P").iterator();
-
-        while(var3.hasNext()) {
-            String var4 = (String)var3.next();
-            FloorPlan var5 = plan(var4);
-            Iterator var6 = var5.cells('L').iterator();
-
-            while(var6.hasNext()) {
-                FloorPlan.Cell var7 = (FloorPlan.Cell)var6.next();
-                var2.add(new MapLight(new BlockPos(var7.x(), 1 + var5.lampDy(var7.floor()), var7.z()), "flicker"));
+    public static Ambience ambience(Schematic schematic) {
+        ArrayList<SoundZone> sounds = new ArrayList<>();
+        sounds.add(zone(100, 2, 190, 60, "BLOCK_BELL_USE", 0.4F, 0.5F, 0.01));
+        sounds.add(zone(100, 2, 190, 30, "BLOCK_WOODEN_DOOR_CLOSE", 0.4F, 0.7F, 0.03));
+        sounds.add(zone(205, 2, 170, 25, "BLOCK_WOODEN_DOOR_CLOSE", 0.4F, 0.7F, 0.03));
+        sounds.add(zone(100, 2, 70, 30, "BLOCK_WOODEN_DOOR_CLOSE", 0.4F, 0.7F, 0.03));
+        sounds.add(zone(212, 2, 240, 18, "ENTITY_SLIME_JUMP", 0.5F, 0.5F, 0.06));
+        sounds.add(zone(170, 2, 330, 55, "ENTITY_FROG_AMBIENT", 0.5F, 0.6F, 0.08));
+        sounds.add(zone(170, 2, 330, 45, "BLOCK_WATER_AMBIENT", 0.4F, 0.6F, 0.08));
+        sounds.add(zone(150, 2, 220, 260, "ITEM_ELYTRA_FLYING", 0.15F, 0.5F, 0.04));
+        sounds.add(zone(86, 7, 152, 12, "ENTITY_VEX_AMBIENT", 0.3F, 0.5F, 0.03));
+        sounds.add(zone(99, 2, 200, 25, "BLOCK_BEACON_AMBIENT", 0.2F, 0.7F, 0.05));
+        ArrayList<MapLight> lights = new ArrayList<>();
+        lights.add(new MapLight(new BlockPos(BEACON[0], BEACON[1], BEACON[2]), "blink"));
+        for (String name : List.of("A", "B", "C", "P")) {
+            FloorPlan plan = plan(name);
+            for (FloorPlan.Cell cell : plan.cells('L')) {
+                if (light(name, cell) != Light.FLICKER) {
+                    continue;
+                }
+                lights.add(new MapLight(new BlockPos(cell.x(), 1 + plan.lampDy(cell.floor()), cell.z()), "flicker"));
             }
         }
 
-        var3 = streetLamps(var0).iterator();
-
-        while(var3.hasNext()) {
-            int[] var8 = (int[])var3.next();
-            var2.add(new MapLight(new BlockPos(var8[0], 7, var8[1]), "flicker"));
+        for (int[] a : streetLamps(schematic)) {
+            lights.add(new MapLight(new BlockPos(a[0], 7, a[1]), "flicker"));
         }
 
-        return new Ambience(var1, var2, PHRASES);
+        return new Ambience(sounds, lights, PHRASES);
     }
 
-    private static SoundZone zone(int var0, int var1, int var2, int var3, String var4, float var5, float var6, double var7) {
-        return new SoundZone(new BlockPos(var0, var1, var2), var3, var4, var5, var6, var7);
+    private static SoundZone zone(int x, int y, int z, int radius, String sound, float volume, float pitch, double chance) {
+        return new SoundZone(new BlockPos(x, y, z), radius, sound, volume, pitch, chance);
     }
 
     public static record Room(String building, int floor, String kind, int x1, int z1, int x2, int z2, String sign, int doorX, int doorZ) {
@@ -253,8 +259,8 @@ public final class InstitutoLayout {
             this.doorZ = doorZ;
         }
 
-        public boolean contains(int var1, int var2) {
-            return var1 > this.x1 && var1 < this.x2 && var2 > this.z1 && var2 < this.z2;
+        public boolean contains(int n, int n2) {
+            return n > this.x1 && n < this.x2 && n2 > this.z1 && n2 < this.z2;
         }
 
         public String building() {

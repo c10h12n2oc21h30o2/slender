@@ -1,9 +1,9 @@
-# Instalar Slender (v1.21.0)
+# Instalar Slender (v1.22.0)
 
 1. Copia `Slender.jar` a la carpeta `plugins/` del servidor (desde tu PC):
    `scp C:\Users\kivi2\IdeaProjects\slender\Slender.jar USUARIO@IP:RUTA_DEL_SERVIDOR/plugins/`
    Y `Slender-Geyser.jar` a la carpeta `extensions/` de Geyser: con él, en el móvil se ve la figura y se oyen las voces.
-2. Reinicia el servidor (no uses /reload) y Geyser. `/version Slender` debe decir **1.21.0**.
+2. Reinicia el servidor (no uses /reload) y Geyser. `/version Slender` debe decir **1.22.0**.
 3. No hace falta importar `slender` en Multiverse: el plugin crea y carga el mundo él solo en cada arranque.
    (Si aun así lo quieres en Multiverse: `/mv import slender normal --generator Slender --skip-folder-check`,
    pero entonces Multiverse puede forzar modo supervivencia en ese mundo.)
@@ -24,6 +24,30 @@
      `slender.figura: false`).
 6. Genera el vestíbulo y los mapas (uno detrás de otro): `/slender build all`
    (solo el vestíbulo: `/slender build vestibulo`). Con las 7 secciones de Hogwarts, `all` tarda unos 25–35 min.
+
+## Novedades 1.22.0: Slender dobla esquinas, tres sustos por mapa y las páginas a la vista
+
+Para tenerlo: cambia el jar y reinicia. El config se completa solo y el paquete es el mismo: nadie tiene que bajárselo otra vez.
+Para que las páginas de Hogwarts cambien de sitio, **reconstruye sus siete secciones** sin nadie jugando:
+`/slender build hw_terrenos`, y lo mismo con `hw_comedor`, `hw_mazmorras`, `hw_ala_este`, `hw_patio`, `hw_aulas` y `hw_torres`.
+
+- **Slender dobla esquinas.** Bajo techo se paraba en la primera pared; ahora va por los pasillos hasta ti, a la velocidad de
+  siempre. De cerca se le oye venir y las puertas que cruza se abren solas. Si lo miras, sigue quieto.
+- **Dificultad para dos**, entre la de uno y la de grupo. Y cuando solo queda uno vivo, se le trata como a quien juega solo.
+- **Tres sustos propios por mapa** en vez de uno, y en cada partida en otro orden: huellas que vienen hacia ti, una puerta a la
+  que llaman, algo que corre a tu alrededor, murciélagos, una clase de espaldas, pacientes, armaduras y espantapájaros.
+- **`/slender susto <cuál> [jugador]`** (admin) lanza uno a quien esté en una partida. Con el tabulador salen todos.
+- **Las páginas de Hogwarts se ven.** 52 de las 95 estaban tras muebles, en retretes o entre rocas, y ahora están en una pared
+  a la altura de los ojos. En los otros tres mapas ya estaban bien.
+- **El Mapa del Merodeador te lleva por los pasillos** a la página que quede más cerca andando, y dice si está arriba o abajo.
+  El libro de La Noche Entera lo cuenta en la página 34; los que ya estén repartidos no cambian.
+- **No se entra en un mapa mientras se construye.** Antes, quien entraba durante un `/slender build` se quedaba en un mapa a
+  medio hacer, y la partida seguía con el mapa viejo hasta reiniciar.
+- **El instituto, listo para estrenar.** Todas sus salas son nuevas y cada una cuenta algo distinto. Constrúyelo sin nadie jugando
+  con `/slender build instituto`: al acabar, su arco de la estación se abre solo.
+- **Más pilas en los mapas muy grandes**: 11 por partida en el instituto. En los demás siguen siendo las de
+  `game.batteries-per-game`.
+- **Para ajustarlo**, en el config: `game.duo` y `slender.dobla-esquinas` (`false` lo deja como antes).
 
 ## Novedades 1.21.0: quien juega solo ya no se salta los poderes de las fases 4 y 6
 
@@ -263,7 +287,7 @@ Sale de 1.12.5 (el jar instalado) y no cambia ninguna regla de las partidas ni d
 ## Novedades 1.12.4: los libros
 
 - `/slender libro guia` y `/slender libro noche` te dan los libros "Slenderman" (guía, 21 páginas) y "La Noche
-  Entera" (manual completo y notas del parche, 92 páginas). Para dárselo a otro, o desde la consola o un kit:
+  Entera" (manual completo y notas del parche, 94 páginas). Para dárselo a otro, o desde la consola o un kit:
   `/slender libro guia <jugador>` (admin).
 - En un kit de EssentialsX (`kits.yml`), como comandos:
   ```
@@ -346,7 +370,7 @@ guardadas con la 1.9 siguen valiendo: el Sombrero reparte casas al volver a la s
   | Casa | Kit (1 carga por fase) | Pasiva |
   |---|---|---|
   | Gryffindor | **Varita · Lumos Máxima**: con Slender a la vista y cerca, se va un rato | La estática te sube más despacio |
-  | Ravenclaw | **Mapa del Merodeador**: flecha y distancia a la página más cercana | Chispas en las páginas cercanas, solo para ti |
+  | Ravenclaw | **Mapa del Merodeador**: flecha y distancia, por los pasillos, a la página más cercana | Chispas en las páginas cercanas, solo para ti |
   | Hufflepuff | **Chocolate**: baja la estática tuya y de los de al lado | Ritual del caldero más corto y más pila al revivir |
   | Slytherin | **Polvo peruano**: nube negra; dentro, Slender no os elige | Puedes correr más rato sin que te oiga |
 

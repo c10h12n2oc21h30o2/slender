@@ -48,17 +48,17 @@
    "Cobertizo del jardín"
   ],
   [
-   -165,
-   70,
-   418,
+   -207,
+   60,
+   411,
    "EAST",
-   "Peñas del jardín"
+   "Muro del jardín"
   ],
   [
-   -231,
-   57,
-   421,
-   "WEST",
+   -225,
+   60,
+   423,
+   "NORTH",
    "Talud de los invernaderos"
   ],
   [
@@ -69,38 +69,38 @@
    "Almacén de la muralla"
   ],
   [
-   -190,
-   82,
-   468,
-   "WEST",
+   -162,
+   91,
+   449,
+   "NORTH",
    "Pie de la muralla"
   ],
   [
-   -166,
-   87,
-   442,
+   -176,
+   93,
+   449,
    "NORTH",
    "Cima de la colina"
   ],
   [
-   -203,
-   71,
-   453,
-   "WEST",
+   -195,
+   70,
+   437,
+   "NORTH",
    "Ladera del reloj"
   ],
   [
-   -210,
-   59,
-   388,
-   "NORTH",
+   -209,
+   60,
+   391,
+   "EAST",
    "Linde del prado"
   ],
   [
-   -178,
-   58,
-   394,
-   "NORTH",
+   -183,
+   60,
+   396,
+   "SOUTH",
    "Rocas del norte"
   ]
  ],

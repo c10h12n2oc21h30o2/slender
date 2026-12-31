@@ -1,12 +1,8 @@
 package dev.two.slender.map.gen;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashSet;
-import java.util.Iterator;
 import java.util.List;
-import java.util.Set;
 
 public final class FloorPlan {
     private static final String WALK = ".LDd~E";
@@ -17,12 +13,12 @@ public final class FloorPlan {
     private final int storey;
     private final List<List<String>> floors;
 
-    public FloorPlan(int var1, int var2, int var3, int var4, List<List<String>> var5) {
-        this.originX = var1;
-        this.originZ = var2;
-        this.lowest = var3;
-        this.storey = var4;
-        this.floors = var5.stream().map(List::copyOf).toList();
+    public FloorPlan(int originX, int originZ, int lowest, int storey, List<List<String>> lists) {
+        this.originX = originX;
+        this.originZ = originZ;
+        this.lowest = lowest;
+        this.storey = storey;
+        this.floors = lists.stream().map(List::copyOf).toList();
     }
 
     public int lowest() {
@@ -37,8 +33,8 @@ public final class FloorPlan {
         return this.storey;
     }
 
-    public int lampDy(int var1) {
-        return var1 * this.storey + this.storey - 1;
+    public int lampDy(int floor) {
+        return floor * this.storey + this.storey - 1;
     }
 
     public int minX() {
@@ -57,174 +53,117 @@ public final class FloorPlan {
         return this.originZ + this.floors.stream().mapToInt(List::size).max().orElse(1) - 1;
     }
 
-    public char at(int var1, int var2, int var3) {
-        if (var1 >= this.lowest && var1 <= this.highest()) {
-            List var4 = (List)this.floors.get(var1 - this.lowest);
-            int var5 = var3 - this.originZ;
-            int var6 = var2 - this.originX;
-            return var5 >= 0 && var5 < var4.size() && var6 >= 0 && var6 < ((String)var4.get(var5)).length() ? ((String)var4.get(var5)).charAt(var6) : ' ';
+    public char at(int floor, int x, int z) {
+        if (floor >= this.lowest && floor <= this.highest()) {
+            List list = this.floors.get(floor - this.lowest);
+            int n = z - this.originZ;
+            int n2 = x - this.originX;
+            return n >= 0 && n < list.size() && n2 >= 0 && n2 < ((String)list.get(n)).length() ? ((String)list.get(n)).charAt(n2) : ' ';
         } else {
             return ' ';
         }
     }
 
-    public char at(Cell var1) {
-        return this.at(var1.floor(), var1.x(), var1.z());
+    public char at(Cell cell) {
+        return this.at(cell.floor(), cell.x(), cell.z());
     }
 
-    public boolean walkable(Cell var1) {
-        return ".LDd~E".indexOf(this.at(var1)) >= 0;
+    public boolean walkable(Cell cell) {
+        return ".LDd~E".indexOf(this.at(cell)) >= 0;
     }
 
-    public List<Cell> cells(char var1) {
-        ArrayList var2 = new ArrayList();
+    public List<Cell> cells(char symbol) {
+        ArrayList<FloorPlan.Cell> out = new ArrayList<>();
 
-        for(int var3 = this.lowest; var3 <= this.highest(); ++var3) {
-            for(int var4 = this.minZ(); var4 <= this.maxZ(); ++var4) {
-                for(int var5 = this.minX(); var5 <= this.maxX(); ++var5) {
-                    if (this.at(var3, var5, var4) == var1) {
-                        var2.add(new Cell(var3, var5, var4));
+        for(int floor = this.lowest; floor <= this.highest(); ++floor) {
+            for(int z = this.minZ(); z <= this.maxZ(); ++z) {
+                for(int x = this.minX(); x <= this.maxX(); ++x) {
+                    if (this.at(floor, x, z) == symbol) {
+                        out.add(new Cell(floor, x, z));
                     }
                 }
             }
         }
 
-        return var2;
+        return out;
     }
 
-    private static int[] dir(char var0) {
-        int[] var10000;
-        switch (var0) {
-            case '<' -> var10000 = new int[]{-1, 0};
-            case '>' -> var10000 = new int[]{1, 0};
-            case '^' -> var10000 = new int[]{0, -1};
-            case 'v' -> var10000 = new int[]{0, 1};
-            default -> var10000 = null;
+    private static int[] dir(char symbol) {
+        int[] out;
+        switch (symbol) {
+            case '<' -> out = new int[]{-1, 0};
+            case '>' -> out = new int[]{1, 0};
+            case '^' -> out = new int[]{0, -1};
+            case 'v' -> out = new int[]{0, 1};
+            default -> out = null;
         }
 
-        return var10000;
+        return out;
     }
 
     public List<Stair> stairs() {
-        ArrayList var1 = new ArrayList();
+        ArrayList<FloorPlan.Stair> out = new ArrayList<>();
 
-        for(int var2 = this.lowest; var2 <= this.highest(); ++var2) {
-            for(int var3 = this.minZ(); var3 <= this.maxZ(); ++var3) {
-                for(int var4 = this.minX(); var4 <= this.maxX(); ++var4) {
-                    char var5 = this.at(var2, var4, var3);
-                    int[] var6 = dir(var5);
-                    if (var6 != null && this.at(var2, var4 - var6[0], var3 - var6[1]) != var5) {
-                        int var7;
-                        for(var7 = 0; this.at(var2, var4 + var6[0] * var7, var3 + var6[1] * var7) == var5; ++var7) {
+        for(int floor = this.lowest; floor <= this.highest(); ++floor) {
+            for(int z = this.minZ(); z <= this.maxZ(); ++z) {
+                for(int x = this.minX(); x <= this.maxX(); ++x) {
+                    char at = this.at(floor, x, z);
+                    int[] dir = dir(at);
+                    if (dir != null && this.at(floor, x - dir[0], z - dir[1]) != at) {
+                        int length;
+                        for(length = 0; this.at(floor, x + dir[0] * length, z + dir[1] * length) == at; ++length) {
                         }
 
-                        var1.add(new Stair(var2, var4, var3, var6[0], var6[1], var7));
+                        out.add(new Stair(floor, x, z, dir[0], dir[1], length));
                     }
                 }
             }
         }
 
-        return var1;
-    }
-
-    public Set<Cell> reachable(Cell var1) {
-        List var2 = this.stairs();
-        HashSet var3 = new HashSet();
-        ArrayDeque var4 = new ArrayDeque();
-        if (!this.walkable(var1)) {
-            return var3;
-        } else {
-            var3.add(var1);
-            var4.add(var1);
-
-            while(!var4.isEmpty()) {
-                Cell var5 = (Cell)var4.poll();
-                ArrayList var6 = new ArrayList();
-                int[][] var7 = new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-                int var8 = var7.length;
-
-                for(int var9 = 0; var9 < var8; ++var9) {
-                    int[] var10 = var7[var9];
-                    var6.add(new Cell(var5.floor(), var5.x() + var10[0], var5.z() + var10[1]));
-                }
-
-                Iterator var11 = var2.iterator();
-
-                while(var11.hasNext()) {
-                    Stair var12 = (Stair)var11.next();
-                    if (var12.below().equals(var5)) {
-                        var6.add(var12.above());
-                    }
-
-                    if (var12.above().equals(var5)) {
-                        var6.add(var12.below());
-                    }
-                }
-
-                var11 = var6.iterator();
-
-                while(var11.hasNext()) {
-                    Cell var13 = (Cell)var11.next();
-                    if (this.walkable(var13) && var3.add(var13)) {
-                        var4.add(var13);
-                    }
-                }
-            }
-
-            return var3;
-        }
+        return out;
     }
 
     public List<String> problems() {
-        ArrayList var1 = new ArrayList();
-        Iterator var2 = this.stairs().iterator();
-
-        while(var2.hasNext()) {
-            Stair var3 = (Stair)var2.next();
-            String var4 = "escalera " + String.valueOf(var3);
-            if (var3.length() != this.storey) {
-                var1.add(var4 + ": tiene " + var3.length() + " peldaños y la planta mide " + this.storey);
+        ArrayList<String> out = new ArrayList<>();
+        for (Stair stair : this.stairs()) {
+            String text = "escalera " + String.valueOf(stair);
+            if (stair.length() != this.storey) {
+                out.add(text + ": tiene " + stair.length() + " peldaños y la planta mide " + this.storey);
             }
 
-            if (var3.floor() >= this.highest()) {
-                var1.add(var4 + ": no hay planta encima");
+            if (stair.floor() >= this.highest()) {
+                out.add(text + ": no hay planta encima");
             }
 
-            for(int var5 = 0; var5 < var3.length(); ++var5) {
-                if (this.at(var3.floor() + 1, var3.x() + var3.dx() * var5, var3.z() + var3.dz() * var5) != 'o') {
-                    var1.add(var4 + ": falta el hueco 'o' encima del peldaño " + var5);
+            for(int i = 0; i < stair.length(); ++i) {
+                if (this.at(stair.floor() + 1, stair.x() + stair.dx() * i, stair.z() + stair.dz() * i) != 'o') {
+                    out.add(text + ": falta el hueco 'o' encima del peldaño " + i);
                 }
             }
 
-            if (!this.walkable(var3.below())) {
-                var1.add(var4 + ": no se puede llegar al primer peldaño");
+            if (!this.walkable(stair.below())) {
+                out.add(text + ": no se puede llegar al primer peldaño");
             }
 
-            if (!this.walkable(var3.above())) {
-                var1.add(var4 + ": no hay suelo al final");
+            if (!this.walkable(stair.above())) {
+                out.add(text + ": no hay suelo al final");
             }
         }
 
-        var2 = this.cells('o').iterator();
-
-        while(var2.hasNext()) {
-            Cell var7 = (Cell)var2.next();
-            boolean var8 = false;
-            Iterator var9 = this.stairs().iterator();
-
-            while(var9.hasNext()) {
-                Stair var6 = (Stair)var9.next();
-                if (var6.floor() == var7.floor() - 1 && var6.contains(var7.x(), var7.z())) {
-                    var8 = true;
+        for (Cell cell : this.cells('o')) {
+            boolean ok = false;
+            for (Stair stair : this.stairs()) {
+                if (stair.floor() == cell.floor() - 1 && stair.contains(cell.x(), cell.z())) {
+                    ok = true;
                 }
             }
 
-            if (!var8) {
-                var1.add("hueco 'o' sin escalera debajo en " + String.valueOf(var7));
+            if (!ok) {
+                out.add("hueco 'o' sin escalera debajo en " + String.valueOf(cell));
             }
         }
 
-        return var1;
+        return out;
     }
 
     public static record Cell(int floor, int x, int z) {
@@ -265,14 +204,14 @@ public final class FloorPlan {
             return new Cell(this.floor + 1, this.x + this.dx * this.length, this.z + this.dz * this.length);
         }
 
-        public boolean contains(int var1, int var2) {
-            return this.index(var1, var2) >= 0;
+        public boolean contains(int n, int n2) {
+            return this.index(n, n2) >= 0;
         }
 
-        public int index(int var1, int var2) {
-            for(int var3 = 0; var3 < this.length; ++var3) {
-                if (this.x + this.dx * var3 == var1 && this.z + this.dz * var3 == var2) {
-                    return var3;
+        public int index(int n, int n2) {
+            for(int i = 0; i < this.length; ++i) {
+                if (this.x + this.dx * i == n && this.z + this.dz * i == n2) {
+                    return i;
                 }
             }
 

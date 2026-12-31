@@ -6,7 +6,6 @@ import dev.two.slender.game.Game;
 import dev.two.slender.game.PhaseHooks;
 import dev.two.slender.ui.MenuHolder;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
-import java.util.Iterator;
 import java.util.Optional;
 import java.util.Set;
 import org.bukkit.Bukkit;
@@ -40,102 +39,97 @@ public final class GameListener implements Listener {
     private static final Set<String> TAGS = Set.of("slender_page", "slender_fake_page", "slender_body", "slender_battery");
     private final SlenderPlugin plugin;
 
-    public GameListener(SlenderPlugin var1) {
-        this.plugin = var1;
+    public GameListener(SlenderPlugin plugin) {
+        this.plugin = plugin;
     }
 
-    private Optional<Game> game(Player var1) {
-        return this.plugin.games().gameOf(var1.getUniqueId());
+    private Optional<Game> game(Player p) {
+        return this.plugin.games().gameOf(p.getUniqueId());
     }
 
-    private boolean inHub(Player var1) {
-        return this.plugin.hub().inside(var1.getUniqueId());
+    private boolean inHub(Player p) {
+        return this.plugin.hub().inside(p.getUniqueId());
     }
 
-    private boolean guarded(Player var1) {
-        return this.game(var1).isPresent() || this.inHub(var1);
+    private boolean guarded(Player p) {
+        return this.game(p).isPresent() || this.inHub(p);
     }
 
-    private static boolean tagged(Entity var0) {
-        Iterator var1 = var0.getScoreboardTags().iterator();
-
-        String var2;
-        do {
-            if (!var1.hasNext()) {
-                return false;
+    private static boolean tagged(Entity entity) {
+        for (String tag : entity.getScoreboardTags()) {
+            if (TAGS.contains(tag)) {
+                return true;
             }
+        }
 
-            var2 = (String)var1.next();
-        } while(!TAGS.contains(var2));
-
-        return true;
+        return false;
     }
 
     @EventHandler(
         priority = EventPriority.HIGH
     )
-    public void onInteract(PlayerInteractEvent var1) {
-        if (var1.getHand() == EquipmentSlot.HAND && var1.getAction() == Action.RIGHT_CLICK_BLOCK) {
-            Optional<Game> night = this.game(var1.getPlayer());
-            if (night.isPresent() && night.get().interactBlock(var1.getPlayer(), var1.getClickedBlock())) {
-                var1.setCancelled(true);
+    public void onInteract(PlayerInteractEvent e) {
+        if (e.getHand() == EquipmentSlot.HAND && e.getAction() == Action.RIGHT_CLICK_BLOCK) {
+            Optional<Game> night = this.game(e.getPlayer());
+            if (night.isPresent() && night.get().interactBlock(e.getPlayer(), e.getClickedBlock())) {
+                e.setCancelled(true);
                 return;
             }
         }
         // sala de la noche: el objeto "Recompensa" reabre el menú y el atril del Sombrero da la ficha
-        if (var1.getHand() == EquipmentSlot.HAND
-                && (var1.getAction() == Action.RIGHT_CLICK_AIR || var1.getAction() == Action.RIGHT_CLICK_BLOCK)
-                && dev.two.slender.night.items.NightItems.isReward(var1.getItem())) {
-            var1.setCancelled(true);
-            Bukkit.getScheduler().runTask(this.plugin, () -> this.plugin.night().openReward(var1.getPlayer()));
+        if (e.getHand() == EquipmentSlot.HAND
+                && (e.getAction() == Action.RIGHT_CLICK_AIR || e.getAction() == Action.RIGHT_CLICK_BLOCK)
+                && dev.two.slender.night.items.NightItems.isReward(e.getItem())) {
+            e.setCancelled(true);
+            Bukkit.getScheduler().runTask(this.plugin, () -> this.plugin.night().openReward(e.getPlayer()));
             return;
         }
-        if (var1.getHand() == EquipmentSlot.HAND && var1.getAction() == Action.RIGHT_CLICK_BLOCK
-                && var1.getClickedBlock() != null && var1.getClickedBlock().getType() == org.bukkit.Material.LECTERN
-                && this.inHub(var1.getPlayer()) && this.plugin.night().hatClick(var1.getPlayer(), var1.getClickedBlock())) {
-            var1.setCancelled(true);
+        if (e.getHand() == EquipmentSlot.HAND && e.getAction() == Action.RIGHT_CLICK_BLOCK
+                && e.getClickedBlock() != null && e.getClickedBlock().getType() == org.bukkit.Material.LECTERN
+                && this.inHub(e.getPlayer()) && this.plugin.night().hatClick(e.getPlayer(), e.getClickedBlock())) {
+            e.setCancelled(true);
             return;
         }
         // objetos de LA NOCHE ENTERA (kit y encontrados): clic derecho con el objeto en la mano
-        if (var1.getHand() == EquipmentSlot.HAND
-                && (var1.getAction() == Action.RIGHT_CLICK_AIR || var1.getAction() == Action.RIGHT_CLICK_BLOCK)
-                && dev.two.slender.night.items.NightItems.typeOf(var1.getItem()).isPresent()
-                && dev.two.slender.night.items.NightItems.usesOnClick(var1.getAction() == Action.RIGHT_CLICK_BLOCK,
-                        var1.getClickedBlock() != null && ProtectionListener.isOpenable(var1.getClickedBlock().getType()))) {
-            var1.setCancelled(true);
-            this.game(var1.getPlayer()).ifPresent(g -> g.useItem(var1.getPlayer(), var1.getItem()));
+        if (e.getHand() == EquipmentSlot.HAND
+                && (e.getAction() == Action.RIGHT_CLICK_AIR || e.getAction() == Action.RIGHT_CLICK_BLOCK)
+                && dev.two.slender.night.items.NightItems.typeOf(e.getItem()).isPresent()
+                && dev.two.slender.night.items.NightItems.usesOnClick(e.getAction() == Action.RIGHT_CLICK_BLOCK,
+                        e.getClickedBlock() != null && ProtectionListener.isOpenable(e.getClickedBlock().getType()))) {
+            e.setCancelled(true);
+            this.game(e.getPlayer()).ifPresent(g -> g.useItem(e.getPlayer(), e.getItem()));
             return;
         }
-        if (var1.getHand() == EquipmentSlot.HAND && var1.getAction() != Action.PHYSICAL) {
-            Player var2 = var1.getPlayer();
-            String var3 = this.plugin.items().idOf(var1.getItem());
-            if (var3 != null) {
-                boolean var4 = var1.getAction() == Action.RIGHT_CLICK_AIR || var1.getAction() == Action.RIGHT_CLICK_BLOCK;
-                if (!"hub-menu".equals(var3) && !"hub-exit".equals(var3)) {
-                    Optional var5 = this.game(var2);
-                    if (!var5.isEmpty()) {
-                        if (var1.getAction() != Action.RIGHT_CLICK_BLOCK || var1.getClickedBlock() == null || !ProtectionListener.isOpenable(var1.getClickedBlock().getType())) {
-                            var1.setCancelled(true);
-                            if (var4) {
-                                if ("flashlight".equals(var3)) {
-                                    ((Game)var5.get()).toggleFlashlight(var2);
+        if (e.getHand() == EquipmentSlot.HAND && e.getAction() != Action.PHYSICAL) {
+            Player p = e.getPlayer();
+            String idOf = this.plugin.items().idOf(e.getItem());
+            if (idOf != null) {
+                boolean used = e.getAction() == Action.RIGHT_CLICK_AIR || e.getAction() == Action.RIGHT_CLICK_BLOCK;
+                if (!"hub-menu".equals(idOf) && !"hub-exit".equals(idOf)) {
+                    Optional<Game> game = this.game(p);
+                    if (!game.isEmpty()) {
+                        if (e.getAction() != Action.RIGHT_CLICK_BLOCK || e.getClickedBlock() == null || !ProtectionListener.isOpenable(e.getClickedBlock().getType())) {
+                            e.setCancelled(true);
+                            if (used) {
+                                if ("flashlight".equals(idOf)) {
+                                    game.get().toggleFlashlight(p);
                                 } else {
-                                    ((Game)var5.get()).useAbility(var2, var3);
+                                    game.get().useAbility(p, idOf);
                                 }
 
                             }
                         }
                     }
                 } else {
-                    var1.setCancelled(true);
-                    if (this.inHub(var2)) {
-                        if ("hub-menu".equals(var3)) {
+                    e.setCancelled(true);
+                    if (this.inHub(p)) {
+                        if ("hub-menu".equals(idOf)) {
                             Bukkit.getScheduler().runTask(this.plugin, (Runnable)(() -> {
-                                this.plugin.menu().openMaps(var2);
+                                this.plugin.menu().openMaps(p);
                             }));
-                        } else if (var4) {
+                        } else if (used) {
                             Bukkit.getScheduler().runTask(this.plugin, (Runnable)(() -> {
-                                this.plugin.hub().exit(var2);
+                                this.plugin.hub().exit(p);
                             }));
                         }
 
@@ -146,39 +140,39 @@ public final class GameListener implements Listener {
     }
 
     @EventHandler
-    public void onDrop(PlayerDropItemEvent var1) {
-        if (this.guarded(var1.getPlayer())) {
-            var1.setCancelled(true);
-            Optional var2 = this.game(var1.getPlayer());
-            if (var2.isPresent() && "flashlight".equals(this.plugin.items().idOf(var1.getItemDrop().getItemStack()))) {
-                ((Game)var2.get()).toggleFlashlight(var1.getPlayer());
+    public void onDrop(PlayerDropItemEvent e) {
+        if (this.guarded(e.getPlayer())) {
+            e.setCancelled(true);
+            Optional<Game> game = this.game(e.getPlayer());
+            if (game.isPresent() && "flashlight".equals(this.plugin.items().idOf(e.getItemDrop().getItemStack()))) {
+                game.get().toggleFlashlight(e.getPlayer());
             }
 
         }
     }
 
     @EventHandler
-    public void onSwap(PlayerSwapHandItemsEvent var1) {
-        if (this.guarded(var1.getPlayer())) {
-            var1.setCancelled(true);
+    public void onSwap(PlayerSwapHandItemsEvent e) {
+        if (this.guarded(e.getPlayer())) {
+            e.setCancelled(true);
         }
 
     }
 
     @EventHandler
-    public void onInventoryClick(InventoryClickEvent var1) {
-        HumanEntity var3 = var1.getWhoClicked();
-        if (var3 instanceof Player var2) {
-            InventoryHolder var4 = var1.getInventory().getHolder();
-            if (var4 instanceof MenuHolder var5) {
-                var1.setCancelled(true);
-                if (var1.getClickedInventory() == var1.getInventory()) {
-                    this.plugin.menu().click(var2, var5, var1.getSlot());
+    public void onInventoryClick(InventoryClickEvent e) {
+        HumanEntity whoClicked = e.getWhoClicked();
+        if (whoClicked instanceof Player p) {
+            InventoryHolder holder = e.getInventory().getHolder();
+            if (holder instanceof MenuHolder menuHolder) {
+                e.setCancelled(true);
+                if (e.getClickedInventory() == e.getInventory()) {
+                    this.plugin.menu().click(p, menuHolder, e.getSlot());
                 }
 
             } else {
-                if (this.guarded(var2)) {
-                    var1.setCancelled(true);
+                if (this.guarded(p)) {
+                    e.setCancelled(true);
                 }
 
             }
@@ -186,15 +180,15 @@ public final class GameListener implements Listener {
     }
 
     @EventHandler
-    public void onInventoryDrag(InventoryDragEvent var1) {
-        if (var1.getInventory().getHolder() instanceof MenuHolder) {
-            var1.setCancelled(true);
+    public void onInventoryDrag(InventoryDragEvent e) {
+        if (e.getInventory().getHolder() instanceof MenuHolder) {
+            e.setCancelled(true);
         } else {
-            HumanEntity var3 = var1.getWhoClicked();
-            if (var3 instanceof Player) {
-                Player var2 = (Player)var3;
-                if (this.guarded(var2)) {
-                    var1.setCancelled(true);
+            HumanEntity whoClicked = e.getWhoClicked();
+            if (whoClicked instanceof Player) {
+                Player p = (Player)whoClicked;
+                if (this.guarded(p)) {
+                    e.setCancelled(true);
                 }
             }
 
@@ -204,47 +198,25 @@ public final class GameListener implements Listener {
     @EventHandler(
         priority = EventPriority.HIGH
     )
-    public void onEntityInteract(PlayerInteractEntityEvent var1) {
-        if (var1.getHand() != EquipmentSlot.HAND) {
-            if (tagged(var1.getRightClicked())) {
-                var1.setCancelled(true);
+    public void onEntityInteract(PlayerInteractEntityEvent e) {
+        if (e.getHand() != EquipmentSlot.HAND) {
+            if (tagged(e.getRightClicked())) {
+                e.setCancelled(true);
             }
 
         } else {
-            Entity var2 = var1.getRightClicked();
-            Optional var3 = this.game(var1.getPlayer());
-            if (var3.isPresent() && ((Game)var3.get()).interactEntity(var1.getPlayer(), var2)) {
-                var1.setCancelled(true);
+            Entity rightClicked = e.getRightClicked();
+            Optional<Game> game = this.game(e.getPlayer());
+            if (game.isPresent() && game.get().interactEntity(e.getPlayer(), rightClicked)) {
+                e.setCancelled(true);
                 return;
             }
-            if (tagged(var2) || var3.isPresent() && var2 instanceof ItemFrame) {
-                var1.setCancelled(true);
+            if (tagged(rightClicked) || game.isPresent() && rightClicked instanceof ItemFrame) {
+                e.setCancelled(true);
             }
 
-            if (var3.isPresent() && var2 instanceof ItemFrame) {
-                ((Game)var3.get()).interactFrame(var1.getPlayer(), var2);
-            }
-
-        }
-    }
-
-    @EventHandler(
-        priority = EventPriority.HIGH
-    )
-    public void onPreAttack(PrePlayerAttackEntityEvent var1) {
-        Entity var2 = var1.getAttacked();
-        if (tagged(var2)) {
-            var1.setCancelled(true);
-        }
-
-        Optional var3 = this.game(var1.getPlayer());
-        if (!var3.isEmpty()) {
-            var1.setCancelled(true);
-            if (var2 instanceof ItemFrame) {
-                ((Game)var3.get()).interactFrame(var1.getPlayer(), var2);
-            } else if (var2 instanceof Player) {
-                Player var4 = (Player)var2;
-                ((Game)var3.get()).slenderHit(var1.getPlayer(), var4);
+            if (game.isPresent() && rightClicked instanceof ItemFrame) {
+                game.get().interactFrame(e.getPlayer(), rightClicked);
             }
 
         }
@@ -253,30 +225,52 @@ public final class GameListener implements Listener {
     @EventHandler(
         priority = EventPriority.HIGH
     )
-    public void onDamageBy(EntityDamageByEntityEvent var1) {
-        if (tagged(var1.getEntity())) {
-            var1.setCancelled(true);
+    public void onPreAttack(PrePlayerAttackEntityEvent e) {
+        Entity attacked = e.getAttacked();
+        if (tagged(attacked)) {
+            e.setCancelled(true);
         }
 
-        Entity var3 = var1.getDamager();
-        if (var3 instanceof Player var2) {
-            if (this.guarded(var2)) {
-                var1.setCancelled(true);
+        Optional<Game> game = this.game(e.getPlayer());
+        if (!game.isEmpty()) {
+            e.setCancelled(true);
+            if (attacked instanceof ItemFrame) {
+                game.get().interactFrame(e.getPlayer(), attacked);
+            } else if (attacked instanceof Player) {
+                Player p = (Player)attacked;
+                game.get().slenderHit(e.getPlayer(), p);
+            }
+
+        }
+    }
+
+    @EventHandler(
+        priority = EventPriority.HIGH
+    )
+    public void onDamageBy(EntityDamageByEntityEvent e) {
+        if (tagged(e.getEntity())) {
+            e.setCancelled(true);
+        }
+
+        Entity damager = e.getDamager();
+        if (damager instanceof Player p) {
+            if (this.guarded(p)) {
+                e.setCancelled(true);
             }
         }
 
     }
 
     @EventHandler
-    public void onDamage(EntityDamageEvent var1) {
-        if (tagged(var1.getEntity())) {
-            var1.setCancelled(true);
+    public void onDamage(EntityDamageEvent e) {
+        if (tagged(e.getEntity())) {
+            e.setCancelled(true);
         } else {
-            Entity var3 = var1.getEntity();
-            if (var3 instanceof Player) {
-                Player var2 = (Player)var3;
-                if (this.guarded(var2)) {
-                    var1.setCancelled(true);
+            Entity entity = e.getEntity();
+            if (entity instanceof Player) {
+                Player p = (Player)entity;
+                if (this.guarded(p)) {
+                    e.setCancelled(true);
                 }
             }
 
@@ -292,46 +286,46 @@ public final class GameListener implements Listener {
     }
 
     @EventHandler
-    public void onHangingBreak(HangingBreakEvent var1) {
-        if (var1.getEntity().getWorld().getName().equals(this.plugin.cfg().world)) {
-            var1.setCancelled(true);
+    public void onHangingBreak(HangingBreakEvent e) {
+        if (e.getEntity().getWorld().getName().equals(this.plugin.cfg().world)) {
+            e.setCancelled(true);
         }
 
     }
 
     @EventHandler
-    public void onPickup(PlayerAttemptPickupItemEvent var1) {
-        Item var2 = var1.getItem();
-        Optional<Game> night = this.game(var1.getPlayer());
+    public void onPickup(PlayerAttemptPickupItemEvent e) {
+        Item item = e.getItem();
+        Optional<Game> night = this.game(e.getPlayer());
         if (night.isPresent()) {
-            PhaseHooks.Pickup v = night.get().pickup(var1.getPlayer(), var2);
+            PhaseHooks.Pickup v = night.get().pickup(e.getPlayer(), item);
             if (v == PhaseHooks.Pickup.ALLOW) {
                 return;
             }
             if (v == PhaseHooks.Pickup.DENY) {
-                var1.setCancelled(true);
+                e.setCancelled(true);
                 return;
             }
         }
         // cabezas y cromos de la noche: solo los coge quien juega la fase (lo ha decidido arriba)
-        if (dev.two.slender.night.HeadItems.blockedForOutsider(var2.getScoreboardTags())) {
-            var1.setCancelled(true);
+        if (dev.two.slender.night.HeadItems.blockedForOutsider(item.getScoreboardTags())) {
+            e.setCancelled(true);
             return;
         }
-        if (var2.getScoreboardTags().contains("slender_battery")) {
-            var1.setCancelled(true);
-            this.game(var1.getPlayer()).ifPresent((var2x) -> {
-                var2x.pickupBattery(var1.getPlayer(), var2);
+        if (item.getScoreboardTags().contains("slender_battery")) {
+            e.setCancelled(true);
+            this.game(e.getPlayer()).ifPresent((game) -> {
+                game.pickupBattery(e.getPlayer(), item);
             });
         }
     }
 
     @EventHandler
-    public void onFood(FoodLevelChangeEvent var1) {
-        HumanEntity var3 = var1.getEntity();
-        if (var3 instanceof Player var2) {
-            if (this.guarded(var2)) {
-                var1.setCancelled(true);
+    public void onFood(FoodLevelChangeEvent e) {
+        HumanEntity entity = e.getEntity();
+        if (entity instanceof Player p) {
+            if (this.guarded(p)) {
+                e.setCancelled(true);
             }
         }
 
@@ -344,20 +338,20 @@ public final class GameListener implements Listener {
     }
 
     @EventHandler
-    public void onQuit(PlayerQuitEvent var1) {
-        this.plugin.games().quit(var1.getPlayer());
-        this.plugin.hub().quit(var1.getPlayer());
-        this.plugin.night().left(var1.getPlayer());
-        this.plugin.cosmetics().quit(var1.getPlayer().getUniqueId());
+    public void onQuit(PlayerQuitEvent e) {
+        this.plugin.games().quit(e.getPlayer());
+        this.plugin.hub().quit(e.getPlayer());
+        this.plugin.night().left(e.getPlayer());
+        this.plugin.cosmetics().quit(e.getPlayer().getUniqueId());
     }
 
     @EventHandler
-    public void onJoin(PlayerJoinEvent var1) {
-        Player var2 = var1.getPlayer();
-        if (this.plugin.snapshots().has(var2.getUniqueId())) {
+    public void onJoin(PlayerJoinEvent e) {
+        Player p = e.getPlayer();
+        if (this.plugin.snapshots().has(p.getUniqueId())) {
             Bukkit.getScheduler().runTaskLater(this.plugin, (Runnable)(() -> {
-                if (var2.isOnline() && this.plugin.games().gameOf(var2.getUniqueId()).isEmpty()) {
-                    this.plugin.snapshots().restore(var2, true);
+                if (p.isOnline() && this.plugin.games().gameOf(p.getUniqueId()).isEmpty()) {
+                    this.plugin.snapshots().restore(p, true);
                 }
 
             }), 5L);
@@ -411,10 +405,10 @@ public final class GameListener implements Listener {
     @EventHandler(
         priority = EventPriority.LOWEST
     )
-    public void onWorldLeaving(PlayerChangedWorldEvent var1) {
-        String var2 = this.plugin.cfg().world;
-        if (var1.getFrom().getName().equals(var2) && !var1.getPlayer().getWorld().getName().equals(var2)) {
-            this.plugin.hub().noteLeaving(var1.getPlayer());
+    public void onWorldLeaving(PlayerChangedWorldEvent e) {
+        String world = this.plugin.cfg().world;
+        if (e.getFrom().getName().equals(world) && !e.getPlayer().getWorld().getName().equals(world)) {
+            this.plugin.hub().noteLeaving(e.getPlayer());
         }
 
     }
@@ -422,8 +416,8 @@ public final class GameListener implements Listener {
     @EventHandler(
         priority = EventPriority.HIGHEST
     )
-    public void onWorldChange(PlayerChangedWorldEvent var1) {
-        org.bukkit.entity.Player p = var1.getPlayer();
+    public void onWorldChange(PlayerChangedWorldEvent e) {
+        org.bukkit.entity.Player p = e.getPlayer();
         if (dev.two.slender.hub.Arrival.toStation(p.getWorld().getName(), this.plugin.cfg().world,
                 this.plugin.hub().inside(p.getUniqueId()), this.plugin.games().gameOf(p.getUniqueId()).isPresent())) {
             // llegó por un portal: a la estación (guarda su inventario como /slender), un tick después del cambio
@@ -434,10 +428,10 @@ public final class GameListener implements Listener {
                 }
             });
         }
-        if (!var1.getPlayer().getWorld().getName().equals(this.plugin.cfg().world)) {
-            this.plugin.games().worldChanged(var1.getPlayer());
-            this.plugin.hub().leftWorld(var1.getPlayer());
-            this.plugin.night().left(var1.getPlayer());
+        if (!e.getPlayer().getWorld().getName().equals(this.plugin.cfg().world)) {
+            this.plugin.games().worldChanged(e.getPlayer());
+            this.plugin.hub().leftWorld(e.getPlayer());
+            this.plugin.night().left(e.getPlayer());
         }
     }
 }

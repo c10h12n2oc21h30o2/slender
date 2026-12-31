@@ -5,7 +5,6 @@ import dev.two.slender.logic.Noise;
 import dev.two.slender.map.Builder;
 import dev.two.slender.map.gen.Post;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.Set;
 import org.bukkit.Material;
 import org.bukkit.TreeType;
@@ -17,224 +16,224 @@ final class ForestNature {
     private ForestNature() {
     }
 
-    static Material surface(Builder var0, Heightmap var1, Noise var2, int var3, int var4) {
-        if (var1.is(var3, var4, (byte)2)) {
-            return (Material)var0.pick(Material.MUD, Material.GRAVEL, Material.CLAY, Material.MUD);
-        } else if (var1.is(var3, var4, (byte)1)) {
-            return (Material)var0.pick(Material.DIRT_PATH, Material.DIRT_PATH, Material.DIRT_PATH, Material.COARSE_DIRT, Material.GRAVEL);
-        } else if (var1.is(var3, var4, (byte)8)) {
-            return (Material)var0.pick(Material.MUD, Material.COARSE_DIRT, Material.GRASS_BLOCK, Material.MOSS_BLOCK);
+    static Material surface(Builder b, Heightmap heights, Noise noise, int x, int z) {
+        if (heights.is(x, z, (byte)2)) {
+            return b.pick(Material.MUD, Material.GRAVEL, Material.CLAY, Material.MUD);
+        } else if (heights.is(x, z, (byte)1)) {
+            return b.pick(Material.DIRT_PATH, Material.DIRT_PATH, Material.DIRT_PATH, Material.COARSE_DIRT, Material.GRAVEL);
+        } else if (heights.is(x, z, (byte)8)) {
+            return b.pick(Material.MUD, Material.COARSE_DIRT, Material.GRASS_BLOCK, Material.MOSS_BLOCK);
         } else {
-            Material var10000;
-            switch (ForestLayout.biome(var3, var4, var2)) {
-                case PINE -> var10000 = (Material)var0.pick(Material.PODZOL, Material.PODZOL, Material.COARSE_DIRT, Material.GRASS_BLOCK, Material.MOSS_BLOCK);
-                case BURNT -> var10000 = (Material)var0.pick(Material.COARSE_DIRT, Material.COARSE_DIRT, Material.SOUL_SOIL, Material.PACKED_MUD, Material.ROOTED_DIRT);
-                case DEAD -> var10000 = (Material)var0.pick(Material.COARSE_DIRT, Material.GRASS_BLOCK, Material.ROOTED_DIRT, Material.PODZOL);
-                case SWAMP -> var10000 = (Material)var0.pick(Material.MUD, Material.GRASS_BLOCK, Material.MOSS_BLOCK, Material.MUDDY_MANGROVE_ROOTS, Material.GRASS_BLOCK);
-                case MIXED -> var10000 = (Material)var0.pick(Material.GRASS_BLOCK, Material.GRASS_BLOCK, Material.GRASS_BLOCK, Material.PODZOL, Material.COARSE_DIRT, Material.ROOTED_DIRT);
+            Material pick;
+            switch (ForestLayout.biome(x, z, noise)) {
+                case PINE -> pick = b.pick(Material.PODZOL, Material.PODZOL, Material.COARSE_DIRT, Material.GRASS_BLOCK, Material.MOSS_BLOCK);
+                case BURNT -> pick = b.pick(Material.COARSE_DIRT, Material.COARSE_DIRT, Material.SOUL_SOIL, Material.PACKED_MUD, Material.ROOTED_DIRT);
+                case DEAD -> pick = b.pick(Material.COARSE_DIRT, Material.GRASS_BLOCK, Material.ROOTED_DIRT, Material.PODZOL);
+                case SWAMP -> pick = b.pick(Material.MUD, Material.GRASS_BLOCK, Material.MOSS_BLOCK, Material.MUDDY_MANGROVE_ROOTS, Material.GRASS_BLOCK);
+                case MIXED -> pick = b.pick(Material.GRASS_BLOCK, Material.GRASS_BLOCK, Material.GRASS_BLOCK, Material.PODZOL, Material.COARSE_DIRT, Material.ROOTED_DIRT);
                 default -> throw new MatchException((String)null, (Throwable)null);
             }
 
-            return var10000;
+            return pick;
         }
     }
 
-    static void plant(Builder var0, Heightmap var1, Noise var2) {
-        int var3 = var1.radius() - 2;
-        byte var4 = 80;
-        HashSet var5 = new HashSet();
+    static void plant(Builder b, Heightmap heights, Noise noise) {
+        int radius = heights.radius() - 2;
+        byte b2 = 80;
+        HashSet<Long> out = new HashSet<>();
 
-        int var6;
-        int var7;
-        for(var6 = -var3; var6 <= var3; var6 += 4) {
-            for(var7 = -var3; var7 <= var3; var7 += 4) {
-                int var8 = var6 + var0.range(-1, 1);
-                int var9 = var7 + var0.range(-1, 1);
-                boolean var10 = Math.abs(var8) >= var4 - 1 || Math.abs(var9) >= var4 - 1;
-                if ((Math.abs(var8) > 8 || var9 < var4 - 4) && clear(var1, var8, var9, 3) && !nearPost(var8, var9, 3) && (var10 || !(var2.value((double)(var8 + 500), (double)(var9 - 500), 22.0) > 0.5))) {
-                    ForestLayout.Biome var11 = ForestLayout.biome(var8, var9, var2);
-                    if (var0.chance(var10 ? 0.9 : density(var11))) {
-                        tree(var0, var11, var8, var1.at(var8, var9) + 1, var9);
-                        var5.add(key(var8, var9));
+        int x;
+        int z;
+        for(x = -radius; x <= radius; x += 4) {
+            for(z = -radius; z <= radius; z += 4) {
+                int n = x + b.range(-1, 1);
+                int z2 = z + b.range(-1, 1);
+                boolean ok = Math.abs(n) >= b2 - 1 || Math.abs(z2) >= b2 - 1;
+                if ((Math.abs(n) > 8 || z2 < b2 - 4) && clear(heights, n, z2, 3) && !nearPost(n, z2, 3) && (ok || !(noise.value((double)(n + 500), (double)(z2 - 500), 22.0) > 0.5))) {
+                    ForestLayout.Biome biome = ForestLayout.biome(n, z2, noise);
+                    if (b.chance(ok ? 0.9 : density(biome))) {
+                        tree(b, biome, n, heights.at(n, z2) + 1, z2);
+                        out.add(key(n, z2));
                     }
                 }
             }
         }
 
-        for(var6 = -var3; var6 <= var3; ++var6) {
-            for(var7 = -var3; var7 <= var3; ++var7) {
-                if (var1.is(var6, var7, (byte)2)) {
-                    if (!var1.is(var6, var7, (byte)1) && ForestLayout.biome(var6, var7, var2) == ForestLayout.Biome.SWAMP && var0.chance(0.06)) {
-                        var0.set(var6, var1.waterLevel() + 1, var7, "lily_pad");
+        for(x = -radius; x <= radius; ++x) {
+            for(z = -radius; z <= radius; ++z) {
+                if (heights.is(x, z, (byte)2)) {
+                    if (!heights.is(x, z, (byte)1) && ForestLayout.biome(x, z, noise) == ForestLayout.Biome.SWAMP && b.chance(0.06)) {
+                        b.set(x, heights.waterLevel() + 1, z, "lily_pad");
                     }
-                } else if (clear(var1, var6, var7, 0) && !nearTrunk(var5, var6, var7) && !nearPost(var6, var7, 1)) {
-                    undergrowth(var0, ForestLayout.biome(var6, var7, var2), var6, var1.at(var6, var7) + 1, var7);
+                } else if (clear(heights, x, z, 0) && !nearTrunk(out, x, z) && !nearPost(x, z, 1)) {
+                    undergrowth(b, ForestLayout.biome(x, z, noise), x, heights.at(x, z) + 1, z);
                 }
             }
         }
 
-        logs(var0, var1, var2, var5);
-        rocks(var0, var1, var5);
+        logs(b, heights, noise, out);
+        rocks(b, heights, out);
     }
 
-    private static double density(ForestLayout.Biome var0) {
-        double var10000;
-        switch (var0) {
-            case PINE -> var10000 = 0.8;
-            case BURNT -> var10000 = 0.45;
-            case DEAD -> var10000 = 0.5;
-            case SWAMP -> var10000 = 0.35;
-            case MIXED -> var10000 = 0.55;
+    private static double density(ForestLayout.Biome biome) {
+        double d;
+        switch (biome) {
+            case PINE -> d = 0.8;
+            case BURNT -> d = 0.45;
+            case DEAD -> d = 0.5;
+            case SWAMP -> d = 0.35;
+            case MIXED -> d = 0.55;
             default -> throw new MatchException((String)null, (Throwable)null);
         }
 
-        return var10000;
+        return d;
     }
 
-    private static void tree(Builder var0, ForestLayout.Biome var1, int var2, int var3, int var4) {
-        switch (var1) {
+    private static void tree(Builder b, ForestLayout.Biome biome, int x, int y, int z) {
+        switch (biome) {
             case PINE:
-                var0.tree(var2, var3, var4, (TreeType)var0.pick(TreeType.REDWOOD, TreeType.TALL_REDWOOD, TreeType.TALL_REDWOOD, TreeType.MEGA_PINE));
+                b.tree(x, y, z, b.pick(TreeType.REDWOOD, TreeType.TALL_REDWOOD, TreeType.TALL_REDWOOD, TreeType.MEGA_PINE));
                 break;
             case BURNT:
-                charred(var0, var2, var3, var4);
+                charred(b, x, y, z);
                 break;
             case DEAD:
-                deadTree(var0, var2, var3, var4, "birch_log", 6, 10);
+                deadTree(b, x, y, z, "birch_log", 6, 10);
                 break;
             case SWAMP:
-                if (var0.chance(0.6)) {
-                    var0.tree(var2, var3, var4, TreeType.SWAMP);
+                if (b.chance(0.6)) {
+                    b.tree(x, y, z, TreeType.SWAMP);
                 } else {
-                    deadTree(var0, var2, var3, var4, "oak_log", 4, 7);
+                    deadTree(b, x, y, z, "oak_log", 4, 7);
                 }
                 break;
             case MIXED:
-                var0.tree(var2, var3, var4, (TreeType)var0.pick(TreeType.TREE, TreeType.TREE, TreeType.BIRCH, TreeType.REDWOOD, TreeType.TALL_BIRCH));
+                b.tree(x, y, z, b.pick(TreeType.TREE, TreeType.TREE, TreeType.BIRCH, TreeType.REDWOOD, TreeType.TALL_BIRCH));
         }
 
     }
 
-    private static void deadTree(Builder var0, int var1, int var2, int var3, String var4, int var5, int var6) {
-        int var7 = var0.range(var5, var6);
-        var0.fill(var1, var2, var3, var1, var2 + var7 - 1, var3, var4);
+    private static void deadTree(Builder b, int x1, int y1, int z1, String block, int min, int max) {
+        int range = b.range(min, max);
+        b.fill(x1, y1, z1, x1, y1 + range - 1, z1, block);
 
-        for(int var8 = var0.range(2, 3); var8 > 0; --var8) {
-            int var9 = var2 + var0.range(2, var7 - 2);
-            boolean var10 = var0.chance(0.5);
-            int var11 = var0.chance(0.5) ? 1 : -1;
-            int var12 = var10 ? var11 : 0;
-            int var13 = var10 ? 0 : var11;
-            String var14 = var4 + "[axis=" + (var10 ? "x" : "z") + "]";
-            var0.set(var1 + var12, var9, var3 + var13, var14);
-            if (var0.chance(0.5)) {
-                var0.set(var1 + 2 * var12, var9 + 1, var3 + 2 * var13, var14);
+        for(int i = b.range(2, 3); i > 0; --i) {
+            int y = y1 + b.range(2, range - 2);
+            boolean chance = b.chance(0.5);
+            int n = b.chance(0.5) ? 1 : -1;
+            int x = chance ? n : 0;
+            int z = chance ? 0 : n;
+            String text = block + "[axis=" + (chance ? "x" : "z") + "]";
+            b.set(x1 + x, y, z1 + z, text);
+            if (b.chance(0.5)) {
+                b.set(x1 + 2 * x, y + 1, z1 + 2 * z, text);
             }
         }
 
     }
 
-    private static void charred(Builder var0, int var1, int var2, int var3) {
-        int var4 = var0.chance(0.3) ? var0.range(1, 2) : var0.range(4, 8);
-        var0.fill(var1, var2, var3, var1, var2 + var4 - 1, var3, "dark_oak_wood");
-        if (var4 > 3 && var0.chance(0.6)) {
-            var0.set(var1 + (var0.chance(0.5) ? 1 : -1), var2 + var4 - 2, var3, "dark_oak_wood");
+    private static void charred(Builder b, int x1, int y1, int z1) {
+        int range = b.chance(0.3) ? b.range(1, 2) : b.range(4, 8);
+        b.fill(x1, y1, z1, x1, y1 + range - 1, z1, "dark_oak_wood");
+        if (range > 3 && b.chance(0.6)) {
+            b.set(x1 + (b.chance(0.5) ? 1 : -1), y1 + range - 2, z1, "dark_oak_wood");
         }
 
     }
 
-    private static void undergrowth(Builder var0, ForestLayout.Biome var1, int var2, int var3, int var4) {
-        double var5 = var0.rnd.nextDouble();
-        switch (var1) {
+    private static void undergrowth(Builder b, ForestLayout.Biome biome, int x, int y, int z) {
+        double d = b.rnd.nextDouble();
+        switch (biome) {
             case PINE:
-                if (var5 < 0.07) {
-                    var0.set(var2, var3, var4, "fern");
-                } else if (var5 < 0.09) {
-                    tall(var0, var2, var3, var4, "large_fern");
-                } else if (var5 < 0.1) {
-                    var0.set(var2, var3, var4, "brown_mushroom");
-                } else if (var5 < 0.13) {
-                    var0.set(var2, var3, var4, "moss_carpet");
+                if (d < 0.07) {
+                    b.set(x, y, z, "fern");
+                } else if (d < 0.09) {
+                    tall(b, x, y, z, "large_fern");
+                } else if (d < 0.1) {
+                    b.set(x, y, z, "brown_mushroom");
+                } else if (d < 0.13) {
+                    b.set(x, y, z, "moss_carpet");
                 }
                 break;
             case BURNT:
-                if (var5 < 0.04) {
-                    var0.set(var2, var3, var4, "dead_bush");
-                } else if (var5 < 0.05) {
-                    var0.set(var2, var3, var4, "short_grass");
+                if (d < 0.04) {
+                    b.set(x, y, z, "dead_bush");
+                } else if (d < 0.05) {
+                    b.set(x, y, z, "short_grass");
                 }
                 break;
             case DEAD:
-                if (var5 < 0.05) {
-                    var0.set(var2, var3, var4, "dead_bush");
-                } else if (var5 < 0.1) {
-                    var0.set(var2, var3, var4, "short_grass");
+                if (d < 0.05) {
+                    b.set(x, y, z, "dead_bush");
+                } else if (d < 0.1) {
+                    b.set(x, y, z, "short_grass");
                 }
                 break;
             case SWAMP:
-                if (var5 < 0.08) {
-                    var0.set(var2, var3, var4, "short_grass");
-                } else if (var5 < 0.11) {
-                    var0.set(var2, var3, var4, "fern");
-                } else if (var5 < 0.15) {
-                    var0.set(var2, var3, var4, "moss_carpet");
-                } else if (var5 < 0.16) {
-                    var0.set(var2, var3, var4, "brown_mushroom");
+                if (d < 0.08) {
+                    b.set(x, y, z, "short_grass");
+                } else if (d < 0.11) {
+                    b.set(x, y, z, "fern");
+                } else if (d < 0.15) {
+                    b.set(x, y, z, "moss_carpet");
+                } else if (d < 0.16) {
+                    b.set(x, y, z, "brown_mushroom");
                 }
                 break;
             case MIXED:
-                if (var5 < 0.1) {
-                    var0.set(var2, var3, var4, "short_grass");
-                } else if (var5 < 0.12) {
-                    var0.set(var2, var3, var4, "fern");
-                } else if (var5 < 0.135) {
-                    tall(var0, var2, var3, var4, "tall_grass");
-                } else if (var5 < 0.14) {
-                    var0.set(var2, var3, var4, "wither_rose");
+                if (d < 0.1) {
+                    b.set(x, y, z, "short_grass");
+                } else if (d < 0.12) {
+                    b.set(x, y, z, "fern");
+                } else if (d < 0.135) {
+                    tall(b, x, y, z, "tall_grass");
+                } else if (d < 0.14) {
+                    b.set(x, y, z, "wither_rose");
                 }
         }
 
     }
 
-    private static void tall(Builder var0, int var1, int var2, int var3, String var4) {
-        var0.set(var1, var2, var3, var4 + "[half=lower]");
-        var0.set(var1, var2 + 1, var3, var4 + "[half=upper]");
+    private static void tall(Builder b, int x, int y, int z, String block) {
+        b.set(x, y, z, block + "[half=lower]");
+        b.set(x, y + 1, z, block + "[half=upper]");
     }
 
-    private static void logs(Builder var0, Heightmap var1, Noise var2, Set<Long> var3) {
-        byte var4 = 77;
+    private static void logs(Builder b, Heightmap heights, Noise noise, Set<Long> x) {
+        byte max = 77;
 
-        for(int var5 = 0; var5 < 45; ++var5) {
-            int var6 = var0.range(-var4, var4);
-            int var7 = var0.range(-var4, var4);
-            int var8 = var0.range(3, 6);
-            boolean var9 = var0.chance(0.5);
-            ForestLayout.Biome var10 = ForestLayout.biome(var6, var7, var2);
-            if (var10 != ForestLayout.Biome.SWAMP) {
-                int var11 = var1.at(var6, var7);
-                boolean var12 = true;
+        for(int i = 0; i < 45; ++i) {
+            int range = b.range(-max, max);
+            int z = b.range(-max, max);
+            int n = b.range(3, 6);
+            boolean chance = b.chance(0.5);
+            ForestLayout.Biome biome = ForestLayout.biome(range, z, noise);
+            if (biome != ForestLayout.Biome.SWAMP) {
+                int at = heights.at(range, z);
+                boolean ok = true;
 
-                int var15;
-                for(int var13 = 0; var13 < var8 && var12; ++var13) {
-                    int var14 = var6 + (var9 ? var13 : 0);
-                    var15 = var7 + (var9 ? 0 : var13);
-                    var12 = clear(var1, var14, var15, 1) && var1.at(var14, var15) == var11 && !nearTrunk(var3, var14, var15) && !nearPost(var14, var15, 2);
+                int z2;
+                for(int j = 0; j < n && ok; ++j) {
+                    int x2 = range + (chance ? j : 0);
+                    z2 = z + (chance ? 0 : j);
+                    ok = clear(heights, x2, z2, 1) && heights.at(x2, z2) == at && !nearTrunk(x, x2, z2) && !nearPost(x2, z2, 2);
                 }
 
-                if (var12) {
-                    String var10000;
-                    switch (var10) {
-                        case PINE -> var10000 = "spruce_log";
-                        case BURNT -> var10000 = "dark_oak_wood";
-                        case DEAD -> var10000 = "birch_log";
-                        default -> var10000 = "oak_log";
+                if (ok) {
+                    String text;
+                    switch (biome) {
+                        case PINE -> text = "spruce_log";
+                        case BURNT -> text = "dark_oak_wood";
+                        case DEAD -> text = "birch_log";
+                        default -> text = "oak_log";
                     }
 
-                    String var16 = var10000;
-                    String var17 = var16 + "[axis=" + (var9 ? "x" : "z") + "]";
+                    String text2 = text;
+                    String block = text2 + "[axis=" + (chance ? "x" : "z") + "]";
 
-                    for(var15 = 0; var15 < var8; ++var15) {
-                        var0.set(var6 + (var9 ? var15 : 0), var11 + 1, var7 + (var9 ? 0 : var15), var17);
+                    for(z2 = 0; z2 < n; ++z2) {
+                        b.set(range + (chance ? z2 : 0), at + 1, z + (chance ? 0 : z2), block);
                     }
                 }
             }
@@ -242,33 +241,33 @@ final class ForestNature {
 
     }
 
-    private static void rocks(Builder var0, Heightmap var1, Set<Long> var2) {
-        byte var3 = 77;
+    private static void rocks(Builder b, Heightmap heights, Set<Long> x) {
+        byte max = 77;
 
-        for(int var4 = 0; var4 < 30; ++var4) {
-            int var5 = var0.range(-var3, var3);
-            int var6 = var0.range(-var3, var3);
-            if (clear(var1, var5, var6, 2) && !nearTrunk(var2, var5, var6) && !nearPost(var5, var6, 3)) {
-                for(int var7 = -1; var7 <= 1; ++var7) {
-                    for(int var8 = -1; var8 <= 1; ++var8) {
-                        if (var0.chance(0.7)) {
-                            var0.set(var5 + var7, var1.at(var5 + var7, var6 + var8) + 1, var6 + var8, (Material)var0.pick(STONE));
+        for(int i = 0; i < 30; ++i) {
+            int range = b.range(-max, max);
+            int z = b.range(-max, max);
+            if (clear(heights, range, z, 2) && !nearTrunk(x, range, z) && !nearPost(range, z, 3)) {
+                for(int j = -1; j <= 1; ++j) {
+                    for(int k = -1; k <= 1; ++k) {
+                        if (b.chance(0.7)) {
+                            b.set(range + j, heights.at(range + j, z + k) + 1, z + k, b.pick(STONE));
                         }
                     }
                 }
 
-                if (var0.chance(0.6)) {
-                    var0.set(var5, var1.at(var5, var6) + 2, var6, (Material)var0.pick(STONE));
+                if (b.chance(0.6)) {
+                    b.set(range, heights.at(range, z) + 2, z, b.pick(STONE));
                 }
             }
         }
 
     }
 
-    static boolean clear(Heightmap var0, int var1, int var2, int var3) {
-        for(int var4 = -var3; var4 <= var3; ++var4) {
-            for(int var5 = -var3; var5 <= var3; ++var5) {
-                if (var0.is(var1 + var4, var2 + var5, (byte)7)) {
+    static boolean clear(Heightmap heights, int x, int z, int n) {
+        for(int i = -n; i <= n; ++i) {
+            for(int j = -n; j <= n; ++j) {
+                if (heights.is(x + i, z + j, (byte)7)) {
                     return false;
                 }
             }
@@ -277,25 +276,20 @@ final class ForestNature {
         return true;
     }
 
-    private static boolean nearPost(int var0, int var1, int var2) {
-        Iterator var3 = ForestLayout.POSTS.iterator();
-
-        Post var4;
-        do {
-            if (!var3.hasNext()) {
-                return false;
+    private static boolean nearPost(int x, int z, int radius) {
+        for (Post post : ForestLayout.POSTS) {
+            if (Math.abs(post.x() - x) <= radius && Math.abs(post.z() - z) <= radius) {
+                return true;
             }
+        }
 
-            var4 = (Post)var3.next();
-        } while(Math.abs(var4.x() - var0) > var2 || Math.abs(var4.z() - var1) > var2);
-
-        return true;
+        return false;
     }
 
-    private static boolean nearTrunk(Set<Long> var0, int var1, int var2) {
-        for(int var3 = -1; var3 <= 1; ++var3) {
-            for(int var4 = -1; var4 <= 1; ++var4) {
-                if (var0.contains(key(var1 + var3, var2 + var4))) {
+    private static boolean nearTrunk(Set<Long> x, int z, int n) {
+        for(int i = -1; i <= 1; ++i) {
+            for(int j = -1; j <= 1; ++j) {
+                if (x.contains(key(z + i, n + j))) {
                     return true;
                 }
             }
@@ -304,8 +298,8 @@ final class ForestNature {
         return false;
     }
 
-    private static long key(int var0, int var1) {
-        return (long)var0 << 32 ^ (long)var1 & 4294967295L;
+    private static long key(int x, int z) {
+        return (long)x << 32 ^ (long)z & 4294967295L;
     }
 
     static {

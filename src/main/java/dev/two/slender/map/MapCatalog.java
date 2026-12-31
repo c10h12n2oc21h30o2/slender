@@ -10,13 +10,13 @@ public final class MapCatalog {
     private MapCatalog() {
     }
 
-    public static List<String> ordered(List<String> var0, Collection<String> var1) {
-        ArrayList var2 = new ArrayList(var0);
-        Stream var10000 = var1.stream().filter((var1x) -> {
-            return !var0.contains(var1x);
+    public static List<String> ordered(List<String> lines, Collection<String> lines2) {
+        ArrayList<String> out = new ArrayList<>(lines);
+        Stream<String> sorted = lines2.stream().filter((text) -> {
+            return !lines.contains(text);
         }).sorted();
-        Objects.requireNonNull(var2);
-        var10000.forEach(var2::add);
-        return var2;
+        Objects.requireNonNull(out);
+        sorted.forEach(out::add);
+        return out;
     }
 }

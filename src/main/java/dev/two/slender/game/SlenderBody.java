@@ -59,9 +59,9 @@ public final class SlenderBody {
     private FigureMotion motion = new FigureMotion();
     private double stoop;
 
-    public SlenderBody(Plugin var1, SlenderConfig var2, Voices voices) {
-        this.plugin = var1;
-        this.cfg = var2;
+    public SlenderBody(Plugin plugin, SlenderConfig cfg, Voices voices) {
+        this.plugin = plugin;
+        this.cfg = cfg;
         this.voices = voices;
     }
 
@@ -76,44 +76,44 @@ public final class SlenderBody {
         return this.entity;
     }
 
-    private void create(Location var1, boolean var2) {
+    private void create(Location feet, boolean everyone) {
         this.remove();
-        World var3 = var1.getWorld();
+        World world = feet.getWorld();
         Optional<SlenderSkin> skin = SlenderSkin.of(this.cfg.slenderBody, this.cfg.skinPlayer, this.cfg.skinValue, this.cfg.skinSignature);
         if (skin.isPresent()) {
             try {
-                this.entity = (LivingEntity)var3.spawn(var1, Mannequin.class, (var2x) -> {
-                    this.common(var2x, var2);
-                    var2x.setImmovable(true);
-                    var2x.setDescription(Component.empty());
-                    var2x.setProfile(profile(skin.get()));
+                this.entity = world.spawn(feet, Mannequin.class, (mannequin) -> {
+                    this.common(mannequin, everyone);
+                    mannequin.setImmovable(true);
+                    mannequin.setDescription(Component.empty());
+                    mannequin.setProfile(profile(skin.get()));
                 });
-            } catch (RuntimeException var5) {
-                this.plugin.getLogger().warning("No se pudo crear el Mannequin, uso Enderman: " + var5.getMessage());
+            } catch (RuntimeException e) {
+                this.plugin.getLogger().warning("No se pudo crear el Mannequin, uso Enderman: " + e.getMessage());
                 this.entity = null;
             }
         }
 
         if (this.entity == null) {
-            this.entity = (LivingEntity)var3.spawn(var1, Enderman.class, (var2x) -> {
-                this.common(var2x, var2);
-                var2x.setAI(false);
-                var2x.setCarriedBlock((BlockData)null);
+            this.entity = world.spawn(feet, Enderman.class, (enderman) -> {
+                this.common(enderman, everyone);
+                enderman.setAI(false);
+                enderman.setCarriedBlock((BlockData)null);
             });
         }
 
-        AttributeInstance var4 = this.entity.getAttribute(Attribute.SCALE);
-        if (var4 != null) {
-            var4.setBaseValue(this.entity instanceof Mannequin ? this.cfg.slenderScale : 0.95);
+        AttributeInstance attribute = this.entity.getAttribute(Attribute.SCALE);
+        if (attribute != null) {
+            attribute.setBaseValue(this.entity instanceof Mannequin ? this.cfg.slenderScale : 0.95);
         }
 
         if (this.cfg.slenderFigure) {
-            this.everyone = var2;
+            this.everyone = everyone;
             this.motion = new FigureMotion();
             this.stoop = 0;
             this.phone = new PhoneFigure(this.plugin, this.cfg.slenderScale / SCALE, this.motion.jumped());
-            this.figure = new SlenderFigure(this.plugin, this.cfg.slenderScale / SCALE, this.mask(), var1, this.motion.jumped(), d -> {
-                d.setVisibleByDefault(var2);
+            this.figure = new SlenderFigure(this.plugin, this.cfg.slenderScale / SCALE, this.mask(), feet, this.motion.jumped(), d -> {
+                d.setVisibleByDefault(everyone);
                 d.setPersistent(false);
                 d.getScoreboardTags().add(TAG);
             });
@@ -174,25 +174,25 @@ public final class SlenderBody {
         }
     }
 
-    private void common(LivingEntity var1, boolean var2) {
-        var1.setVisibleByDefault(var2 && !this.cfg.slenderFigure);
-        var1.setInvulnerable(true);
-        var1.setSilent(true);
-        var1.setPersistent(false);
-        var1.setGravity(false);
-        var1.setCollidable(false);
-        var1.setRemoveWhenFarAway(false);
-        var1.setCustomNameVisible(false);
-        var1.getScoreboardTags().add(TAG);
+    private void common(LivingEntity livingEntity, boolean ok) {
+        livingEntity.setVisibleByDefault(ok && !this.cfg.slenderFigure);
+        livingEntity.setInvulnerable(true);
+        livingEntity.setSilent(true);
+        livingEntity.setPersistent(false);
+        livingEntity.setGravity(false);
+        livingEntity.setCollidable(false);
+        livingEntity.setRemoveWhenFarAway(false);
+        livingEntity.setCustomNameVisible(false);
+        livingEntity.getScoreboardTags().add(TAG);
     }
 
     private static ResolvableProfile profile(SlenderSkin skin) {
         if (skin.value().isBlank()) {
-            return (ResolvableProfile)ResolvableProfile.resolvableProfile().name(skin.player()).build();
+            return ResolvableProfile.resolvableProfile().name(skin.player()).build();
         }
         ProfileProperty textures = skin.signature().isBlank() ? new ProfileProperty("textures", skin.value())
                 : new ProfileProperty("textures", skin.value(), skin.signature());
-        return (ResolvableProfile)ResolvableProfile.resolvableProfile().uuid(UUID.nameUUIDFromBytes("slender".getBytes(StandardCharsets.UTF_8))).name("Slender").addProperty(textures).build();
+        return ResolvableProfile.resolvableProfile().uuid(UUID.nameUUIDFromBytes("slender".getBytes(StandardCharsets.UTF_8))).name("Slender").addProperty(textures).build();
     }
 
     public boolean alive() {
@@ -257,19 +257,19 @@ public final class SlenderBody {
         return this.location().add(0.0, this.height() * 0.9, 0.0);
     }
 
-    public void moveTo(Location var1, Location var2) {
+    public void moveTo(Location at, Location at2) {
         if (this.alive()) {
-            Location var3 = var1.clone();
-            if (var2 != null) {
-                Vector var4 = var2.toVector().subtract(var3.toVector());
-                if (var4.lengthSquared() > 1.0E-6) {
-                    var3.setDirection(var4);
+            Location feet = at.clone();
+            if (at2 != null) {
+                Vector vector = at2.toVector().subtract(feet.toVector());
+                if (vector.lengthSquared() > 1.0E-6) {
+                    feet.setDirection(vector);
                 }
             }
 
-            var3.setPitch(0.0F);
-            this.crouch(var3);
-            this.put(var3);
+            feet.setPitch(0.0F);
+            this.crouch(feet);
+            this.put(feet);
             this.sort();
         }
     }
@@ -349,24 +349,24 @@ public final class SlenderBody {
         }
     }
 
-    public void showTo(Player var1) {
+    public void showTo(Player p) {
         if (this.alive()) {
-            if (this.phone(var1)) {
-                this.phone.showTo(var1);
-            } else if (this.figure == null || !pieces(var1)) {
-                var1.showEntity(this.plugin, this.entity);
+            if (this.phone(p)) {
+                this.phone.showTo(p);
+            } else if (this.figure == null || !pieces(p)) {
+                p.showEntity(this.plugin, this.entity);
             } else {
-                this.audience.add(var1);
-                this.figure.pieces().forEach(d -> var1.showEntity(this.plugin, d));
+                this.audience.add(p);
+                this.figure.pieces().forEach(d -> p.showEntity(this.plugin, d));
             }
         }
 
     }
 
-    public void hideFrom(Player var1) {
+    public void hideFrom(Player p) {
         if (this.alive()) {
-            this.entities().forEach(e -> var1.hideEntity(this.plugin, e));
-            this.leave(var1);
+            this.entities().forEach(e -> p.hideEntity(this.plugin, e));
+            this.leave(p);
         }
 
     }
@@ -399,40 +399,36 @@ public final class SlenderBody {
         this.sorted.clear();
     }
 
-    public static Location ground(Location var0, int var1, int var2) {
-        World var3 = var0.getWorld();
-        int var4 = var0.getBlockX();
-        int var5 = var0.getBlockZ();
-        int[] var6 = scanOrder(var0.getBlockY(), var1, var2);
-        int var7 = var6.length;
-
-        for(int var8 = 0; var8 < var7; ++var8) {
-            int var9 = var6[var8];
-            Block var10 = var3.getBlockAt(var4, var9, var5);
-            Block var11 = var10.getRelative(0, 1, 0);
-            if (var10.isPassable() && !var10.isLiquid() && var11.isPassable() && !var11.isLiquid() && var10.getRelative(0, -1, 0).isSolid()) {
-                return new Location(var3, (double)var4 + 0.5, (double)var9, (double)var5 + 0.5, var0.getYaw(), 0.0F);
+    public static Location ground(Location loc, int up, int down) {
+        World world = loc.getWorld();
+        int x = loc.getBlockX();
+        int z = loc.getBlockZ();
+        for (int n : scanOrder(loc.getBlockY(), up, down)) {
+            Block blockAt = world.getBlockAt(x, n, z);
+            Block relative = blockAt.getRelative(0, 1, 0);
+            if (blockAt.isPassable() && !blockAt.isLiquid() && relative.isPassable() && !relative.isLiquid() && blockAt.getRelative(0, -1, 0).isSolid()) {
+                return new Location(world, x + 0.5, (double)n, z + 0.5, loc.getYaw(), 0.0F);
             }
         }
 
         return null;
     }
 
-    static int[] scanOrder(int var0, int var1, int var2) {
-        int[] var3 = new int[var1 + var2 + 1];
-        int var4 = 0;
-        var3[var4++] = var0;
+    static int[] scanOrder(int y, int up, int down) {
+        int[] out = new int[up + down + 1];
+        int n = 0;
+        out[n++] = y;
 
-        for(int var5 = 1; var5 <= Math.max(var1, var2); ++var5) {
-            if (var5 <= var2) {
-                var3[var4++] = var0 - var5;
+        for(int i = 1; i <= Math.max(up, down); ++i) {
+            if (i <= down) {
+                out[n++] = y - i;
             }
 
-            if (var5 <= var1) {
-                var3[var4++] = var0 + var5;
+            if (i <= up) {
+                out[n++] = y + i;
             }
         }
 
-        return var3;
+        return out;
     }
 }

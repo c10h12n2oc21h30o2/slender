@@ -10,11 +10,24 @@ import org.junit.jupiter.api.Test;
 class SoloRulesTest {
     private static final SoloRules SOLO = new SoloRules(0.5, false, 8, 6.0, 3.0);
 
+    private static final SoloRules DUO = new SoloRules(0.75, false, 4, 8.0, 5.0);
+
+    /** 1.22: cuentan los que quedan vivos; dos ya no se enfrentan a lo mismo que ocho. */
     @Test
-    void onlyAStartWithOneSurvivorGetsTheSoloRules() {
-        assertSame(SOLO, SoloRules.forPlayers(1, SOLO));
-        assertSame(SoloRules.GROUP, SoloRules.forPlayers(2, SOLO));
-        assertSame(SoloRules.GROUP, SoloRules.forPlayers(8, SOLO));
+    void theRulesFollowHowManyAreLeft() {
+        assertSame(SOLO, SoloRules.forPlayers(1, SOLO, DUO));
+        assertSame(DUO, SoloRules.forPlayers(2, SOLO, DUO));
+        assertSame(SoloRules.GROUP, SoloRules.forPlayers(3, SOLO, DUO));
+        assertSame(SoloRules.GROUP, SoloRules.forPlayers(8, SOLO, DUO));
+    }
+
+    @Test
+    void twoAreHalfwayBetweenOneAndAGroup() {
+        assertEquals(1.5, DirectorMath.aggression(2, 0, false, DUO, 90), 1e-9);
+        assertEquals(5.0, DirectorMath.aggression(0, 1800, false, DUO, 90), 1e-9);
+        assertEquals(8.0, DirectorMath.aggression(8, 0, true, DUO, 90), 1e-9);
+        assertEquals(0.0, DirectorMath.frontAppearChance(10, DUO), 1e-9);
+        assertTrue(DirectorMath.creepSpeedPerTick(8) * 20 < 4.3, "huyendo, tampoco a dos los alcanza si andan");
     }
 
     @Test

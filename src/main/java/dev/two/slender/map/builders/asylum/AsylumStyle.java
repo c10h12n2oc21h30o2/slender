@@ -8,54 +8,54 @@ import java.util.List;
 final class AsylumStyle implements PlanStyle {
     private final Builder b;
 
-    AsylumStyle(Builder var1) {
-        this.b = var1;
+    AsylumStyle(Builder b) {
+        this.b = b;
     }
 
-    static String ward(int var0, int var1, int var2) {
-        if (var0 < 0) {
+    static String ward(int x, int y, int z) {
+        if (x < 0) {
             return null;
-        } else if (var1 >= 10) {
+        } else if (y >= 10) {
             return "blue_terracotta";
-        } else if (var1 <= -10) {
+        } else if (y <= -10) {
             return "red_terracotta";
         } else {
-            return var2 <= -9 ? "green_terracotta" : null;
+            return z <= -9 ? "green_terracotta" : null;
         }
     }
 
-    static boolean chapel(int var0, int var1, int var2) {
-        return var0 == 1 && var2 >= 3 && Math.abs(var1) <= 8;
+    static boolean chapel(int x, int y, int z) {
+        return x == 1 && z >= 3 && Math.abs(y) <= 8;
     }
 
-    public String wall(FloorPlan.Cell var1, boolean var2) {
-        if (var1.floor() < 0) {
-            return (String)this.b.pick("deepslate_bricks", "deepslate_bricks", "cracked_deepslate_bricks", "cobbled_deepslate");
+    public String wall(FloorPlan.Cell cell, boolean inside) {
+        if (cell.floor() < 0) {
+            return this.b.pick("deepslate_bricks", "deepslate_bricks", "cracked_deepslate_bricks", "cobbled_deepslate");
         } else {
-            return var2 ? (String)this.b.pick("stone_bricks", "stone_bricks", "stone_bricks", "cracked_stone_bricks", "mossy_stone_bricks") : (String)this.b.pick("white_terracotta", "white_terracotta", "white_terracotta", "light_gray_terracotta", "white_concrete");
+            return inside ? this.b.pick("stone_bricks", "stone_bricks", "stone_bricks", "cracked_stone_bricks", "mossy_stone_bricks") : this.b.pick("white_terracotta", "white_terracotta", "white_terracotta", "light_gray_terracotta", "white_concrete");
         }
     }
 
-    public String stripe(FloorPlan.Cell var1) {
-        return ward(var1.floor(), var1.x(), var1.z());
+    public String stripe(FloorPlan.Cell cell) {
+        return ward(cell.floor(), cell.x(), cell.z());
     }
 
-    public String floor(FloorPlan.Cell var1) {
-        if (var1.floor() < 0) {
-            return (String)this.b.pick("stone", "cobblestone", "andesite", "stone");
-        } else if (chapel(var1.floor(), var1.x(), var1.z())) {
+    public String floor(FloorPlan.Cell cell) {
+        if (cell.floor() < 0) {
+            return this.b.pick("stone", "cobblestone", "andesite", "stone");
+        } else if (chapel(cell.floor(), cell.x(), cell.z())) {
             return "dark_oak_planks";
         } else {
-            boolean var2 = Math.floorMod(var1.x() + var1.z(), 2) == 0;
+            boolean ok = Math.floorMod(cell.x() + cell.z(), 2) == 0;
             if (this.b.chance(0.08)) {
                 return "cracked_stone_bricks";
             } else {
-                return var2 ? "light_gray_terracotta" : "white_terracotta";
+                return ok ? "light_gray_terracotta" : "white_terracotta";
             }
         }
     }
 
-    public String roof(int var1, int var2) {
+    public String roof(int b, int x) {
         return this.b.chance(0.9) ? "deepslate_tiles" : "cracked_deepslate_tiles";
     }
 
@@ -67,17 +67,17 @@ final class AsylumStyle implements PlanStyle {
         return "stone_brick_stairs";
     }
 
-    public List<String> furniture(char var1) {
-        List var10000;
-        switch (var1) {
+    public List<String> furniture(char c) {
+        List stack;
+        switch (c) {
             case 'a':
-                var10000 = PlanStyle.stack("polished_andesite", "candle[candles=3,lit=false]");
+                stack = PlanStyle.stack("polished_andesite", "candle[candles=3,lit=false]");
                 break;
             case 'b':
-                var10000 = PlanStyle.stack("white_wool");
+                stack = PlanStyle.stack("white_wool");
                 break;
             case 'c':
-                var10000 = PlanStyle.stack("barrel[facing=up]", "barrel[facing=up]");
+                stack = PlanStyle.stack("barrel[facing=up]", "barrel[facing=up]");
                 break;
             case 'd':
             case 'e':
@@ -92,24 +92,24 @@ final class AsylumStyle implements PlanStyle {
             case 'q':
             case 's':
             default:
-                var10000 = List.of();
+                stack = List.of();
                 break;
             case 'k':
-                var10000 = PlanStyle.stack("blast_furnace[facing=south]");
+                stack = PlanStyle.stack("blast_furnace[facing=south]");
                 break;
             case 'm':
-                var10000 = PlanStyle.stack("smooth_stone", "smooth_stone");
+                stack = PlanStyle.stack("smooth_stone", "smooth_stone");
                 break;
             case 'p':
-                var10000 = PlanStyle.stack("dark_oak_stairs[facing=north,half=bottom,shape=straight]");
+                stack = PlanStyle.stack("dark_oak_stairs[facing=north,half=bottom,shape=straight]");
                 break;
             case 'r':
-                var10000 = PlanStyle.stack("polished_andesite");
+                stack = PlanStyle.stack("polished_andesite");
                 break;
             case 't':
-                var10000 = PlanStyle.stack("oak_fence", "oak_pressure_plate");
+                stack = PlanStyle.stack("oak_fence", "oak_pressure_plate");
         }
 
-        return var10000;
+        return stack;
     }
 }

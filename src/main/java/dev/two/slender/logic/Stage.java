@@ -2,6 +2,7 @@ package dev.two.slender.logic;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +25,10 @@ public final class Stage {
     public static final int TRIES = 40;
     /** Más arriba o más abajo es otro piso. */
     private static final double FLOOR = 5;
+    /** Más cerca que esto tiene que estar a su altura, escalón más o menos: en un hueco no se le vería entero (1.22). */
+    private static final double CLOSE = 9;
+    private static final double LEVEL = 1.5;
+    private static final double STEP = 0.6;
     private static final int MIN_WALK = 5;
     private static final int MAX_WALK = 9;
 
@@ -35,7 +40,7 @@ public final class Stage {
         List<double[]> out = new ArrayList<>();
         for (double[] c : cells) {
             double d = Math.hypot(c[0] - x, c[2] - z);
-            if (d >= zone.near && d <= zone.far && Math.abs(c[1] - y) <= FLOOR) {
+            if (d >= zone.near && d <= zone.far && Math.abs(c[1] - y) <= (d < CLOSE ? LEVEL : FLOOR)) {
                 double off = Math.abs(DeathShot.shortest(yaw, Math.toDegrees(Math.atan2(x - c[0], c[2] - z))));
                 if (off >= zone.from && off <= zone.to) {
                     out.add(c);
@@ -43,6 +48,8 @@ public final class Stage {
             }
         }
         Collections.shuffle(out, rnd);
+        // de cerca, antes el suelo que lo alto de una mesa
+        out.sort(Comparator.comparing(c -> Math.hypot(c[0] - x, c[2] - z) < CLOSE && Math.abs(c[1] - y) > STEP));
         return out.size() > TRIES ? out.subList(0, TRIES) : out;
     }
 
@@ -75,7 +82,7 @@ public final class Stage {
         while (out.size() < max) {
             double[] here = at;
             double[] next = floor.getOrDefault(key(at[0] + dx, at[2] + dz), List.of()).stream()
-                    .filter(c -> Math.abs(c[1] - here[1]) <= 0.6).findFirst().orElse(null);
+                    .filter(c -> Math.abs(c[1] - here[1]) <= STEP).findFirst().orElse(null);
             if (next == null) {
                 break;
             }
@@ -85,7 +92,21 @@ public final class Stage {
         return out;
     }
 
-    private static long key(double x, double z) {
+    /** Hasta tantos alrededor de uno, a menos de esos bloques, con ese hueco entre ellos y en el mismo suelo; él, el primero (1.22). */
+    public static List<double[]> group(List<double[]> cells, double[] middle, int most, double within, double elbows, Random rnd) {
+        List<double[]> near = new ArrayList<>(cells.stream().filter(c -> Math.abs(c[1] - middle[1]) < 0.1
+                && Math.hypot(c[0] - middle[0], c[2] - middle[2]) <= within).toList());
+        Collections.shuffle(near, rnd);
+        List<double[]> out = new ArrayList<>(List.of(middle));
+        for (double[] c : near) {
+            if (out.size() < most && out.stream().allMatch(o -> Math.hypot(o[0] - c[0], o[2] - c[2]) >= elbows)) {
+                out.add(c);
+            }
+        }
+        return out;
+    }
+
+    static long key(double x, double z) {
         return (long) Math.floor(x) << 32 | (long) Math.floor(z) & 0xFFFFFFFFL;
     }
 }

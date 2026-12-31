@@ -19,13 +19,19 @@ game:
   end-seconds: 10
   anger-seconds: 90           # sin coger páginas, Slender sube 1 de agresividad cada tanto (y ×tiempo-por-jugadores)
   scares: 1                   # sustos: 1 = lo normal, 2 = el doble, 0 = ninguno (ni ruidos ni falsos Slender)
-  batteries-per-game: 6
-  solo:                       # si la partida empieza con un solo superviviente; con 2 o más no cambia nada
+  batteries-per-game: 6       # en un mapa muy grande (instituto) salen más, hasta el doble
+  solo:                       # cuando queda vivo un solo superviviente (porque empezó solo o porque es el último)
     page-weight: 0.5          # cuánto sube la agresividad cada página (1 = como en grupo)
     front-appear: false       # que Slender pueda aparecer justo delante
     escape-grace-seconds: 8   # segundos sin Slender al abrirse la salida
     escape-aggression: 6      # en la huida (en grupo, 10); con 8 o más corre más que andando
     max-anger: 3              # lo más que se enfada por el tiempo sin páginas (perderse no lo convierte en cazador)
+  duo:                        # cuando quedan dos; con tres o más, lo de siempre
+    page-weight: 0.75
+    front-appear: false
+    escape-grace-seconds: 4
+    escape-aggression: 8
+    max-anger: 5
   coop:
     min-players: 1
     max-players: 8
@@ -58,6 +64,8 @@ stamina:
 slender:
   # La figura encorvada con tentáculos, hecha de piezas, que ven los de Java. Con false, todos ven lo que diga body
   figura: true
+  # se acerca por los pasillos, doblando esquinas y abriendo puertas; con false, solo en línea recta
+  dobla-esquinas: true
   # mannequin (entidad con forma de jugador y skin) o enderman: lo que ven los de Bedrock
   body: mannequin
   scale: 1.45
@@ -97,7 +105,7 @@ ambiente:
   luces: true                 # se apagan cuando Slender anda cerca, y alrededor de cada página que cogéis
   puertas: true               # alguna se cierra sola; al acabar, todas vuelven a como estaban
   fondo: true                 # un sonido largo y flojo propio de cada mapa
-  susto-propio: true          # el susto de cada mapa, una vez por partida (con game.scares: 0 no sale ninguno)
+  susto-propio: true          # los tres sustos de cada mapa: en una partida, los que quepan, sin repetir (con game.scares: 0, ninguno)
   rescate-segundos: 5         # quien cae donde no hay salida vuelve solo a un sitio seguro; 0 = no
 
 # El paquete propio: voces, estática de tele y golpes de sonido. Se ofrece al entrar al servidor y nadie está obligado a
@@ -294,6 +302,7 @@ messages:
   hub-left: "<gray>Has vuelto de la estación.</gray>"
   hub-busy: "<red>Hay jugadores en el vestíbulo; espera a que salgan para regenerarlo.</red>"
   map-busy: "<red>Hay jugadores en <white>{map}</white>; espera a que acabe para editarlo.</red>"
+  map-building: "<yellow>Están construyendo <white>{map}</white>. Prueba dentro de un par de minutos.</yellow>"
   map-incomplete: "<red>El mapa <white>{map}</white> aún está en obras (un admin puede ver qué falta con /slender map {id} check).</red>"
   state-incomplete: "<gold>en obras</gold>"
   item-hub-menu: "<gold>Elegir mapa</gold> <gray>(clic derecho)</gray>"
@@ -360,6 +369,7 @@ messages:
   noche-fase-ganada: "<green>Habéis salido. La noche sigue.</green>"
   noche-fase-perdida: "<dark_red>Nadie ha salido.</dark_red> <gray>Se apaga una vela; quedan {candles}.</gray>"
   noche-te-oigo: "<dark_gray><italic>Te he oído.</italic></dark_gray>"
+  noche-cabezas-llenas: "<gray>No puedes con más cabezas.</gray>"
   noche-cabeza-robada: "<dark_red>Slender se ha llevado la cabeza de {player}.</dark_red>"
   noche-cabeza: "<gray>Llevas la cabeza de <white>{player}</white>: al caldero o a la salida.</gray>"
   noche-sin-cabeza: "<dark_red>Te falta la cabeza.</dark_red> <gray>Vuelve a por ella antes que él.</gray>"
@@ -409,6 +419,13 @@ messages:
   objeto-cargas: "{charges} cargas"
   objeto-sin-cargas: "<gray>No te quedan cargas de {item} en esta fase.</gray>"
   objeto-lleno: "<gray>Ya llevas 2 objetos guardados.</gray>"
+  susto-uso: "<gray>Uso: <white>/slender susto cuál [jugador]</white>, a quien esté jugando. Hay: <white>{list}</white></gray>"
+  susto-dado: "<gray>Va el susto <white>{name}</white> para {player}.</gray>"
+  susto-no-cabe: "<gray>El susto <white>{name}</white> no cabe donde está {player}, o no está jugando.</gray>"
+  objeto-lleno-otro: "<gray>{player} ya lleva 2 objetos guardados.</gray>"
+  objeto-no-juega: "<gray>{player} no está en la noche o aún no tiene casa.</gray>"
+  objeto-sin-casa: "<gray>El Sombrero duerme. Despertará cuando empiece una noche.</gray>"
+  objeto-tocado: "<gray>Te ha tocado: </gray><white>{item}</white> <gray>(nivel {level})</gray>"
   objeto-baul: "<gold>Baúl:</gold> <white>{item}</white> <gray>(nivel {level})</gray>"
   objeto-lumos: "<white>¡Lumos Máxima!</white>"
   objeto-lumos-lejos: "<gray>Slender no está a tiro de la varita.</gray>"

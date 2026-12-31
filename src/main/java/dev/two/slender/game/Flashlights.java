@@ -1,5 +1,6 @@
 package dev.two.slender.game;
 
+import io.papermc.paper.math.BlockPosition;
 import dev.two.slender.config.SlenderConfig;
 import dev.two.slender.logic.BatteryModel;
 import dev.two.slender.logic.Beam;
@@ -8,7 +9,6 @@ import io.papermc.paper.math.Position;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
@@ -22,7 +22,6 @@ import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.World;
-import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.Levelled;
 import org.bukkit.entity.Player;
@@ -33,125 +32,116 @@ public final class Flashlights {
     /** Luz alrededor de la cabeza: que se vea lo que se tiene cerca. */
     private static final int GLOW = 10;
     private final SlenderConfig cfg;
-    private final Map<UUID, State> states = new HashMap();
+    private final Map<UUID, State> states = new HashMap<>();
     private final BlockData[] lightData = new BlockData[16];
     private Supplier<Set<Long>> reserved = Set::of;
 
-    public Flashlights(SlenderConfig var1) {
-        this.cfg = var1;
+    public Flashlights(SlenderConfig cfg) {
+        this.cfg = cfg;
 
-        for(int var2 = 0; var2 < 16; ++var2) {
-            final int level = var2;
-            this.lightData[var2] = Material.LIGHT.createBlockData((var1x) -> {
-                ((Levelled)var1x).setLevel(level);
+        for(int i = 0; i < 16; ++i) {
+            final int level = i;
+            this.lightData[i] = Material.LIGHT.createBlockData((data) -> {
+                ((Levelled)data).setLevel(level);
             });
         }
 
     }
 
-    public void reserve(Supplier<Set<Long>> var1) {
-        this.reserved = var1;
+    public void reserve(Supplier<Set<Long>> reserved) {
+        this.reserved = reserved;
     }
 
-    public void register(UUID var1) {
-        this.states.put(var1, new State(new BatteryModel(this.cfg.batteryDrainPerSecond)));
+    public void register(UUID id) {
+        this.states.put(id, new State(new BatteryModel(this.cfg.batteryDrainPerSecond)));
     }
 
-    public void toggle(Player var1) {
-        State var2 = (State)this.states.get(var1.getUniqueId());
-        if (var2 != null) {
-            var2.on = !var2.on;
-            var1.playSound(var1.getLocation(), Sound.BLOCK_LEVER_CLICK, SoundCategory.PLAYERS, 0.6F, var2.on ? 1.4F : 0.9F);
+    public void toggle(Player p) {
+        State state = this.states.get(p.getUniqueId());
+        if (state != null) {
+            state.on = !state.on;
+            p.playSound(p.getLocation(), Sound.BLOCK_LEVER_CLICK, SoundCategory.PLAYERS, 0.6F, state.on ? 1.4F : 0.9F);
         }
     }
 
-    public boolean isOn(UUID var1) {
-        State var2 = (State)this.states.get(var1);
-        return var2 != null && var2.on && !var2.battery.empty();
+    public boolean isOn(UUID id) {
+        State state = this.states.get(id);
+        return state != null && state.on && !state.battery.empty();
     }
 
-    public double battery(UUID var1) {
-        State var2 = (State)this.states.get(var1);
-        return var2 == null ? 0.0 : var2.battery.level();
+    public double battery(UUID id) {
+        State state = this.states.get(id);
+        return state == null ? 0.0 : state.battery.level();
     }
 
     /** Gasta pila de golpe (LA NOCHE ENTERA: mirar a Slender con la linterna encendida). */
     public void drain(UUID id, double amount) {
-        State st = (State)this.states.get(id);
+        State st = this.states.get(id);
         if (st != null) {
             st.battery.drain(amount);
         }
     }
 
     public void set(UUID id, double level) {
-        State st = (State)this.states.get(id);
+        State st = this.states.get(id);
         if (st != null) {
             st.battery.set(level);
         }
     }
 
-    public void charge(UUID var1, double var2) {
-        State var4 = (State)this.states.get(var1);
-        if (var4 != null) {
-            var4.battery.charge(var2);
-            var4.announcedEmpty = false;
+    public void charge(UUID id, double amount) {
+        State state = this.states.get(id);
+        if (state != null) {
+            state.battery.charge(amount);
+            state.announcedEmpty = false;
         }
     }
 
-    public void flicker(UUID var1, int var2) {
-        State var3 = (State)this.states.get(var1);
-        if (var3 != null) {
-            var3.flickerTicks = Math.max(var3.flickerTicks, var2);
-        }
-
-    }
-
-    public void disable(UUID var1, long var2) {
-        State var4 = (State)this.states.get(var1);
-        if (var4 != null) {
-            var4.disabledUntil = Math.max(var4.disabledUntil, var2);
+    public void flicker(UUID id, int ticks) {
+        State state = this.states.get(id);
+        if (state != null) {
+            state.flickerTicks = Math.max(state.flickerTicks, ticks);
         }
 
     }
 
-    public void tick(Collection<Player> var1, Collection<Player> var2, long var3, Random var5, Consumer<Player> var6) {
-        Iterator var7 = var1.iterator();
+    public void disable(UUID id, long until) {
+        State state = this.states.get(id);
+        if (state != null) {
+            state.disabledUntil = Math.max(state.disabledUntil, until);
+        }
 
-        while(true) {
-            Player var8;
-            State var9;
-            do {
-                if (!var7.hasNext()) {
-                    return;
+    }
+
+    public void tick(Collection<Player> alive, Collection<Player> viewers, long tick, Random random, Consumer<Player> onDead) {
+        for (Player p : alive) {
+            State state = this.states.get(p.getUniqueId());
+            if (state == null) {
+                continue;
+            }
+            boolean on = state.on && !state.battery.empty();
+            if (on) {
+                state.battery.drain(0.1);
+                if (state.battery.empty() && !state.announcedEmpty) {
+                    state.announcedEmpty = true;
+                    onDead.accept(p);
                 }
 
-                var8 = (Player)var7.next();
-                var9 = (State)this.states.get(var8.getUniqueId());
-            } while(var9 == null);
-
-            boolean var10 = var9.on && !var9.battery.empty();
-            if (var10) {
-                var9.battery.drain(0.1);
-                if (var9.battery.empty() && !var9.announcedEmpty) {
-                    var9.announcedEmpty = true;
-                    var6.accept(var8);
-                }
-
-                if (var9.battery.lowFlicker(var5.nextDouble())) {
-                    var9.flickerTicks = Math.max(var9.flickerTicks, 2 + var5.nextInt(3));
+                if (state.battery.lowFlicker(random.nextDouble())) {
+                    state.flickerTicks = Math.max(state.flickerTicks, 2 + random.nextInt(3));
                 }
             }
 
-            boolean var11 = var10 && var9.flickerTicks <= 0 && var3 >= var9.disabledUntil;
-            if (var9.flickerTicks > 0) {
-                var9.flickerTicks -= 2;
+            boolean lit = on && state.flickerTicks <= 0 && tick >= state.disabledUntil;
+            if (state.flickerTicks > 0) {
+                state.flickerTicks -= 2;
             }
 
-            Set var12 = (Set)this.reserved.get();
-            if (!var11) {
-                var9.beam.forget();
+            Set<Long> reserved = this.reserved.get();
+            if (!lit) {
+                state.beam.forget();
             }
-            this.send(var9, var11 ? this.lights(var9, var8, var12) : Map.of(), var2, var8.getWorld(), var12);
+            this.send(state, lit ? this.lights(state, p, reserved) : Map.of(), viewers, p.getWorld(), reserved);
         }
     }
 
@@ -187,36 +177,36 @@ public final class Flashlights {
         return type.isAir() || type == Material.LIGHT;
     }
 
-    private void send(State var1, Map<Long, Integer> var2, Collection<Player> var3, World var4, Set<Long> var5) {
-        LightDiff.Result var6 = LightDiff.diff(var1.lit, var2);
-        if (var6.toRestore().isEmpty() && var6.toLight().isEmpty()) {
+    private void send(State state, Map<Long, Integer> after, Collection<Player> players, World world, Set<Long> longs) {
+        LightDiff.Result diff = LightDiff.diff(state.lit, after);
+        if (diff.toRestore().isEmpty() && diff.toLight().isEmpty()) {
             return;
         }
-        var1.lit = new HashMap(var2);
+        state.lit = new HashMap<>(after);
         // las celdas que cambian enseñan la luz más alta de todas las linternas: apartar una no apaga la de otro
         java.util.List<Map<Long, Integer>> all = new ArrayList<>();
-        all.add(var1.lit);
+        all.add(state.lit);
         for (State other : this.states.values()) {
-            if (other != var1) {
+            if (other != state) {
                 all.add(other.lit);
             }
         }
-        java.util.Set<Long> changed = new java.util.HashSet<>(var6.toRestore());
-        changed.addAll(var6.toLight().keySet());
-        HashMap var7 = new HashMap();
+        java.util.Set<Long> changed = new java.util.HashSet<>(diff.toRestore());
+        changed.addAll(diff.toLight().keySet());
+        HashMap<BlockPosition, BlockData> out = new HashMap<>();
         for (long cell : changed) {
             int level = LightDiff.brightest(all, cell);
-            if (level == 0 && var5.contains(cell)) {
+            if (level == 0 && longs.contains(cell)) {
                 continue;
             }
             int x = LightDiff.unpackX(cell);
             int y = LightDiff.unpackY(cell);
             int z = LightDiff.unpackZ(cell);
-            var7.put(Position.block(x, y, z), level == 0 ? var4.getBlockAt(x, y, z).getBlockData() : this.lightData[level]);
+            out.put(Position.block(x, y, z), level == 0 ? world.getBlockAt(x, y, z).getBlockData() : this.lightData[level]);
         }
-        for (Player var15 : var3) {
-            if (var15.getWorld() == var4) {
-                var15.sendMultiBlockChange(var7);
+        for (Player p : players) {
+            if (p.getWorld() == world) {
+                p.sendMultiBlockChange(out);
             }
         }
     }
@@ -246,20 +236,17 @@ public final class Flashlights {
         p.sendMultiBlockChange(now);
     }
 
-    public void clear(UUID var1, Collection<Player> var2, World var3) {
-        State var4 = (State)this.states.remove(var1);
-        if (var4 != null) {
-            this.send(var4, Map.of(), var2, var3, (Set)this.reserved.get());
+    public void clear(UUID id, Collection<Player> players, World world) {
+        State state = this.states.remove(id);
+        if (state != null) {
+            this.send(state, Map.of(), players, world, this.reserved.get());
         }
 
     }
 
-    public void clearAll(Collection<Player> var1, World var2) {
-        Iterator var3 = (new ArrayList(this.states.keySet())).iterator();
-
-        while(var3.hasNext()) {
-            UUID var4 = (UUID)var3.next();
-            this.clear(var4, var1, var2);
+    public void clearAll(Collection<Player> players, World world) {
+        for (UUID id : new ArrayList<>(this.states.keySet())) {
+            this.clear(id, players, world);
         }
 
     }
@@ -271,10 +258,10 @@ public final class Flashlights {
         boolean announcedEmpty;
         int flickerTicks;
         long disabledUntil;
-        Map<Long, Integer> lit = new HashMap();
+        Map<Long, Integer> lit = new HashMap<>();
 
-        State(BatteryModel var1) {
-            this.battery = var1;
+        State(BatteryModel battery) {
+            this.battery = battery;
         }
     }
 }

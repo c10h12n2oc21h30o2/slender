@@ -7,23 +7,23 @@ public record BlockPos(int x, int y, int z) {
         this.z = z;
     }
 
-    public BlockPos offset(int var1, int var2, int var3) {
-        return new BlockPos(this.x + var1, this.y + var2, this.z + var3);
+    public BlockPos offset(int x, int y, int z) {
+        return new BlockPos(this.x + x, this.y + y, this.z + z);
     }
 
     public String serialize() {
         return this.x + "," + this.y + "," + this.z;
     }
 
-    public static BlockPos parse(String var0) {
-        String[] var1 = var0.split(",");
-        if (var1.length != 3) {
-            throw new IllegalArgumentException("BlockPos inválido: " + var0);
+    public static BlockPos parse(String text) {
+        String[] split = text.split(",");
+        if (split.length != 3) {
+            throw new IllegalArgumentException("BlockPos inválido: " + text);
         } else {
             try {
-                return new BlockPos(Integer.parseInt(var1[0].trim()), Integer.parseInt(var1[1].trim()), Integer.parseInt(var1[2].trim()));
-            } catch (NumberFormatException var3) {
-                throw new IllegalArgumentException("BlockPos inválido: " + var0, var3);
+                return new BlockPos(Integer.parseInt(split[0].trim()), Integer.parseInt(split[1].trim()), Integer.parseInt(split[2].trim()));
+            } catch (NumberFormatException e) {
+                throw new IllegalArgumentException("BlockPos inválido: " + text, e);
             }
         }
     }

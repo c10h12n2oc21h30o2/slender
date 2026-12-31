@@ -1,5 +1,7 @@
 package dev.two.slender.map.builders.asylum;
 
+import dev.two.slender.map.BlockPos;
+import dev.two.slender.map.PageSpot;
 import dev.two.slender.logic.Heightmap;
 import dev.two.slender.logic.Noise;
 import dev.two.slender.map.Ambience;
@@ -31,52 +33,52 @@ public final class AsylumBuilder implements MapBuilder {
         return 92;
     }
 
-    public ArenaMap build(Builder var1, String var2, long var3) {
-        Heightmap var5 = AsylumLayout.terrain(var3);
-        Noise var6 = new Noise(var3 ^ 24301L);
-        TerrainPainter.paint(var1, var5, (var3x, var4, var5x) -> {
-            return AsylumNature.surface(var1, var5, var6, var3x, var4);
+    public ArenaMap build(Builder b, String world, long seed) {
+        Heightmap heights = AsylumLayout.terrain(seed);
+        Noise noise = new Noise(seed ^ 24301L);
+        TerrainPainter.paint(b, heights, (x, z, n) -> {
+            return AsylumNature.surface(b, heights, noise, x, z);
         });
-        AsylumNature.plant(var1, var5, var6);
-        List var7 = Decor.border(var1, var5, 76);
-        Decor.exitRoad(var1, 76);
-        AsylumPlaces.grounds(var1);
-        PlanPainter.paint(var1, AsylumLayout.PLAN, 8, new AsylumStyle(var1));
-        AsylumPlaces.tower(var1);
-        Decor.posts(var1, var5, AsylumLayout.POSTS, AsylumLayout::place, 76);
-        Decor.board(var1, AsylumLayout.PLACES, "SANATORIO DE", "VALDEMORA");
-        Decor.notes(var1, var5, AsylumLayout.NOTES, AsylumLayout::place);
-        Decor.notes(var1, var5, AsylumLayout.SIGNS, AsylumLayout::place);
-        List var8 = Decor.pages(var1, var5, AsylumLayout.PAGES, AsylumLayout::place);
-        ArrayList var9 = new ArrayList();
-        int[][] var10 = AsylumLayout.BATTERIES_OUT;
-        int var11 = var10.length;
+        AsylumNature.plant(b, heights, noise);
+        List<BlockPos> gate = Decor.border(b, heights, 76);
+        Decor.exitRoad(b, 76);
+        AsylumPlaces.grounds(b);
+        PlanPainter.paint(b, AsylumLayout.PLAN, 8, new AsylumStyle(b));
+        AsylumPlaces.tower(b);
+        Decor.posts(b, heights, AsylumLayout.POSTS, AsylumLayout::place, 76);
+        Decor.board(b, AsylumLayout.PLACES, "SANATORIO DE", "VALDEMORA");
+        Decor.notes(b, heights, AsylumLayout.NOTES, AsylumLayout::place);
+        Decor.notes(b, heights, AsylumLayout.SIGNS, AsylumLayout::place);
+        List<PageSpot> pageSpots = Decor.pages(b, heights, AsylumLayout.PAGES, AsylumLayout::place);
+        ArrayList<BlockPos> batterySpots = new ArrayList<>();
+        int[][] batteriesout = AsylumLayout.BATTERIES_OUT;
+        int length = batteriesout.length;
 
-        int var12;
-        int[] var13;
-        for(var12 = 0; var12 < var11; ++var12) {
-            var13 = var10[var12];
-            var9.add(var1.abs(var13[0], var5.at(var13[0], var13[1]) + 1, var13[1]));
+        int n;
+        int[] c;
+        for(n = 0; n < length; ++n) {
+            c = batteriesout[n];
+            batterySpots.add(b.abs(c[0], heights.at(c[0], c[1]) + 1, c[1]));
         }
 
-        var10 = AsylumLayout.BATTERIES_IN;
-        var11 = var10.length;
+        batteriesout = AsylumLayout.BATTERIES_IN;
+        length = batteriesout.length;
 
-        for(var12 = 0; var12 < var11; ++var12) {
-            var13 = var10[var12];
-            var9.add(var1.abs(var13[1], 8 + var13[0] * 5 + 1, var13[2]));
+        for(n = 0; n < length; ++n) {
+            c = batteriesout[n];
+            batterySpots.add(b.abs(c[1], 8 + c[0] * 5 + 1, c[2]));
         }
 
-        ArrayList var15 = new ArrayList();
-        int[][] var16 = AsylumLayout.SPAWNS;
-        var12 = var16.length;
+        ArrayList<Loc> spawns = new ArrayList<>();
+        int[][] ints = AsylumLayout.SPAWNS;
+        n = ints.length;
 
-        for(int var18 = 0; var18 < var12; ++var18) {
-            int[] var14 = var16[var18];
-            var15.add(var1.loc((double)var14[0], (double)(var5.at(var14[0], var14[1]) + 1), (double)var14[1], 180.0F));
+        for(int i = 0; i < n; ++i) {
+            int[] a = ints[i];
+            spawns.add(b.loc((double)a[0], (double)(heights.at(a[0], a[1]) + 1), (double)a[1], 180.0F));
         }
 
-        Ambience var17 = AsylumLayout.ambience(var5).offset(var1.ox, var1.oy, var1.oz);
-        return new ArenaMap(this.id(), this.displayName(), var2, var1.abs(0, 0, 0), var1.abs(-76, -8, -76), var1.abs(76, 45, 86), (Loc)var15.get(0), var15, var8, var9, var7, "minecraft:iron_bars[east=true,west=true]", var1.abs(-3, 1, 79), var1.abs(3, 4, 85), var3, var17);
+        Ambience ambience = AsylumLayout.ambience(heights).offset(b.ox, b.oy, b.oz);
+        return new ArenaMap(this.id(), this.displayName(), world, b.abs(0, 0, 0), b.abs(-76, -8, -76), b.abs(76, 45, 86), spawns.get(0), spawns, pageSpots, batterySpots, gate, "minecraft:iron_bars[east=true,west=true]", b.abs(-3, 1, 79), b.abs(3, 4, 85), seed, ambience);
     }
 }

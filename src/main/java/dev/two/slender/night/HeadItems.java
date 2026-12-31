@@ -1,5 +1,7 @@
 package dev.two.slender.night;
 
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import java.util.Optional;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
@@ -9,7 +11,6 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.persistence.PersistentDataType;
 
 /** Cabezas de los caídos y cromos de ranas de chocolate (objetos de LA NOCHE ENTERA). */
@@ -28,12 +29,13 @@ public final class HeadItems {
     }
 
     public static ItemStack make(Player owner) {
-        ItemStack it = new ItemStack(Material.PLAYER_HEAD);
-        it.editMeta(SkullMeta.class, m -> {
-            m.setPlayerProfile(owner.getPlayerProfile());
+        ItemStack it = ItemStack.of(Material.PLAYER_HEAD);
+        it.editMeta(m -> {
             m.displayName(Component.text(displayName(owner.getName()), NamedTextColor.GOLD).decoration(TextDecoration.ITALIC, false));
             m.getPersistentDataContainer().set(HEAD, PersistentDataType.STRING, owner.getUniqueId().toString());
         });
+        // lo último: el perfil va al objeto y no a su meta, que le preguntaría a Mojang por la skin que no hay
+        it.setData(DataComponentTypes.PROFILE, ResolvableProfile.resolvableProfile(owner.getPlayerProfile()));
         return it;
     }
 

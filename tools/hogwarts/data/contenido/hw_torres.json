@@ -27,9 +27,9 @@
  ],
  "pages": [
   [
-   -155,
-   178,
-   501,
+   -157,
+   179,
+   500,
    "SOUTH",
    "Sala común de Gryffindor"
   ],
@@ -48,24 +48,24 @@
    "Sala de experimentos"
   ],
   [
-   -162,
-   140,
+   -168,
+   141,
    500,
    "SOUTH",
    "Pasillo del Entremedio"
   ],
   [
-   -160,
-   194,
-   563,
-   "NORTH",
+   -163,
+   193,
+   561,
+   "EAST",
    "Sala de contemplación"
   ],
   [
-   -173,
-   155,
-   538,
-   "EAST",
+   -171,
+   154,
+   534,
+   "NORTH",
    "Baños de la torre"
   ],
   [
@@ -83,17 +83,17 @@
    "Dormitorio de chicos"
   ],
   [
-   -173,
+   -165,
    134,
-   536,
-   "NORTH",
+   528,
+   "WEST",
    "Sala de utilería"
   ],
   [
-   -186,
-   176,
-   527,
-   "EAST",
+   -182,
+   175,
+   523,
+   "WEST",
    "Rellano de la torre"
   ],
   [

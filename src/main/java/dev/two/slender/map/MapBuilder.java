@@ -11,7 +11,7 @@ public interface MapBuilder {
 
     int radius();
 
-    ArenaMap build(Builder var1, String var2, long var3);
+    ArenaMap build(Builder world, String seed, long n);
 
     /** Origen del mapa en el mundo slender. Por defecto, uno cada 2000 bloques en x (como hasta la 1.7). */
     default BlockPos origin(int index) {

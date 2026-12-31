@@ -3,21 +3,21 @@ package dev.two.slender.map.gen;
 import java.util.List;
 
 public interface PlanStyle {
-    String wall(FloorPlan.Cell var1, boolean var2);
+    String wall(FloorPlan.Cell cell, boolean inside);
 
-    String stripe(FloorPlan.Cell var1);
+    String stripe(FloorPlan.Cell cell);
 
-    String floor(FloorPlan.Cell var1);
+    String floor(FloorPlan.Cell cell);
 
-    String roof(int var1, int var2);
+    String roof(int x, int z);
 
     String door();
 
     String stairs();
 
-    List<String> furniture(char var1);
+    List<String> furniture(char c);
 
-    static List<String> stack(String... var0) {
-        return List.of(var0);
+    static List<String> stack(String... texts) {
+        return List.of(texts);
     }
 }

@@ -13,25 +13,25 @@ public record MapLight(BlockPos pos, String pattern) {
         }
     }
 
-    public boolean litAt(long var1, double var3) {
-        return "blink".equals(this.pattern) ? var1 / 20L % 2L == 0L : var3 >= 0.3;
+    public boolean litAt(long tick, double phase) {
+        return "blink".equals(this.pattern) ? tick / 20L % 2L == 0L : phase >= 0.3;
     }
 
-    public MapLight offset(int var1, int var2, int var3) {
-        return new MapLight(this.pos.offset(var1, var2, var3), this.pattern);
+    public MapLight offset(int x, int y, int z) {
+        return new MapLight(this.pos.offset(x, y, z), this.pattern);
     }
 
     public String serialize() {
-        String var10000 = this.pos.serialize();
-        return var10000 + "|" + this.pattern;
+        String serialize = this.pos.serialize();
+        return serialize + "|" + this.pattern;
     }
 
-    public static MapLight parse(String var0) {
-        String[] var1 = var0.split("\\|");
-        if (var1.length != 2) {
-            throw new IllegalArgumentException("Luz inválida: " + var0);
+    public static MapLight parse(String text) {
+        String[] split = text.split("\\|");
+        if (split.length != 2) {
+            throw new IllegalArgumentException("Luz inválida: " + text);
         } else {
-            return new MapLight(BlockPos.parse(var1[0]), var1[1]);
+            return new MapLight(BlockPos.parse(split[0]), split[1]);
         }
     }
 

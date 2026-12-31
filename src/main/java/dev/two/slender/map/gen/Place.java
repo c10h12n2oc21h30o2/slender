@@ -3,8 +3,8 @@ package dev.two.slender.map.gen;
 public record Place(String id, String name, int x, int z, int pad, int y) {
     public static final int AUTO = Integer.MIN_VALUE;
 
-    public Place(String var1, String var2, int var3, int var4, int var5) {
-        this(var1, var2, var3, var4, var5, Integer.MIN_VALUE);
+    public Place(String id, String name, int x, int z, int pad) {
+        this(id, name, x, z, pad, Integer.MIN_VALUE);
     }
 
     public Place(String id, String name, int x, int z, int pad, int y) {

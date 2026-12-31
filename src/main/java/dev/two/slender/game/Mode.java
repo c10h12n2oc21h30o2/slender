@@ -6,15 +6,15 @@ public enum Mode {
 
     private final String id;
 
-    private Mode(String var3) {
-        this.id = var3;
+    private Mode(String id) {
+        this.id = id;
     }
 
     public String id() {
         return this.id;
     }
 
-    public static Mode of(String var0) {
-        return "asim".equals(var0) ? ASIM : COOP;
+    public static Mode of(String text) {
+        return "asim".equals(text) ? ASIM : COOP;
     }
 }

@@ -1,25 +1,41 @@
 package dev.two.slender.logic;
 
+import java.util.List;
 import java.util.Locale;
 
-/** Lo propio de cada mapa (1.19): su fondo sonoro, por debajo de todo lo demás, y su susto. Puro. */
+/** Lo propio de cada mapa (1.19): su fondo sonoro, por debajo de todo lo demás, y sus sustos, tres desde 1.22. Puro. */
 public enum Mood {
-    BOSQUE(Loop.WIND, 0.5, Act.TREE),
-    MAIZAL(Loop.WIND, 0.75, Act.SCARECROW),
-    SANATORIO(Loop.HUM, 0.5, Act.LIGHTS),
-    INSTITUTO(Loop.HUM, 0.7, Act.LIGHTS),
-    HW_TERRENOS(Loop.WIND, 0.6, Act.FILCH),
-    HW_COMEDOR(Loop.HOLLOW, 0.8, Act.TABLE),
-    HW_MAZMORRAS(Loop.RUMBLE, 0.6, Act.ECHO),
-    HW_ALA_ESTE(Loop.MURMUR, 0.7, Act.GRAMOPHONE),
-    HW_PATIO(Loop.WIND, 0.9, Act.ARMOR),
-    HW_AULAS(Loop.WHISPER, 0.7, Act.PUPIL),
-    HW_TORRES(Loop.WIND, 1.1, Act.FALL),
+    BOSQUE(Loop.WIND, 0.5, Act.TREE, Act.CIRCLE, Act.BATS),
+    MAIZAL(Loop.WIND, 0.75, Act.SCARECROW, Act.CIRCLE, Act.SCARECROWS),
+    SANATORIO(Loop.HUM, 0.5, Act.LIGHTS, Act.KNOCK, Act.PATIENTS),
+    INSTITUTO(Loop.HUM, 0.7, Act.LIGHTS, Act.KNOCK, Act.CLASS),
+    HW_TERRENOS(Loop.WIND, 0.6, Act.FILCH, Act.PRINTS, Act.BATS),
+    HW_COMEDOR(Loop.HOLLOW, 0.8, Act.TABLE, Act.PRINTS, Act.CLASS),
+    HW_MAZMORRAS(Loop.RUMBLE, 0.6, Act.ECHO, Act.PRINTS, Act.KNOCK),
+    HW_ALA_ESTE(Loop.MURMUR, 0.7, Act.GRAMOPHONE, Act.PRINTS, Act.KNOCK),
+    HW_PATIO(Loop.WIND, 0.9, Act.ARMOR, Act.ARMORS, Act.BATS),
+    HW_AULAS(Loop.WHISPER, 0.7, Act.PUPIL, Act.KNOCK, Act.CLASS),
+    HW_TORRES(Loop.WIND, 1.1, Act.FALL, Act.PRINTS, Act.BATS),
     /** Los mapas propios. */
-    OTHER(Loop.HOLLOW, 0.6, Act.LIGHTS);
+    OTHER(Loop.HOLLOW, 0.6, Act.LIGHTS, Act.PRINTS, Act.KNOCK);
 
-    /** El susto de cada uno: qué son, en docs/superpowers/specs/2026-12-30-ambiente-por-mapa-design.md. */
-    public enum Act { TREE, SCARECROW, ARMOR, LIGHTS, TABLE, ECHO, GRAMOPHONE, PUPIL, FILCH, FALL }
+    /**
+     * Los sustos propios: qué son los diez primeros, en docs/superpowers/specs/2026-12-30-ambiente-por-mapa-design.md; los demás,
+     * en 2026-12-31-mas-sustos-por-mapa-design.md.
+     */
+    public enum Act {
+        TREE("árbol"), SCARECROW("espantapájaros"), ARMOR("armadura"), LIGHTS("luces"), TABLE("mesa"), ECHO("eco"),
+        GRAMOPHONE("gramófono"), PUPIL("alumno"), FILCH("Filch"), FALL("caída"),
+        PRINTS("huellas"), KNOCK("puerta"), CIRCLE("vueltas"), BATS("murciélagos"),
+        CLASS("clase"), PATIENTS("pacientes"), ARMORS("armaduras"), SCARECROWS("corro");
+
+        /** Cómo sale en el registro. */
+        public final String label;
+
+        Act(String label) {
+            this.label = label;
+        }
+    }
 
     /** Los sonidos largos que valen de fondo: lo fuertes que los trae el juego (dB) y lo que duran. */
     private enum Loop {
@@ -49,13 +65,14 @@ public enum Mood {
     private static final double DOUBLED = 5;
 
     public final double pitch;
-    public final Act act;
+    /** El primero, el de su página del diario. */
+    public final List<Act> acts;
     private final Loop loop;
 
-    Mood(Loop loop, double pitch, Act act) {
+    Mood(Loop loop, double pitch, Act... acts) {
         this.loop = loop;
         this.pitch = pitch;
-        this.act = act;
+        this.acts = List.of(acts);
     }
 
     public static Mood of(String mapId) {

@@ -7,33 +7,33 @@ public final class StaticModel {
     private final double decayRate;
     private double value;
 
-    public StaticModel(double var1, double var3, double var5, double var7) {
-        this.lookRate = var1;
-        this.proximityRate = var3;
-        this.proximityRadius = var5;
-        this.decayRate = var7;
+    public StaticModel(double lookRate, double proximityRate, double proximityRadius, double decayRate) {
+        this.lookRate = lookRate;
+        this.proximityRate = proximityRate;
+        this.proximityRadius = proximityRadius;
+        this.decayRate = decayRate;
     }
 
-    public static double distanceFactor(double var0) {
-        return Math.max(0.4, Math.min(1.8, 1.8 - var0 / 40.0));
+    public static double distanceFactor(double distance) {
+        return Math.max(0.4, Math.min(1.8, 1.8 - distance / 40.0));
     }
 
-    public void update(double var1, boolean var3, double var4) {
-        this.update(var1, var3, var4, 1.0);
+    public void update(double seconds, boolean looking, double distance) {
+        this.update(seconds, looking, distance, 1.0);
     }
 
     /** rate multiplica solo la subida (pasivas y objetos de LA NOCHE ENTERA); la bajada no cambia. */
-    public void update(double var1, boolean var3, double var4, double rate) {
-        double var6 = 0.0;
-        if (var3) {
-            var6 += this.lookRate * distanceFactor(var4);
+    public void update(double seconds, boolean looking, double distance, double rate) {
+        double d = 0.0;
+        if (looking) {
+            d += this.lookRate * distanceFactor(distance);
         }
 
-        if (var4 < this.proximityRadius) {
-            var6 += this.proximityRate * (1.0 - var4 / this.proximityRadius);
+        if (distance < this.proximityRadius) {
+            d += this.proximityRate * (1.0 - distance / this.proximityRadius);
         }
 
-        this.value = clamp(var6 > 0.0 ? this.value + var6 * rate * var1 : this.value - this.decayRate * var1);
+        this.value = clamp(d > 0.0 ? this.value + d * rate * seconds : this.value - this.decayRate * seconds);
     }
 
     /** Quita una fracción de la estática (Chocolate, Lumos). */
@@ -41,8 +41,8 @@ public final class StaticModel {
         this.value = clamp(this.value * (1.0 - Math.max(0.0, Math.min(1.0, fraction))));
     }
 
-    public void bump(double var1) {
-        this.value = clamp(this.value + var1);
+    public void bump(double amount) {
+        this.value = clamp(this.value + amount);
     }
 
     public void reset() {
@@ -74,7 +74,7 @@ public final class StaticModel {
         return this.value < 8 ? 0 : 0.08 + 0.92 * this.value / 100;
     }
 
-    private static double clamp(double var0) {
-        return Math.max(0.0, Math.min(100.0, var0));
+    private static double clamp(double value) {
+        return Math.max(0.0, Math.min(100.0, value));
     }
 }

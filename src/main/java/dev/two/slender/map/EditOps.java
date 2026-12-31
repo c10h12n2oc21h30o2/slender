@@ -7,63 +7,63 @@ public final class EditOps {
     private EditOps() {
     }
 
-    public static int nearest(List<BlockPos> var0, double var1, double var3, double var5, double var7) {
-        int var9 = -1;
-        double var10 = var7 * var7;
+    public static int nearest(List<BlockPos> places, double x, double y, double z, double reach) {
+        int best = -1;
+        double closest = reach * reach;
 
-        for(int var12 = 0; var12 < var0.size(); ++var12) {
-            BlockPos var13 = (BlockPos)var0.get(var12);
-            double var14 = (double)var13.x() + 0.5 - var1;
-            double var16 = (double)var13.y() + 0.5 - var3;
-            double var18 = (double)var13.z() + 0.5 - var5;
-            double var20 = var14 * var14 + var16 * var16 + var18 * var18;
-            if (var20 <= var10) {
-                var10 = var20;
-                var9 = var12;
+        for(int i = 0; i < places.size(); ++i) {
+            BlockPos pos = places.get(i);
+            double d = pos.x() + 0.5 - x;
+            double y2 = pos.y() + 0.5 - y;
+            double z2 = pos.z() + 0.5 - z;
+            double d2 = d * d + y2 * y2 + z2 * z2;
+            if (d2 <= closest) {
+                closest = d2;
+                best = i;
             }
         }
 
-        return var9;
+        return best;
     }
 
-    public static boolean wallFace(String var0) {
-        boolean var10000;
-        switch (var0) {
+    public static boolean wallFace(String face) {
+        boolean ok;
+        switch (face) {
             case "NORTH":
             case "SOUTH":
             case "EAST":
             case "WEST":
-                var10000 = true;
+                ok = true;
                 break;
             default:
-                var10000 = false;
+                ok = false;
         }
 
-        return var10000;
+        return ok;
     }
 
-    public static BlockPos front(BlockPos var0, String var1) {
-        BlockPos var10000;
-        switch (var1) {
-            case "NORTH" -> var10000 = var0.offset(0, 0, -1);
-            case "SOUTH" -> var10000 = var0.offset(0, 0, 1);
-            case "EAST" -> var10000 = var0.offset(1, 0, 0);
-            case "WEST" -> var10000 = var0.offset(-1, 0, 0);
-            default -> throw new IllegalArgumentException("Cara no válida: " + var1);
+    public static BlockPos front(BlockPos at, String face) {
+        BlockPos offset;
+        switch (face) {
+            case "NORTH" -> offset = at.offset(0, 0, -1);
+            case "SOUTH" -> offset = at.offset(0, 0, 1);
+            case "EAST" -> offset = at.offset(1, 0, 0);
+            case "WEST" -> offset = at.offset(-1, 0, 0);
+            default -> throw new IllegalArgumentException("Cara no válida: " + face);
         }
 
-        return var10000;
+        return offset;
     }
 
-    public static <T> List<T> plus(List<T> var0, T var1) {
-        ArrayList var2 = new ArrayList(var0);
-        var2.add(var1);
-        return List.copyOf(var2);
+    public static <T> List<T> plus(List<T> list, T one) {
+        ArrayList out = new ArrayList<>(list);
+        out.add(one);
+        return List.copyOf(out);
     }
 
-    public static <T> List<T> minus(List<T> var0, int var1) {
-        ArrayList var2 = new ArrayList(var0);
-        var2.remove(var1);
-        return List.copyOf(var2);
+    public static <T> List<T> minus(List<T> list, int i) {
+        ArrayList out = new ArrayList<>(list);
+        out.remove(i);
+        return List.copyOf(out);
     }
 }

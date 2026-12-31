@@ -30,15 +30,15 @@ public final class SurvivorState {
     public long nextVoice;
     public final Deck<String> radio = new Deck<>(Tones.PACK.group("radio"), new Random());
 
-    public SurvivorState(UUID var1, SlenderConfig var2) {
-        this(var1, var2, 1.0);
+    public SurvivorState(UUID id, SlenderConfig cfg) {
+        this(id, cfg, 1.0);
     }
 
     /** staticFactor multiplica lo rápido que sube la estática (LA NOCHE ENTERA la sube por fase). */
-    public SurvivorState(UUID var1, SlenderConfig var2, double staticFactor) {
-        this.id = var1;
-        this.stat = new StaticModel(var2.staticLookRate * staticFactor, var2.staticProximityRate * staticFactor, var2.staticProximityRadius, var2.staticDecayRate);
-        this.stamina = new StaminaModel(var2.staminaDrain, var2.staminaRegen, var2.staminaRecoverAt);
+    public SurvivorState(UUID id, SlenderConfig cfg, double staticFactor) {
+        this.id = id;
+        this.stat = new StaticModel(cfg.staticLookRate * staticFactor, cfg.staticProximityRate * staticFactor, cfg.staticProximityRadius, cfg.staticDecayRate);
+        this.stamina = new StaminaModel(cfg.staminaDrain, cfg.staminaRegen, cfg.staminaRecoverAt);
     }
 
     /** Sigue en la partida, aunque ahora mismo no pueda hacer nada. */

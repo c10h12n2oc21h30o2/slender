@@ -8,9 +8,9 @@ public final class Participant {
     public Role role;
     public SurvivorState state;
 
-    public Participant(UUID var1, String var2) {
+    public Participant(UUID id, String name) {
         this.role = Role.SURVIVOR;
-        this.id = var1;
-        this.name = var2;
+        this.id = id;
+        this.name = name;
     }
 }

@@ -2,7 +2,6 @@ package dev.two.slender.game;
 
 import dev.two.slender.map.BlockPos;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -14,47 +13,41 @@ import org.bukkit.util.Vector;
 public final class BatteryManager {
     public static final String TAG = "slender_battery";
     private final Items items;
-    private final Map<UUID, Item> spawned = new HashMap();
+    private final Map<UUID, Item> spawned = new HashMap<>();
 
-    public BatteryManager(Items var1) {
-        this.items = var1;
+    public BatteryManager(Items items) {
+        this.items = items;
     }
 
-    public void spawn(World var1, List<BlockPos> var2) {
-        Iterator var3 = var2.iterator();
-
-        while(var3.hasNext()) {
-            BlockPos var4 = (BlockPos)var3.next();
-            Item var5 = var1.dropItem(new Location(var1, (double)var4.x() + 0.5, (double)var4.y() + 0.2, (double)var4.z() + 0.5), this.items.make("battery"), (var0) -> {
-                var0.setUnlimitedLifetime(true);
-                var0.setCanMobPickup(false);
-                var0.setPickupDelay(0);
-                var0.setWillAge(false);
-                var0.setPersistent(false);
-                var0.setVelocity(new Vector());
-                var0.getScoreboardTags().add("slender_battery");
+    public void spawn(World world, List<BlockPos> pos) {
+        for (BlockPos pos2 : pos) {
+            Item dropItem = world.dropItem(new Location(world, pos2.x() + 0.5, pos2.y() + 0.2, pos2.z() + 0.5), this.items.make("battery"), (item) -> {
+                item.setUnlimitedLifetime(true);
+                item.setCanMobPickup(false);
+                item.setPickupDelay(0);
+                item.setWillAge(false);
+                item.setPersistent(false);
+                item.setVelocity(new Vector());
+                item.getScoreboardTags().add("slender_battery");
             });
-            this.spawned.put(var5.getUniqueId(), var5);
+            this.spawned.put(dropItem.getUniqueId(), dropItem);
         }
 
     }
 
-    public boolean isBattery(Item var1) {
-        return this.spawned.containsKey(var1.getUniqueId());
+    public boolean isBattery(Item item) {
+        return this.spawned.containsKey(item.getUniqueId());
     }
 
-    public void remove(Item var1) {
-        this.spawned.remove(var1.getUniqueId());
-        var1.remove();
+    public void remove(Item item) {
+        this.spawned.remove(item.getUniqueId());
+        item.remove();
     }
 
     public void clear() {
-        Iterator var1 = this.spawned.values().iterator();
-
-        while(var1.hasNext()) {
-            Item var2 = (Item)var1.next();
-            if (var2.isValid()) {
-                var2.remove();
+        for (Item item : this.spawned.values()) {
+            if (item.isValid()) {
+                item.remove();
             }
         }
 

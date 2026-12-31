@@ -8,49 +8,49 @@ public final class ConfigMigration {
     private ConfigMigration() {
     }
 
-    public static boolean migrate(ConfigurationSection var0) {
-        int var1 = var0.getInt("config-version", 1);
-        if (var1 >= VERSION) {
+    public static boolean migrate(ConfigurationSection c) {
+        int configVersion = c.getInt("config-version", 1);
+        if (configVersion >= VERSION) {
             return false;
         } else {
-            if (var1 < 2) {
-                if (was(var0, "flashlight.battery-drain-per-second", 0.6667)) {
-                    var0.set("flashlight.battery-drain-per-second", 0.2);
+            if (configVersion < 2) {
+                if (was(c, "flashlight.battery-drain-per-second", 0.6667)) {
+                    c.set("flashlight.battery-drain-per-second", 0.2);
                 }
 
-                if (was(var0, "flashlight.battery-charge", 35.0)) {
-                    var0.set("flashlight.battery-charge", 40);
-                }
-            }
-
-            if (var1 < 3) {
-                if (!var0.contains("vestibulo.niebla", true)) {
-                    var0.set("vestibulo.niebla", 2);
-                }
-
-                if (!var0.contains("vestibulo.bruma", true)) {
-                    var0.set("vestibulo.bruma", true);
+                if (was(c, "flashlight.battery-charge", 35.0)) {
+                    c.set("flashlight.battery-charge", 40);
                 }
             }
 
-            if (var1 < 4) {
+            if (configVersion < 3) {
+                if (!c.contains("vestibulo.niebla", true)) {
+                    c.set("vestibulo.niebla", 2);
+                }
+
+                if (!c.contains("vestibulo.bruma", true)) {
+                    c.set("vestibulo.bruma", true);
+                }
+            }
+
+            if (configVersion < 4) {
                 // 1.12: Terrenos limitado; la escala ×1,8 de la 1.11 sobra (si la cambió el admin, se queda)
-                if (was(var0, "noche.escala-tiempo.hw_terrenos", 1.8)) {
-                    var0.set("noche.escala-tiempo.hw_terrenos", null);
+                if (was(c, "noche.escala-tiempo.hw_terrenos", 1.8)) {
+                    c.set("noche.escala-tiempo.hw_terrenos", null);
                 }
             }
 
-            if (var1 < 5) {
+            if (configVersion < 5) {
                 // 1.15: más tiempo (salas y pasillos) y la pila dura más; lo que se cambió a mano se queda
-                raise(var0, "game.coop.time-limit-seconds", 900, 1200);
-                raise(var0, "game.asim.time-limit-seconds", 600, 840);
-                raise(var0, "game.escape-seconds", 60, 90);
-                raise(var0, "noche.tiempo-base", 180, 240);
-                raise(var0, "noche.tiempo-por-pagina", 60, 90);
-                raise(var0, "flashlight.battery-drain-per-second", 0.2, 0.15);
+                raise(c, "game.coop.time-limit-seconds", 900, 1200);
+                raise(c, "game.asim.time-limit-seconds", 600, 840);
+                raise(c, "game.escape-seconds", 60, 90);
+                raise(c, "noche.tiempo-base", 180, 240);
+                raise(c, "noche.tiempo-por-pagina", 60, 90);
+                raise(c, "flashlight.battery-drain-per-second", 0.2, 0.15);
             }
 
-            var0.set("config-version", VERSION);
+            c.set("config-version", VERSION);
             return true;
         }
     }
@@ -61,17 +61,17 @@ public final class ConfigMigration {
         }
     }
 
-    private static boolean was(ConfigurationSection var0, String var1, double var2) {
-        Object var5 = var0.get(var1, (Object)null);
-        boolean var10000;
-        if (var5 instanceof Number var4) {
-            if (Math.abs(var4.doubleValue() - var2) < 0.001) {
-                var10000 = true;
-                return var10000;
+    private static boolean was(ConfigurationSection config, String key, double value) {
+        Object o = config.get(key, (Object)null);
+        boolean ok;
+        if (o instanceof Number number) {
+            if (Math.abs(number.doubleValue() - value) < 0.001) {
+                ok = true;
+                return ok;
             }
         }
 
-        var10000 = false;
-        return var10000;
+        ok = false;
+        return ok;
     }
 }

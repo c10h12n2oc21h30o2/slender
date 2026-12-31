@@ -1,15 +1,18 @@
 package dev.two.slender.night.items;
 
 import dev.two.slender.config.Msg;
+import dev.two.slender.game.ExitHint;
 import dev.two.slender.game.Game;
+import dev.two.slender.game.Hud;
 import dev.two.slender.game.SightService;
 import dev.two.slender.game.SlenderBody;
 import dev.two.slender.game.SurvivorState;
-import dev.two.slender.map.BlockPos;
+import dev.two.slender.logic.WayOut;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
@@ -108,7 +111,7 @@ public final class ItemEffects {
     // ---------------------------------------------------------------- Mapa del Merodeador
 
     private boolean map(Game g, Player p, int level) {
-        if (g.remainingPageSpots().isEmpty()) {
+        if (g.remainingPages().isEmpty()) {
             this.msg.send(p, "objeto-mapa-vacio");
             return false;
         }
@@ -123,27 +126,26 @@ public final class ItemEffects {
 
     private void tickMap(Game g, Player p, MapView v, double now) {
         Location at = p.getLocation();
-        BlockPos best = null;
-        double bd = Double.MAX_VALUE;
-        for (BlockPos b : g.remainingPageSpots()) {
-            double d = Math.hypot(b.x() + 0.5 - at.getX(), b.z() + 0.5 - at.getZ());
-            if (d < bd) {
-                bd = d;
-                best = b;
-            }
-        }
-        Component line = best == null ? this.msg.get("objeto-mapa-vacio")
-                : this.msg.get("objeto-mapa-pagina", "distance", String.valueOf((int) Math.round(bd)),
-                        "arrow", MapArrow.arrow(at.getYaw(), best.x() + 0.5 - at.getX(), best.z() + 0.5 - at.getZ()));
+        Component line = this.toPage(g, at).map(h -> Hud.hint(this.msg, "objeto-mapa-pagina", h))
+                .orElseGet(() -> this.msg.get("objeto-mapa-vacio"));
         SlenderBody body = g.body();
         if (v.level() >= 3 && body != null && body.alive() && body.location().getWorld().equals(at.getWorld())) {
             Location b = body.location();
-            line = line.append(Component.text("  ")).append(this.msg.get("objeto-mapa-slender",
-                    "distance", String.valueOf((int) Math.round(Math.hypot(b.getX() - at.getX(), b.getZ() - at.getZ()))),
-                    "arrow", MapArrow.arrow(at.getYaw(), b.getX() - at.getX(), b.getZ() - at.getZ())));
+            line = line.append(Component.text("  ")).append(Hud.hint(this.msg, "objeto-mapa-slender",
+                    ExitHint.from(at.getX(), at.getY(), at.getZ(), at.getYaw(), new double[]{b.getX(), b.getY(), b.getZ()})));
         }
         v.bar().name(line);
         v.bar().progress((float) Math.max(0, Math.min(1, (v.until() - now) / v.total())));
+    }
+
+    /** La página más cercana andando y por dónde se va; en línea recta si no se conoce el camino (1.22). Vacío si no quedan. */
+    private Optional<ExitHint> toPage(Game g, Location at) {
+        double x = at.getX();
+        double y = at.getY();
+        double z = at.getZ();
+        Optional<WayOut.Approach> way = g.wayToPages();
+        return way.flatMap(w -> w.place(x, y, z)).map(p -> ExitHint.to(x, y, z, at.getYaw(), p, way.get().from(x, y, z)))
+                .or(() -> MapArrow.nearest(g.remainingPages(), x, y, z).map(p -> ExitHint.from(x, y, z, at.getYaw(), p)));
     }
 
     // ---------------------------------------------------------------- Chocolate
@@ -330,6 +332,12 @@ public final class ItemEffects {
         this.endCape(id, false);
         this.endPotion(null, id, false);
         this.forgetMap(id);
+    }
+
+    /** Se ha ido de la partida: tampoco queda su nube de polvo. */
+    public void left(UUID id) {
+        this.forget(id);
+        this.clouds.removeIf(c -> c.owner().equals(id));
     }
 
     private void forgetMap(UUID id) {

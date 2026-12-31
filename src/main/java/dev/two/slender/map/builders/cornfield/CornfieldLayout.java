@@ -13,7 +13,6 @@ import dev.two.slender.map.gen.PageWall;
 import dev.two.slender.map.gen.Place;
 import dev.two.slender.map.gen.Post;
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
 
@@ -53,206 +52,170 @@ public final class CornfieldLayout {
     private CornfieldLayout() {
     }
 
-    public static Place place(String var0) {
-        Iterator var1 = PLACES.iterator();
-
-        Place var2;
-        do {
-            if (!var1.hasNext()) {
-                var1 = SCARECROWS.iterator();
-
-                do {
-                    if (!var1.hasNext()) {
-                        throw new IllegalArgumentException("Lugar desconocido: " + var0);
-                    }
-
-                    var2 = (Place)var1.next();
-                } while(!var2.id().equals(var0));
-
-                return var2;
+    public static Place place(String name) {
+        for (Place place : all()) {
+            if (place.id().equals(name)) {
+                return place;
             }
+        }
 
-            var2 = (Place)var1.next();
-        } while(!var2.id().equals(var0));
-
-        return var2;
+        throw new IllegalArgumentException("Lugar desconocido: " + name);
     }
 
     public static List<Place> all() {
-        ArrayList var0 = new ArrayList(PLACES);
-        var0.addAll(SCARECROWS);
-        return var0;
+        ArrayList<Place> out = new ArrayList<>(PLACES);
+        out.addAll(SCARECROWS);
+        return out;
     }
 
-    public static boolean inMaze(int var0, int var1) {
-        return var0 >= -42 && var0 <= 39 && var1 >= -36 && var1 <= 33;
+    public static boolean inMaze(int x, int z) {
+        return x >= -42 && x <= 39 && z >= -36 && z <= 33;
     }
 
-    public static Heightmap terrain(long var0) {
-        Heightmap var2 = new Heightmap(88, -1);
-        var2.hills(new Noise(var0), 60.0, 3, 1.5, 3.0, -1, 5);
-        var2.channel(STREAM, 1, 2);
-        Iterator var3 = all().iterator();
-
-        while(var3.hasNext()) {
-            Place var4 = (Place)var3.next();
-            if (var4.pad() > 0) {
-                var2.flatten(var4.x(), var4.z(), var4.pad(), var4.y() == Integer.MIN_VALUE ? var2.at(var4.x(), var4.z()) : var4.y(), var4.id().equals("molino") ? 9 : 3);
+    public static Heightmap terrain(long seed) {
+        Heightmap out = new Heightmap(88, -1);
+        out.hills(new Noise(seed), 60.0, 3, 1.5, 3.0, -1, 5);
+        out.channel(STREAM, 1, 2);
+        for (Place place : all()) {
+            if (place.pad() > 0) {
+                out.flatten(place.x(), place.z(), place.pad(), place.y() == Integer.MIN_VALUE ? out.at(place.x(), place.z()) : place.y(), place.id().equals("molino") ? 9 : 3);
             }
         }
 
-        var2.flattenRect(-9, 60, 9, 88, 0, 6);
-        var2.road(LOOP, 2);
-        int[][][] var7 = SPURS;
-        int var8 = var7.length;
-
-        for(int var5 = 0; var5 < var8; ++var5) {
-            int[][] var6 = var7[var5];
-            var2.road(var6, 1);
+        out.flattenRect(-9, 60, 9, 88, 0, 6);
+        out.road(LOOP, 2);
+        for (int[][] points : SPURS) {
+            out.road(points, 1);
         }
 
-        var2.road(BRIDGE, 2);
-        var2.clampSlope();
-        return var2;
+        out.road(BRIDGE, 2);
+        out.clampSlope();
+        return out;
     }
 
-    public static boolean[][] maze(long var0) {
-        boolean[][] var2 = MazeGenerator.generate(20, 17, 0.35, new Random(var0));
-        Iterator var3 = all().iterator();
-
-        while(var3.hasNext()) {
-            Place var4 = (Place)var3.next();
-            if (inMaze(var4.x(), var4.z())) {
-                int var5 = var4.pad() + 1;
-                MazeGenerator.carve(var2, gx(var4.x() - var5), gz(var4.z() - var5), gx(var4.x() + var5), gz(var4.z() + var5));
+    public static boolean[][] maze(long seed) {
+        boolean[][] generate = MazeGenerator.generate(20, 17, 0.35, new Random(seed));
+        for (Place place : all()) {
+            if (inMaze(place.x(), place.z())) {
+                int x = place.pad() + 1;
+                MazeGenerator.carve(generate, gx(place.x() - x), gz(place.z() - x), gx(place.x() + x), gz(place.z() + x));
             }
         }
 
-        int var6 = gx(0);
-        int var7 = gz(-2);
-        var2[var6][0] = true;
-        var2[var6][var2[0].length - 1] = true;
-        var2[0][var7] = true;
-        var2[var2.length - 1][var7] = true;
-        return var2;
+        int gx = gx(0);
+        int gz = gz(-2);
+        generate[gx][0] = true;
+        generate[gx][generate[0].length - 1] = true;
+        generate[0][gz] = true;
+        generate[generate.length - 1][gz] = true;
+        return generate;
     }
 
-    public static int gx(int var0) {
-        return Math.floorDiv(var0 - -42, 2);
+    public static int gx(int x) {
+        return Math.floorDiv(x - -42, 2);
     }
 
-    public static int gz(int var0) {
-        return Math.floorDiv(var0 - -36, 2);
+    public static int gz(int z) {
+        return Math.floorDiv(z - -36, 2);
     }
 
-    public static boolean corn(boolean[][] var0, Heightmap var1, int var2, int var3) {
-        if (inMaze(var2, var3) && !var0[gx(var2)][gz(var3)]) {
-            return !var1.is(var2, var3, (byte)7);
+    public static boolean corn(boolean[][] oks, Heightmap heights, int x, int z) {
+        if (inMaze(x, z) && !oks[gx(x)][gz(z)]) {
+            return !heights.is(x, z, (byte)7);
         } else {
             return false;
         }
     }
 
-    public static List<int[]> poles(Heightmap var0) {
-        ArrayList var1 = new ArrayList();
-        int var2 = 0;
+    public static List<int[]> poles(Heightmap heights) {
+        ArrayList<int[]> out = new ArrayList<>();
+        int n = 0;
 
-        for(int var3 = 0; var3 + 1 < LOOP.length; ++var3) {
-            double var4 = (double)LOOP[var3][0];
-            double var6 = (double)LOOP[var3][1];
-            double var8 = (double)LOOP[var3 + 1][0];
-            double var10 = (double)LOOP[var3 + 1][1];
-            int var12 = (int)Math.ceil(Math.hypot(var8 - var4, var10 - var6));
+        for(int i = 0; i + 1 < LOOP.length; ++i) {
+            double d = (double)LOOP[i][0];
+            double d2 = (double)LOOP[i][1];
+            double d3 = (double)LOOP[i + 1][0];
+            double d4 = (double)LOOP[i + 1][1];
+            int distance = (int)Math.ceil(Math.hypot(d3 - d, d4 - d2));
 
-            for(int var13 = 0; var13 < var12; ++var2) {
-                if (var2 % 14 == 7) {
-                    double var14 = var4 + (var8 - var4) * (double)var13 / (double)var12;
-                    double var16 = var6 + (var10 - var6) * (double)var13 / (double)var12;
-                    double var18 = Math.hypot(var14, var16);
-                    int var20 = (int)Math.round(var14 + 4.0 * var14 / var18);
-                    int var21 = (int)Math.round(var16 + 4.0 * var16 / var18);
-                    if (poleFits(var0, var20, var21)) {
-                        var1.add(new int[]{var20, var21});
+            for(int j = 0; j < distance; ++n) {
+                if (n % 14 == 7) {
+                    double d5 = d + (d3 - d) * j / distance;
+                    double d6 = d2 + (d4 - d2) * j / distance;
+                    double distance2 = Math.hypot(d5, d6);
+                    int x = (int)Math.round(d5 + 4.0 * d5 / distance2);
+                    int z = (int)Math.round(d6 + 4.0 * d6 / distance2);
+                    if (poleFits(heights, x, z)) {
+                        out.add(new int[]{x, z});
                     }
                 }
 
-                ++var13;
+                ++j;
             }
         }
 
-        if (poleFits(var0, 4, 54)) {
-            var1.add(new int[]{4, 54});
+        if (poleFits(heights, 4, 54)) {
+            out.add(new int[]{4, 54});
         }
 
-        return var1;
+        return out;
     }
 
-    private static boolean poleFits(Heightmap var0, int var1, int var2) {
-        if (Math.abs(var1) <= 73 && Math.abs(var2) <= 73 && !inMaze(var1, var2)) {
-            for(int var3 = -1; var3 <= 1; ++var3) {
-                for(int var4 = -1; var4 <= 1; ++var4) {
-                    if (var0.is(var1 + var3, var2 + var4, (byte)15)) {
+    private static boolean poleFits(Heightmap heights, int x, int z) {
+        if (Math.abs(x) <= 73 && Math.abs(z) <= 73 && !inMaze(x, z)) {
+            for(int i = -1; i <= 1; ++i) {
+                for(int j = -1; j <= 1; ++j) {
+                    if (heights.is(x + i, z + j, (byte)15)) {
                         return false;
                     }
                 }
             }
 
-            Iterator var5 = POSTS.iterator();
-
-            Post var6;
-            do {
-                if (!var5.hasNext()) {
-                    return true;
+            for (Post post : POSTS) {
+                if (Math.abs(post.x() - x) <= 3 && Math.abs(post.z() - z) <= 3) {
+                    return false;
                 }
+            }
 
-                var6 = (Post)var5.next();
-            } while(Math.abs(var6.x() - var1) > 3 || Math.abs(var6.z() - var2) > 3);
-
-            return false;
+            return true;
         } else {
             return false;
         }
     }
 
-    public static Ambience ambience(Heightmap var0) {
-        ArrayList var1 = new ArrayList();
-        var1.add(zone(var0, 0, -2, 42, "BLOCK_BAMBOO_STEP", 0.5F, 0.6F, 0.12));
-        var1.add(zone(var0, 0, -2, 46, "ENTITY_BAT_TAKEOFF", 0.3F, 0.6F, 0.03));
-        var1.add(zone(var0, -62, -12, 14, "BLOCK_CHAIN_STEP", 0.6F, 0.5F, 0.15));
-        var1.add(zone(var0, 12, -50, 10, "ENTITY_CHICKEN_HURT", 0.4F, 0.8F, 0.06));
-        var1.add(zone(var0, 0, 0, 90, "ITEM_ELYTRA_FLYING", 0.15F, 0.5F, 0.04));
-        var1.add(zone(var0, 0, 49, 14, "BLOCK_WATER_AMBIENT", 0.6F, 0.8F, 0.2));
-        var1.add(zone(var0, -26, -60, 14, "ENTITY_COW_AMBIENT", 0.3F, 0.5F, 0.03));
-        var1.add(zone(var0, 28, -62, 12, "BLOCK_WOODEN_DOOR_CLOSE", 0.4F, 0.7F, 0.03));
-        var1.add(zone(var0, 0, -2, 10, "BLOCK_BEACON_AMBIENT", 0.5F, 0.6F, 0.3));
-        var1.add(zone(var0, -22, 16, 8, "BLOCK_IRON_TRAPDOOR_CLOSE", 0.3F, 0.6F, 0.03));
-        ArrayList var2 = new ArrayList();
-        Place var3 = place("molino");
-        var2.add(new MapLight(new BlockPos(var3.x(), var3.y() + 16, var3.z()), "blink"));
-        lamps(var2, CASA, var0.at(place("casa").x(), place("casa").z()));
-        lamps(var2, GRANERO, var0.at(place("granero").x(), place("granero").z()));
-        Iterator var4 = poles(var0).iterator();
-
-        while(var4.hasNext()) {
-            int[] var5 = (int[])var4.next();
-            var2.add(new MapLight(new BlockPos(var5[0], var0.at(var5[0], var5[1]) + 7, var5[1]), "flicker"));
+    public static Ambience ambience(Heightmap heights) {
+        ArrayList<SoundZone> sounds = new ArrayList<>();
+        sounds.add(zone(heights, 0, -2, 42, "BLOCK_BAMBOO_STEP", 0.5F, 0.6F, 0.12));
+        sounds.add(zone(heights, 0, -2, 46, "ENTITY_BAT_TAKEOFF", 0.3F, 0.6F, 0.03));
+        sounds.add(zone(heights, -62, -12, 14, "BLOCK_CHAIN_STEP", 0.6F, 0.5F, 0.15));
+        sounds.add(zone(heights, 12, -50, 10, "ENTITY_CHICKEN_HURT", 0.4F, 0.8F, 0.06));
+        sounds.add(zone(heights, 0, 0, 90, "ITEM_ELYTRA_FLYING", 0.15F, 0.5F, 0.04));
+        sounds.add(zone(heights, 0, 49, 14, "BLOCK_WATER_AMBIENT", 0.6F, 0.8F, 0.2));
+        sounds.add(zone(heights, -26, -60, 14, "ENTITY_COW_AMBIENT", 0.3F, 0.5F, 0.03));
+        sounds.add(zone(heights, 28, -62, 12, "BLOCK_WOODEN_DOOR_CLOSE", 0.4F, 0.7F, 0.03));
+        sounds.add(zone(heights, 0, -2, 10, "BLOCK_BEACON_AMBIENT", 0.5F, 0.6F, 0.3));
+        sounds.add(zone(heights, -22, 16, 8, "BLOCK_IRON_TRAPDOOR_CLOSE", 0.3F, 0.6F, 0.03));
+        ArrayList<MapLight> lights = new ArrayList<>();
+        Place place = place("molino");
+        lights.add(new MapLight(new BlockPos(place.x(), place.y() + 16, place.z()), "blink"));
+        lamps(lights, CASA, heights.at(place("casa").x(), place("casa").z()));
+        lamps(lights, GRANERO, heights.at(place("granero").x(), place("granero").z()));
+        for (int[] a : poles(heights)) {
+            lights.add(new MapLight(new BlockPos(a[0], heights.at(a[0], a[1]) + 7, a[1]), "flicker"));
         }
 
-        return new Ambience(var1, var2, PHRASES);
+        return new Ambience(sounds, lights, PHRASES);
     }
 
-    private static void lamps(List<MapLight> var0, FloorPlan var1, int var2) {
-        Iterator var3 = var1.cells('L').iterator();
-
-        while(var3.hasNext()) {
-            FloorPlan.Cell var4 = (FloorPlan.Cell)var3.next();
-            var0.add(new MapLight(new BlockPos(var4.x(), var2 + var1.lampDy(var4.floor()), var4.z()), "flicker"));
+    private static void lamps(List<MapLight> mapLights, FloorPlan plan, int y) {
+        for (FloorPlan.Cell cell : plan.cells('L')) {
+            mapLights.add(new MapLight(new BlockPos(cell.x(), y + plan.lampDy(cell.floor()), cell.z()), "flicker"));
         }
 
     }
 
-    private static SoundZone zone(Heightmap var0, int var1, int var2, int var3, String var4, float var5, float var6, double var7) {
-        return new SoundZone(new BlockPos(var1, var0.at(var1, var2) + 1, var2), var3, var4, var5, var6, var7);
+    private static SoundZone zone(Heightmap heights, int x, int z, int radius, String sound, float volume, float pitch, double chance) {
+        return new SoundZone(new BlockPos(x, heights.at(x, z) + 1, z), radius, sound, volume, pitch, chance);
     }
 
     static {

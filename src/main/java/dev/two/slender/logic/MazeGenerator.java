@@ -10,157 +10,149 @@ public final class MazeGenerator {
     private MazeGenerator() {
     }
 
-    public static boolean[][] generate(int var0, int var1, double var2, Random var4) {
-        boolean[][] var5 = new boolean[2 * var0 + 1][2 * var1 + 1];
-        boolean[][] var6 = new boolean[var0][var1];
-        ArrayDeque var7 = new ArrayDeque();
-        var7.push(new int[]{0, 0});
-        var6[0][0] = true;
-        var5[1][1] = true;
+    public static boolean[][] generate(int width, int depth, double braid, Random rnd) {
+        boolean[][] open = new boolean[2 * width + 1][2 * depth + 1];
+        boolean[][] oks = new boolean[width][depth];
+        ArrayDeque arrayDeque = new ArrayDeque<>();
+        arrayDeque.push(new int[]{0, 0});
+        oks[0][0] = true;
+        open[1][1] = true;
 
-        while(!var7.isEmpty()) {
-            int[] var8 = (int[])var7.peek();
-            ArrayList var9 = new ArrayList();
-            int[][] var10 = DIRS;
-            int var11 = var10.length;
-
-            for(int var12 = 0; var12 < var11; ++var12) {
-                int[] var13 = var10[var12];
-                int var14 = var8[0] + var13[0];
-                int var15 = var8[1] + var13[1];
-                if (var14 >= 0 && var15 >= 0 && var14 < var0 && var15 < var1 && !var6[var14][var15]) {
-                    var9.add(new int[]{var14, var15});
+        while(!arrayDeque.isEmpty()) {
+            int[] peek = (int[])arrayDeque.peek();
+            ArrayList<int[]> out = new ArrayList<>();
+            for (int[] c : DIRS) {
+                int n = peek[0] + c[0];
+                int n2 = peek[1] + c[1];
+                if (n >= 0 && n2 >= 0 && n < width && n2 < depth && !oks[n][n2]) {
+                    out.add(new int[]{n, n2});
                 }
             }
 
-            if (var9.isEmpty()) {
-                var7.pop();
+            if (out.isEmpty()) {
+                arrayDeque.pop();
             } else {
-                int[] var16 = (int[])var9.get(var4.nextInt(var9.size()));
-                var6[var16[0]][var16[1]] = true;
-                var5[var8[0] + var16[0] + 1][var8[1] + var16[1] + 1] = true;
-                var5[2 * var16[0] + 1][2 * var16[1] + 1] = true;
-                var7.push(var16);
+                int[] a = out.get(rnd.nextInt(out.size()));
+                oks[a[0]][a[1]] = true;
+                open[peek[0] + a[0] + 1][peek[1] + a[1] + 1] = true;
+                open[2 * a[0] + 1][2 * a[1] + 1] = true;
+                arrayDeque.push(a);
             }
         }
 
-        if (var2 > 0.0) {
-            braid(var5, var0, var1, var2, var4);
+        if (braid > 0.0) {
+            braid(open, width, depth, braid, rnd);
         }
 
-        return var5;
+        return open;
     }
 
-    private static void braid(boolean[][] var0, int var1, int var2, double var3, Random var5) {
-        for(int var6 = 0; var6 < var1; ++var6) {
-            for(int var7 = 0; var7 < var2; ++var7) {
-                int var8 = 2 * var6 + 1;
-                int var9 = 2 * var7 + 1;
-                int var10 = 0;
-                ArrayList var11 = new ArrayList();
-                int[][] var12 = DIRS;
-                int var13 = var12.length;
-
-                for(int var14 = 0; var14 < var13; ++var14) {
-                    int[] var15 = var12[var14];
-                    int var16 = var8 + var15[0];
-                    int var17 = var9 + var15[1];
-                    int var18 = var6 + var15[0];
-                    int var19 = var7 + var15[1];
-                    if (var0[var16][var17]) {
-                        ++var10;
-                    } else if (var18 >= 0 && var19 >= 0 && var18 < var1 && var19 < var2) {
-                        var11.add(new int[]{var16, var17});
+    private static void braid(boolean[][] open, int width, int depth, double braid, Random rnd) {
+        for(int i = 0; i < width; ++i) {
+            for(int j = 0; j < depth; ++j) {
+                int n = 2 * i + 1;
+                int n2 = 2 * j + 1;
+                int n3 = 0;
+                ArrayList<int[]> out = new ArrayList<>();
+                for (int[] c : DIRS) {
+                    int n4 = n + c[0];
+                    int n5 = n2 + c[1];
+                    int n6 = i + c[0];
+                    int n7 = j + c[1];
+                    if (open[n4][n5]) {
+                        ++n3;
+                    } else if (n6 >= 0 && n7 >= 0 && n6 < width && n7 < depth) {
+                        out.add(new int[]{n4, n5});
                     }
                 }
 
-                if (var10 == 1 && !var11.isEmpty() && var5.nextDouble() < var3) {
-                    int[] var20 = (int[])var11.get(var5.nextInt(var11.size()));
-                    var0[var20[0]][var20[1]] = true;
+                if (n3 == 1 && !out.isEmpty() && rnd.nextDouble() < braid) {
+                    int[] a = out.get(rnd.nextInt(out.size()));
+                    open[a[0]][a[1]] = true;
                 }
             }
         }
 
     }
 
-    public static void carve(boolean[][] var0, int var1, int var2, int var3, int var4) {
-        int var5 = Math.max(1, Math.min(var1, var3));
-        int var6 = Math.min(var0.length - 2, Math.max(var1, var3));
-        int var7 = Math.max(1, Math.min(var2, var4));
-        int var8 = Math.min(var0[0].length - 2, Math.max(var2, var4));
+    public static void carve(boolean[][] open, int width, int depth, int x, int z) {
+        int n = Math.max(1, Math.min(width, x));
+        int n2 = Math.min(open.length - 2, Math.max(width, x));
+        int n3 = Math.max(1, Math.min(depth, z));
+        int n4 = Math.min(open[0].length - 2, Math.max(depth, z));
 
-        for(int var9 = var5; var9 <= var6; ++var9) {
-            for(int var10 = var7; var10 <= var8; ++var10) {
-                var0[var9][var10] = true;
+        for(int i = n; i <= n2; ++i) {
+            for(int j = n3; j <= n4; ++j) {
+                open[i][j] = true;
             }
         }
 
     }
 
-    public static int openCount(boolean[][] var0) {
-        int var1 = 0;
-        boolean[][] var2 = var0;
-        int var3 = var0.length;
+    public static int openCount(boolean[][] open) {
+        int n = 0;
+        boolean[][] oks = open;
+        int length = open.length;
 
-        for(int var4 = 0; var4 < var3; ++var4) {
-            boolean[] var5 = var2[var4];
-            boolean[] var6 = var5;
-            int var7 = var5.length;
+        for(int i = 0; i < length; ++i) {
+            boolean[] c = oks[i];
+            boolean[] a = c;
+            int length2 = c.length;
 
-            for(int var8 = 0; var8 < var7; ++var8) {
-                boolean var9 = var6[var8];
-                if (var9) {
-                    ++var1;
+            for(int j = 0; j < length2; ++j) {
+                boolean ok = a[j];
+                if (ok) {
+                    ++n;
                 }
             }
         }
 
-        return var1;
+        return n;
     }
 
-    public static boolean isConnected(boolean[][] var0) {
-        int var1 = openCount(var0);
-        if (var1 == 0) {
+    public static boolean isConnected(boolean[][] open) {
+        int openCount = openCount(open);
+        if (openCount == 0) {
             return true;
         } else {
-            int var2 = -1;
-            int var3 = -1;
+            int n = -1;
+            int n2 = -1;
 
             label60:
-            for(int var4 = 0; var4 < var0.length; ++var4) {
-                for(int var5 = 0; var5 < var0[0].length; ++var5) {
-                    if (var0[var4][var5]) {
-                        var2 = var4;
-                        var3 = var5;
+            for(int i = 0; i < open.length; ++i) {
+                for(int j = 0; j < open[0].length; ++j) {
+                    if (open[i][j]) {
+                        n = i;
+                        n2 = j;
                         break label60;
                     }
                 }
             }
 
-            boolean[][] var14 = new boolean[var0.length][var0[0].length];
-            ArrayDeque var15 = new ArrayDeque();
-            var15.add(new int[]{var2, var3});
-            var14[var2][var3] = true;
-            int var6 = 0;
+            boolean[][] oks = new boolean[open.length][open[0].length];
+            ArrayDeque<int[]> arrayDeque = new ArrayDeque<>();
+            arrayDeque.add(new int[]{n, n2});
+            oks[n][n2] = true;
+            int n3 = 0;
 
-            while(!var15.isEmpty()) {
-                int[] var7 = (int[])var15.poll();
-                ++var6;
-                int[][] var8 = DIRS;
-                int var9 = var8.length;
+            while(!arrayDeque.isEmpty()) {
+                int[] poll = arrayDeque.poll();
+                ++n3;
+                int[][] dirs = DIRS;
+                int length = dirs.length;
 
-                for(int var10 = 0; var10 < var9; ++var10) {
-                    int[] var11 = var8[var10];
-                    int var12 = var7[0] + var11[0];
-                    int var13 = var7[1] + var11[1];
-                    if (var12 >= 0 && var13 >= 0 && var12 < var0.length && var13 < var0[0].length && var0[var12][var13] && !var14[var12][var13]) {
-                        var14[var12][var13] = true;
-                        var15.add(new int[]{var12, var13});
+                for(int i = 0; i < length; ++i) {
+                    int[] c = dirs[i];
+                    int n4 = poll[0] + c[0];
+                    int n5 = poll[1] + c[1];
+                    if (n4 >= 0 && n5 >= 0 && n4 < open.length && n5 < open[0].length && open[n4][n5] && !oks[n4][n5]) {
+                        oks[n4][n5] = true;
+                        arrayDeque.add(new int[]{n4, n5});
                     }
                 }
             }
 
-            return var6 == var1;
+            return n3 == openCount;
         }
     }
 }

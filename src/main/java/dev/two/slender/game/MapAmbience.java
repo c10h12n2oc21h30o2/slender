@@ -6,13 +6,11 @@ import dev.two.slender.map.BlockPos;
 import dev.two.slender.map.MapLight;
 import dev.two.slender.map.SoundZone;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.World;
@@ -25,40 +23,34 @@ final class MapAmbience {
     private final Plugin plugin;
     private final World world;
     private final Ambience amb;
-    private final Map<String, Sound> sounds = new HashMap();
-    private final Map<BlockPos, Boolean> lit = new HashMap();
+    private final Map<String, Sound> sounds = new HashMap<>();
+    private final Map<BlockPos, Boolean> lit = new HashMap<>();
     private final LightSuppression off = new LightSuppression();
 
-    MapAmbience(Plugin var1, World var2, Ambience var3) {
-        this.plugin = var1;
-        this.world = var2;
-        this.amb = var3;
+    MapAmbience(Plugin plugin, World world, Ambience amb) {
+        this.plugin = plugin;
+        this.world = world;
+        this.amb = amb;
     }
 
-    void second(List<Player> var1, Random var2) {
+    void second(List<Player> players, Random random) {
         if (!this.amb.sounds().isEmpty()) {
-            Iterator var3 = var1.iterator();
-
-            while(var3.hasNext()) {
-                Player var4 = (Player)var3.next();
-                Location var5 = var4.getLocation();
-                List var10000 = this.amb.sounds();
-                double var10001 = var5.getX();
-                double var10002 = var5.getZ();
-                Objects.requireNonNull(var2);
-                Iterator var6 = SoundZone.due(var10000, var10001, var10002, var2::nextDouble).iterator();
-
-                while(var6.hasNext()) {
-                    SoundZone var7 = (SoundZone)var6.next();
-                    Location at = new Location(this.world, var7.center().x() + 0.5, var7.center().y() + 0.5, var7.center().z() + 0.5);
-                    boolean fixed = var7.radius() <= 10;
+            for (Player p : players) {
+                Location at2 = p.getLocation();
+                List<SoundZone> sounds = this.amb.sounds();
+                double x = at2.getX();
+                double z = at2.getZ();
+                Objects.requireNonNull(random);
+                for (SoundZone soundZone : SoundZone.due(sounds, x, z, random::nextDouble)) {
+                    Location at = new Location(this.world, soundZone.center().x() + 0.5, soundZone.center().y() + 0.5, soundZone.center().z() + 0.5);
+                    boolean fixed = soundZone.radius() <= 10;
                     // la mitad llegaba tan floja que no se oía: más fuerte, más cerca u otro parecido (1.17)
-                    Loudness.Placing how = Loudness.audible(var7.sound(), var7.volume(),
-                            fixed ? at.distance(var4.getEyeLocation()) : 4.0 + var2.nextDouble() * 6.0);
-                    Sound var8 = this.sound(how.sound());
-                    if (var8 != null) {
-                        var4.playSound(fixed ? Atmosphere.towards(var4, at, how.blocks()) : Atmosphere.around(var4, var2, how.blocks()),
-                                var8, SoundCategory.AMBIENT, (float) how.volume(), var7.pitch());
+                    Loudness.Placing how = Loudness.audible(soundZone.sound(), soundZone.volume(),
+                            fixed ? at.distance(p.getEyeLocation()) : 4.0 + random.nextDouble() * 6.0);
+                    Sound sound = this.sound(how.sound());
+                    if (sound != null) {
+                        p.playSound(fixed ? Atmosphere.towards(p, at, how.blocks()) : Atmosphere.around(p, random, how.blocks()),
+                                sound, SoundCategory.AMBIENT, (float) how.volume(), soundZone.pitch());
                     }
                 }
             }
@@ -66,25 +58,19 @@ final class MapAmbience {
         }
     }
 
-    void lights(long var1, Random var3) {
-        Iterator var4 = this.amb.lights().iterator();
-
-        while(var4.hasNext()) {
-            MapLight var5 = (MapLight)var4.next();
-            boolean var6 = var5.litAt(var1, var3.nextDouble()) && !this.off.suppressed(var5.pos(), var1);
-            if (!Boolean.valueOf(var6).equals(this.lit.get(var5.pos())) && this.apply(var5.pos(), var6)) {
-                this.lit.put(var5.pos(), var6);
+    void lights(long tick, Random random) {
+        for (MapLight mapLight : this.amb.lights()) {
+            boolean ok = mapLight.litAt(tick, random.nextDouble()) && !this.off.suppressed(mapLight.pos(), tick);
+            if (!Boolean.valueOf(ok).equals(this.lit.get(mapLight.pos())) && this.apply(mapLight.pos(), ok)) {
+                this.lit.put(mapLight.pos(), ok);
             }
         }
 
     }
 
     void reset() {
-        Iterator var1 = this.lit.keySet().iterator();
-
-        while(var1.hasNext()) {
-            BlockPos var2 = (BlockPos)var1.next();
-            this.apply(var2, true);
+        for (BlockPos pos : this.lit.keySet()) {
+            this.apply(pos, true);
         }
 
         this.lit.clear();
@@ -107,32 +93,32 @@ final class MapAmbience {
         }
     }
 
-    private boolean apply(BlockPos var1, boolean var2) {
-        Block var3 = this.world.getBlockAt(var1.x(), var1.y(), var1.z());
-        if (!LightSuppression.toggles(var3.getType()) || !(var3.getBlockData() instanceof Lightable)) {
+    private boolean apply(BlockPos pos, boolean ok) {
+        Block blockAt = this.world.getBlockAt(pos.x(), pos.y(), pos.z());
+        if (!LightSuppression.toggles(blockAt.getType()) || !(blockAt.getBlockData() instanceof Lightable)) {
             return false;
         } else {
-            Lightable var4 = (Lightable)var3.getBlockData();
-            if (var4.isLit() != var2) {
-                var4.setLit(var2);
-                var3.setBlockData(var4, false);
+            Lightable blockData = (Lightable)blockAt.getBlockData();
+            if (blockData.isLit() != ok) {
+                blockData.setLit(ok);
+                blockAt.setBlockData(blockData, false);
             }
 
             return true;
         }
     }
 
-    private Sound sound(String var1) {
-        if (this.sounds.containsKey(var1)) {
-            return (Sound)this.sounds.get(var1);
+    private Sound sound(String constant) {
+        if (this.sounds.containsKey(constant)) {
+            return this.sounds.get(constant);
         } else {
-            Sound var2 = named(var1);
-            if (var2 == null) {
-                this.plugin.getLogger().warning("Sonido desconocido en el mapa: " + var1);
+            Sound named = named(constant);
+            if (named == null) {
+                this.plugin.getLogger().warning("Sonido desconocido en el mapa: " + constant);
             }
 
-            this.sounds.put(var1, var2);
-            return var2;
+            this.sounds.put(constant, named);
+            return named;
         }
     }
 

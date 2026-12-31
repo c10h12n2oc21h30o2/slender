@@ -12,8 +12,10 @@ import dev.two.slender.logic.Mood;
 import dev.two.slender.logic.Stage;
 import dev.two.slender.logic.Tones;
 import dev.two.slender.map.PageSpot;
-import java.util.EnumMap;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -95,7 +97,8 @@ public final class ScareScheduler {
     private final Map<UUID, Haunted> haunted = new HashMap<>();
     /** A quién no se le molesta, y hasta cuándo (1.21). */
     private final Map<UUID, Long> held = new HashMap<>();
-    private final Map<Scare, int[]> count = new EnumMap<>(Scare.class);
+    /** Cuántos han salido y cuántos se han visto, de cada uno. */
+    private final Map<String, int[]> count = new LinkedHashMap<>();
 
     public ScareScheduler(Plugin plugin, SlenderConfig cfg, Msg msg, Voices voices, SightService sight, Flashlights flashlights, PageManager pages,
             Function<UUID, SurvivorState> states, Supplier<List<PageSpot>> freeSpots, Supplier<SlenderBody> real,
@@ -128,6 +131,8 @@ public final class ScareScheduler {
     private final class Haunted {
         final FearPacer pacer;
         final Deck<Scare> scares;
+        /** Los propios del mapa que aún no ha visto (1.22), en el orden que le ha tocado. */
+        final List<Mood.Act> own;
         final Deck<Cue> cues;
         final Deck<Sting> stings;
         final Deck<String> whispers;
@@ -142,6 +147,8 @@ public final class ScareScheduler {
             List<Scare> usual = List.of(Scare.FAR, Scare.BEHIND, Scare.BLACKOUT, Scare.CROSSING);
             this.scares = ScareScheduler.this.cfg.ownScares
                     ? new Deck<>(Stream.concat(usual.stream(), Stream.of(Scare.MAP)).toList(), rnd).early(Scare.MAP, 2) : new Deck<>(usual, rnd);
+            this.own = new ArrayList<>(ScareScheduler.this.own.all());
+            Collections.shuffle(this.own, rnd);
             this.cues = new Deck<>(List.of(Cue.values()), rnd);
             this.stings = new Deck<>(List.of(Sting.CURSE, Sting.SHRIEK, Sting.WAIL), rnd);
             this.whispers = new Deck<>(Tones.PACK.group("susurro"), rnd);
@@ -173,12 +180,17 @@ public final class ScareScheduler {
         int onScreen;
         List<double[]> walk = List.of();
         Location lamp;
-        /** El propio del mapa, que lleva su guion. */
+        /** El propio del mapa, que lleva su guion, y cuál es. */
         OwnAct act;
+        Mood.Act which;
 
         Show(Scare kind, long due) {
             this.kind = kind;
             this.due = due;
+        }
+
+        String label() {
+            return this.which == null ? this.kind.label : this.which.label;
         }
     }
 
@@ -265,7 +277,7 @@ public final class ScareScheduler {
                 && b.location().distance(p.getLocation()) < REAL_NEAR && this.sight.lineOfSight(p.getEyeLocation(), b.center());
     }
 
-    private static boolean indoors(Player p) {
+    static boolean indoors(Player p) {
         return p.getEyeLocation().getBlock().getLightFromSky() < 8;
     }
 
@@ -291,19 +303,20 @@ public final class ScareScheduler {
     }
 
     private boolean launchOwn(Haunted h, Player p, List<double[]> cells, long tick, Random rnd) {
-        Optional<OwnAct> act = this.own.open(p, h.body, cells, rnd);
-        if (act.isEmpty()) {
+        Optional<OwnScares.Found> found = this.own.open(p, h.body, cells, h.own, rnd);
+        if (found.isEmpty()) {
             return false;
         }
         h.waiting = -1;
         h.overdue = false;
         h.scares.next(k -> k == Scare.MAP);
-        return this.begin(h, act.get(), tick);
+        return this.begin(h, found.get(), tick);
     }
 
-    private boolean begin(Haunted h, OwnAct act, long tick) {
+    private boolean begin(Haunted h, OwnScares.Found found, long tick) {
         h.show = new Show(Scare.MAP, tick);
-        h.show.act = act;
+        h.show.act = found.act();
+        h.show.which = found.which();
         h.body.grow();
         h.pacer.launched(tick / 20.0);
         this.placed(h.show, tick);
@@ -383,7 +396,7 @@ public final class ScareScheduler {
             boolean more = s.act.step(tick);
             if (s.seen < 0 && s.act.noticed()) {
                 s.seen = tick;
-                this.count.get(s.kind)[1]++;
+                this.count.get(s.label())[1]++;
             }
             if (!more) {
                 this.finish(h, p, tick, tension);
@@ -412,7 +425,7 @@ public final class ScareScheduler {
                 if (s.kind != Scare.CROSSING) {
                     h.body.pose(new FigureShape.Pose(1.1, rnd.nextDouble() * 6, -24, s.kind.reach, 0), UNFOLD);
                 }
-                this.count.get(s.kind)[1]++;
+                this.count.get(s.label())[1]++;
                 this.sting(h, s, p, tick);
             } else if (s.kind != Scare.CROSSING && shown >= s.kind.patience) {
                 this.finish(h, p, tick, tension);
@@ -450,7 +463,7 @@ public final class ScareScheduler {
 
     private void placed(Show s, long tick) {
         s.placed = tick;
-        this.count.computeIfAbsent(s.kind, k -> new int[2])[0]++;
+        this.count.computeIfAbsent(s.label(), k -> new int[2])[0]++;
     }
 
     /** De pie en esa casilla, mirándole. */
@@ -529,8 +542,11 @@ public final class ScareScheduler {
         h.show = null;
         if (s != null && s.act != null) {
             s.act.stop();
-            if (s.seen >= 0) {
-                // una vez por partida; si se cortó antes de que lo notara, puede volver
+            // cada uno, una vez por partida; si se cortó antes de que lo notara, puede volver, después de los que falten
+            boolean left = h.own.remove(s.which);
+            if (left && s.seen < 0) {
+                h.own.add(s.which);
+            } else if (h.own.isEmpty()) {
                 h.scares.retire(Scare.MAP);
             }
         }
@@ -541,6 +557,15 @@ public final class ScareScheduler {
             this.kit.dark(p, s.lamp);
             h.body.sink(p.getLocation());
         }
+    }
+
+    /** /slender susto (1.22): ese, ahora; false si no cabe donde está. */
+    public boolean force(Player p, Mood.Act which, long tick, Random rnd) {
+        Haunted h = this.haunted(p, tick, rnd);
+        h.park(p);
+        this.takeAway(h, p);
+        Optional<OwnAct> act = this.own.open(which, p, h.body, this.floor.apply(p.getLocation()), rnd);
+        return act.isPresent() && this.begin(h, new OwnScares.Found(which, act.get()), tick);
     }
 
     /** El imitador se descubre: la cara delante un instante. Sigue vivo, así que ni se le gira ni se le frena. */
@@ -685,6 +710,6 @@ public final class ScareScheduler {
     /** «lejos 4/3, espalda 2/2»: cuántos han salido y cuántos se han visto. */
     public String summary() {
         return this.count.isEmpty() ? "ninguno" : this.count.entrySet().stream()
-                .map(e -> e.getKey().label + " " + e.getValue()[0] + "/" + e.getValue()[1]).collect(Collectors.joining(", "));
+                .map(e -> e.getKey() + " " + e.getValue()[0] + "/" + e.getValue()[1]).collect(Collectors.joining(", "));
     }
 }

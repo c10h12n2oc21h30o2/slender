@@ -8,12 +8,12 @@ public final class DirectorMath {
     private DirectorMath() {
     }
 
-    public static boolean dormant(int var0, double var1) {
-        return var0 == 0 && var1 < 60.0;
+    public static boolean dormant(int pages, double seconds) {
+        return pages == 0 && seconds < 60.0;
     }
 
-    public static double aggression(int var0, double var1, boolean var3) {
-        return aggression(var0, var1, var3, SoloRules.GROUP, 90.0);
+    public static double aggression(int pages, double secondsSincePage, boolean escape) {
+        return aggression(pages, secondsSincePage, escape, SoloRules.GROUP, 90.0);
     }
 
     /** @param angerSeconds segundos sin páginas por cada punto de enfado */
@@ -31,87 +31,108 @@ public final class DirectorMath {
         return rules.frontAppear() ? frontAppearChance(aggression) : 0.0;
     }
 
-    public static double teleportIntervalSeconds(double var0) {
-        return Math.max(4.0, 12.0 - var0);
+    public static double teleportIntervalSeconds(double aggression) {
+        return Math.max(4.0, 12.0 - aggression);
     }
 
-    public static double teleportDistance(double var0) {
-        return Math.max(7.0, 35.0 - 3.2 * var0);
+    public static double teleportDistance(double aggression) {
+        return Math.max(7.0, 35.0 - 3.2 * aggression);
     }
 
-    public static double creepSpeedPerTick(double var0) {
-        return 0.05 + 0.02 * var0;
+    public static double creepSpeedPerTick(double aggression) {
+        return 0.05 + 0.02 * aggression;
     }
 
-    public static double frontAppearChance(double var0) {
-        return var0 >= 3.0 ? Math.min(0.6, 0.06 * var0) : 0.0;
+    public static double frontAppearChance(double aggression) {
+        return aggression >= 3.0 ? Math.min(0.6, 0.06 * aggression) : 0.0;
     }
 
-    public static int levelRank(int var0, int var1) {
-        int var2 = Math.abs(var1 - var0);
-        return var2 <= 1 ? 0 : (var2 <= 4 ? 1 : -1);
+    public static int levelRank(int from, int to) {
+        int apart = Math.abs(to - from);
+        return apart <= 1 ? 0 : (apart <= 4 ? 1 : -1);
     }
 
-    public static List<Vec3> teleportCandidates(Vec3 var0, Vec3 var1, double var2, int var4, double var5, Random var7, Bounds var8) {
-        Vec3 var9 = var1.horizontal().normalize();
-        if (var9.length() < 1.0E-9) {
-            var9 = new Vec3(0.0, 0.0, 1.0);
+    public static List<Vec3> teleportCandidates(Vec3 from, Vec3 view, double distance, int tries, double minAngle, Random rnd, Bounds bounds) {
+        Vec3 normalize = view.horizontal().normalize();
+        if (normalize.length() < 1.0E-9) {
+            normalize = new Vec3(0.0, 0.0, 1.0);
         }
 
-        ArrayList var10 = new ArrayList();
+        ArrayList<Vec3> out = new ArrayList<>();
 
-        for(int var11 = 0; var11 < var4; ++var11) {
-            double var12 = var5 + var7.nextDouble() * (180.0 - var5);
-            if (var7.nextBoolean()) {
-                var12 = -var12;
+        for(int i = 0; i < tries; ++i) {
+            double degrees = minAngle + rnd.nextDouble() * (180.0 - minAngle);
+            if (rnd.nextBoolean()) {
+                degrees = -degrees;
             }
 
-            Vec3 var14 = var0.add(var9.rotateYaw(var12).mul(var2));
-            Vec3 var15 = new Vec3(var14.x(), var0.y(), var14.z());
-            if (var8.contains(var15)) {
-                var10.add(var15);
+            Vec3 v = from.add(normalize.rotateYaw(degrees).mul(distance));
+            Vec3 v2 = new Vec3(v.x(), from.y(), v.z());
+            if (bounds.contains(v2)) {
+                out.add(v2);
             }
         }
 
-        return var10;
+        return out;
     }
 
-    public static Vec3 frontPosition(Vec3 var0, Vec3 var1, double var2) {
-        Vec3 var4 = var1.horizontal().normalize();
-        if (var4.length() < 1.0E-9) {
-            var4 = new Vec3(0.0, 0.0, 1.0);
+    /**
+     * De unos sitios andables {x, y, z}, los que quedan a su espalda, no más cerca de nearest y a una altura parecida:
+     * barajados, los de su misma planta delante (1.22).
+     */
+    public static List<double[]> ring(List<double[]> cells, Vec3 from, Vec3 view, double nearest, double minAngle, Bounds bounds, Random rnd) {
+        List<double[]> level = new ArrayList<>();
+        List<double[]> other = new ArrayList<>();
+        for (double[] c : cells) {
+            Vec3 to = new Vec3(c[0] - from.x(), 0, c[2] - from.z());
+            int rank = levelRank((int) Math.floor(from.y()), (int) Math.floor(c[1]));
+            if (rank >= 0 && to.length() >= nearest && bounds.contains(new Vec3(c[0], c[1], c[2]))
+                    && SightMath.angleBetweenDeg(view.horizontal(), to) >= minAngle) {
+                (rank == 0 ? level : other).add(c);
+            }
+        }
+        java.util.Collections.shuffle(level, rnd);
+        java.util.Collections.shuffle(other, rnd);
+        level.addAll(other);
+        return level;
+    }
+
+    public static Vec3 frontPosition(Vec3 from, Vec3 view, double distance) {
+        Vec3 normalize = view.horizontal().normalize();
+        if (normalize.length() < 1.0E-9) {
+            normalize = new Vec3(0.0, 0.0, 1.0);
         }
 
-        Vec3 var5 = var0.add(var4.mul(var2));
-        return new Vec3(var5.x(), var0.y(), var5.z());
+        Vec3 v = from.add(normalize.mul(distance));
+        return new Vec3(v.x(), from.y(), v.z());
     }
 
-    public static List<Vec3> subSteps(Vec3 var0, Vec3 var1, double var2, double var4) {
-        Vec3 var6 = stepTowards(var0, var1, var2);
-        double var7 = var6.sub(var0).horizontal().length();
-        ArrayList var9 = new ArrayList();
-        if (var7 < 1.0E-9) {
-            return var9;
+    public static List<Vec3> subSteps(Vec3 from, Vec3 to, double distance, double step) {
+        Vec3 stepTowards = stepTowards(from, to, distance);
+        double length = stepTowards.sub(from).horizontal().length();
+        ArrayList<Vec3> out = new ArrayList<>();
+        if (length < 1.0E-9) {
+            return out;
         } else {
-            int var10 = (int)Math.ceil(var7 / var4 - 1.0E-9);
+            int n = (int)Math.ceil(length / step - 1.0E-9);
 
-            for(int var11 = 1; var11 <= var10; ++var11) {
-                double var12 = (double)var11 / (double)var10;
-                var9.add(new Vec3(var0.x() + (var6.x() - var0.x()) * var12, var0.y(), var0.z() + (var6.z() - var0.z()) * var12));
+            for(int i = 1; i <= n; ++i) {
+                double t = (double)i / (double)n;
+                out.add(new Vec3(from.x() + (stepTowards.x() - from.x()) * t, from.y(), from.z() + (stepTowards.z() - from.z()) * t));
             }
 
-            return var9;
+            return out;
         }
     }
 
-    public static Vec3 stepTowards(Vec3 var0, Vec3 var1, double var2) {
-        Vec3 var4 = var1.sub(var0).horizontal();
-        double var5 = var4.length();
-        if (var5 <= var2) {
-            return new Vec3(var1.x(), var0.y(), var1.z());
+    public static Vec3 stepTowards(Vec3 from, Vec3 to, double distance) {
+        Vec3 horizontal = to.sub(from).horizontal();
+        double length = horizontal.length();
+        if (length <= distance) {
+            return new Vec3(to.x(), from.y(), to.z());
         } else {
-            Vec3 var7 = var4.mul(var2 / var5);
-            return new Vec3(var0.x() + var7.x(), var0.y(), var0.z() + var7.z());
+            Vec3 mul = horizontal.mul(distance / length);
+            return new Vec3(from.x() + mul.x(), from.y(), from.z() + mul.z());
         }
     }
 
@@ -123,8 +144,8 @@ public final class DirectorMath {
             this.maxZ = maxZ;
         }
 
-        public boolean contains(Vec3 var1) {
-            return var1.x() >= this.minX && var1.x() <= this.maxX && var1.z() >= this.minZ && var1.z() <= this.maxZ;
+        public boolean contains(Vec3 v) {
+            return v.x() >= this.minX && v.x() <= this.maxX && v.z() >= this.minZ && v.z() <= this.maxZ;
         }
 
         public double minX() {

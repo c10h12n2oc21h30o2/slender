@@ -10,7 +10,7 @@ public final class MapIds {
     private MapIds() {
     }
 
-    public static boolean valid(String var0) {
-        return var0 != null && SLUG.matcher(var0).matches() && !RESERVED.contains(var0);
+    public static boolean valid(String id) {
+        return id != null && SLUG.matcher(id).matches() && !RESERVED.contains(id);
     }
 }

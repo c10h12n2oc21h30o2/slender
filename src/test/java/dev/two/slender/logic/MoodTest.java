@@ -53,16 +53,30 @@ class MoodTest {
         }
     }
 
-    /** El susto de cada sección es el de su página del diario de Filch, y no hay dos iguales. */
+    /** El primero de cada sección es el de su página del diario de Filch, y no hay dos iguales. */
     @Test
     void everySectionOfTheDiaryHasItsOwnScare() {
         assertEquals(List.of(Mood.Act.FILCH, Mood.Act.TABLE, Mood.Act.ECHO, Mood.Act.GRAMOPHONE, Mood.Act.ARMOR, Mood.Act.PUPIL,
                 Mood.Act.FALL), List.of("hw_terrenos", "hw_comedor", "hw_mazmorras", "hw_ala_este", "hw_patio", "hw_aulas", "hw_torres")
-                .stream().map(id -> Mood.of(id).act).toList());
-        assertEquals(Mood.Act.TREE, Mood.of("bosque").act);
-        assertEquals(Mood.Act.SCARECROW, Mood.of("maizal").act);
+                .stream().map(id -> Mood.of(id).acts.getFirst()).toList());
+        assertEquals(Mood.Act.TREE, Mood.of("bosque").acts.getFirst());
+        assertEquals(Mood.Act.SCARECROW, Mood.of("maizal").acts.getFirst());
         for (String id : List.of("sanatorio", "instituto", "un_mapa_mio")) {
-            assertEquals(Mood.Act.LIGHTS, Mood.of(id).act, id);
+            assertEquals(Mood.Act.LIGHTS, Mood.of(id).acts.getFirst(), id);
         }
+    }
+
+    /** 1.22: tres en cada mapa, sin repetir, ninguno se queda sin usar y no hay dos mapas con los mismos. */
+    @Test
+    void everyMapHasThreeOfThem() {
+        Set<Mood.Act> used = new HashSet<>();
+        Set<Set<Mood.Act>> sets = new HashSet<>();
+        for (Mood m : Mood.values()) {
+            assertEquals(3, Set.copyOf(m.acts).size(), m + "");
+            assertEquals(3, m.acts.size(), m + "");
+            assertTrue(sets.add(Set.copyOf(m.acts)), m + " tiene los mismos que otro");
+            used.addAll(m.acts);
+        }
+        assertEquals(Set.of(Mood.Act.values()), used);
     }
 }

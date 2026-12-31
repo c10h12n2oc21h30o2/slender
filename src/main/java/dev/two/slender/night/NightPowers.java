@@ -12,9 +12,7 @@ import dev.two.slender.logic.Vec3;
 import dev.two.slender.map.SpotRules;
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import java.util.UUID;
@@ -130,7 +128,8 @@ public final class NightPowers {
             this.endMimic(g, now);
         }
         List<Player> targets = g.targetableSurvivors();
-        if (this.has(Ability.MIMIC) && this.mimic == null && alive.size() >= 2 && !targets.isEmpty()
+        boolean away = g.director() == null || g.director().banished(g.tick()); // Lumos lo tiene lejos: tampoco disfrazado
+        if (this.has(Ability.MIMIC) && this.mimic == null && !away && alive.size() >= 2 && !targets.isEmpty()
                 && this.clock.locked() == null && this.clock.ready(Ability.MIMIC, null, now)
                 && AbilityClock.roll(this.s.mimic().chance(), this.freq(Ability.MIMIC), 1.0, r.nextDouble())) {
             this.startMimic(g, alive, targets, now);
@@ -314,26 +313,8 @@ public final class NightPowers {
                 this.endChase(g, d, now);
                 return;
             }
-            Location from = body.location();
-            Location last = null;
-            for (Vec3 v : DirectorMath.subSteps(SightService.vec(from), SightService.vec(t.getLocation()),
-                    chaseStep(this.s.chase().speed(), 0.1), 0.5)) {
-                Location gnd = SlenderBody.ground(new Location(from.getWorld(), v.x(), from.getY(), v.z()), 1, 2);
-                if (gnd == null) {
-                    break;
-                }
-                Location step = new Location(from.getWorld(), v.x(), gnd.getY(), v.z());
-                if (!g.sight().lineOfSight(from.clone().add(0, 1, 0), step.clone().add(0, 1, 0))) {
-                    break;
-                }
-                from = step;
-                last = step;
-            }
-            if (last != null) {
-                body.moveTo(last, t.getLocation());
-            }
-            if (body.location().distance(t.getLocation()) < this.cfg.catchDistance
-                    && g.sight().lineOfSight(body.head(), t.getEyeLocation())) {
+            d.approach(t, chaseStep(this.s.chase().speed(), 0.1));
+            if (d.reaches(t)) {
                 g.kill(t, "caught");
                 this.endChase(g, d, now);
             }

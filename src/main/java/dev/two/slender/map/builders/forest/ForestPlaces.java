@@ -12,493 +12,477 @@ final class ForestPlaces {
     private ForestPlaces() {
     }
 
-    static void build(Builder var0, Heightmap var1) {
-        radioTower(var0, spot(var1, "torre"));
-        cabin(var0, spot(var1, "cabana"));
-        camp(var0, spot(var1, "campamento"));
-        chapel(var0, spot(var1, "capilla"));
-        stones(var0, spot(var1, "piedras"));
-        caravan(var0, spot(var1, "caravana"));
-        huntingStand(var0, spot(var1, "caza"));
-        shelter(var0, spot(var1, "refugio"));
-        crash(var0, spot(var1, "coche"));
-        well(var0, spot(var1, "pozo"));
-        tunnel(var0, spot(var1, "tunel"));
-        dock(var0, spot(var1, "embarcadero"), var1.waterLevel());
+    static void build(Builder b, Heightmap heights) {
+        radioTower(b, spot(heights, "torre"));
+        cabin(b, spot(heights, "cabana"));
+        camp(b, spot(heights, "campamento"));
+        chapel(b, spot(heights, "capilla"));
+        stones(b, spot(heights, "piedras"));
+        caravan(b, spot(heights, "caravana"));
+        huntingStand(b, spot(heights, "caza"));
+        shelter(b, spot(heights, "refugio"));
+        crash(b, spot(heights, "coche"));
+        well(b, spot(heights, "pozo"));
+        tunnel(b, spot(heights, "tunel"));
+        dock(b, spot(heights, "embarcadero"), heights.waterLevel());
     }
 
-    private static Spot spot(Heightmap var0, String var1) {
-        Place var2 = ForestLayout.place(var1);
-        return new Spot(var2.x(), var0.at(var2.x(), var2.z()), var2.z());
+    private static Spot spot(Heightmap heights, String name) {
+        Place place = ForestLayout.place(name);
+        return new Spot(place.x(), heights.at(place.x(), place.z()), place.z());
     }
 
-    private static void radioTower(Builder var0, Spot var1) {
-        int var2 = var1.x();
-        int var3 = var1.y();
-        int var4 = var1.z();
-        int var5 = var3 + 31;
-        var0.fill(var2 - 2, var3, var4 - 2, var2 + 2, var3, var4 + 2, Material.POLISHED_ANDESITE);
+    private static void radioTower(Builder b, Spot spot) {
+        int x = spot.x();
+        int y = spot.y();
+        int z = spot.z();
+        int y1 = y + 31;
+        b.fill(x - 2, y, z - 2, x + 2, y, z + 2, Material.POLISHED_ANDESITE);
 
-        for(int var6 = var3 + 1; var6 < var5; ++var6) {
-            Material var7 = (var6 - var3) / 5 % 2 == 0 ? Material.WHITE_CONCRETE : Material.RED_CONCRETE;
-            int[][] var8 = CORNERS;
-            int var9 = var8.length;
-
-            for(int var10 = 0; var10 < var9; ++var10) {
-                int[] var11 = var8[var10];
-                var0.set(var2 + var11[0], var6, var4 + var11[1], var7);
+        for(int i = y + 1; i < y1; ++i) {
+            Material block = (i - y) / 5 % 2 == 0 ? Material.WHITE_CONCRETE : Material.RED_CONCRETE;
+            for (int[] c : CORNERS) {
+                b.set(x + c[0], i, z + c[1], block);
             }
 
-            if ((var6 - var3) % 4 == 0) {
-                var0.set(var2, var6, var4 - 1, "iron_bars[east=true,west=true]");
-                var0.set(var2, var6, var4 + 1, "iron_bars[east=true,west=true]");
-                var0.set(var2 - 1, var6, var4, "iron_bars[north=true,south=true]");
-                var0.set(var2 + 1, var6, var4, "iron_bars[north=true,south=true]");
+            if ((i - y) % 4 == 0) {
+                b.set(x, i, z - 1, "iron_bars[east=true,west=true]");
+                b.set(x, i, z + 1, "iron_bars[east=true,west=true]");
+                b.set(x - 1, i, z, "iron_bars[north=true,south=true]");
+                b.set(x + 1, i, z, "iron_bars[north=true,south=true]");
             }
         }
 
-        var0.fill(var2 - 1, var5 - 1, var4 - 1, var2 + 1, var5 - 1, var4 + 1, "smooth_stone_slab[type=top]");
-        var0.set(var2, var5, var4, "redstone_lamp[lit=true]");
-        var0.set(var2, var5 + 1, var4, "lightning_rod");
-        var0.set(var2, var5 + 2, var4, "end_rod[facing=up]");
-        var0.room(var2 + 2, var3, var4 - 2, var2 + 6, var3 + 4, var4 + 2, Material.ANDESITE, Material.SMOOTH_STONE, Material.SMOOTH_STONE);
-        var0.wallsMixed(var2 + 2, var3 + 1, var4 - 2, var2 + 6, var3 + 3, var4 + 2, Material.ANDESITE, Material.ANDESITE, Material.STONE_BRICKS, Material.CRACKED_STONE_BRICKS);
-        var0.air(var2 + 2, var3 + 1, var4, var2 + 2, var3 + 2, var4);
-        var0.set(var2 + 4, var3 + 2, var4 + 2, "glass_pane[east=true,west=true]");
-        var0.fill(var2 + 3, var3 + 1, var4 - 1, var2 + 5, var3 + 1, var4 - 1, "dark_oak_slab[type=top]");
-        var0.set(var2 + 3, var3 + 2, var4 - 1, Material.JUKEBOX);
-        var0.set(var2 + 5, var3 + 2, var4 - 1, Material.NOTE_BLOCK);
-        var0.stairs(var2 + 4, var3 + 1, var4 + 1, "spruce_stairs", "north");
-        var0.set(var2 + 4, var3 + 3, var4, "lantern[hanging=true]");
+        b.fill(x - 1, y1 - 1, z - 1, x + 1, y1 - 1, z + 1, "smooth_stone_slab[type=top]");
+        b.set(x, y1, z, "redstone_lamp[lit=true]");
+        b.set(x, y1 + 1, z, "lightning_rod");
+        b.set(x, y1 + 2, z, "end_rod[facing=up]");
+        b.room(x + 2, y, z - 2, x + 6, y + 4, z + 2, Material.ANDESITE, Material.SMOOTH_STONE, Material.SMOOTH_STONE);
+        b.wallsMixed(x + 2, y + 1, z - 2, x + 6, y + 3, z + 2, Material.ANDESITE, Material.ANDESITE, Material.STONE_BRICKS, Material.CRACKED_STONE_BRICKS);
+        b.air(x + 2, y + 1, z, x + 2, y + 2, z);
+        b.set(x + 4, y + 2, z + 2, "glass_pane[east=true,west=true]");
+        b.fill(x + 3, y + 1, z - 1, x + 5, y + 1, z - 1, "dark_oak_slab[type=top]");
+        b.set(x + 3, y + 2, z - 1, Material.JUKEBOX);
+        b.set(x + 5, y + 2, z - 1, Material.NOTE_BLOCK);
+        b.stairs(x + 4, y + 1, z + 1, "spruce_stairs", "north");
+        b.set(x + 4, y + 3, z, "lantern[hanging=true]");
     }
 
-    private static void cabin(Builder var0, Spot var1) {
-        int var2 = var1.x();
-        int var3 = var1.y();
-        int var4 = var1.z();
-        var0.room(var2 - 4, var3, var4 - 3, var2 + 4, var3 + 4, var4 + 3, Material.SPRUCE_PLANKS, Material.SPRUCE_PLANKS, Material.SPRUCE_PLANKS);
-        int[][] var5 = new int[][]{{-4, -3}, {4, -3}, {-4, 3}, {4, 3}};
-        int var6 = var5.length;
+    private static void cabin(Builder b, Spot spot) {
+        int x = spot.x();
+        int y = spot.y();
+        int z = spot.z();
+        b.room(x - 4, y, z - 3, x + 4, y + 4, z + 3, Material.SPRUCE_PLANKS, Material.SPRUCE_PLANKS, Material.SPRUCE_PLANKS);
+        int[][] ints = new int[][]{{-4, -3}, {4, -3}, {-4, 3}, {4, 3}};
+        int length = ints.length;
 
-        int var7;
-        for(var7 = 0; var7 < var6; ++var7) {
-            int[] var8 = var5[var7];
-            var0.fill(var2 + var8[0], var3 + 1, var4 + var8[1], var2 + var8[0], var3 + 3, var4 + var8[1], "spruce_log");
+        int n;
+        for(n = 0; n < length; ++n) {
+            int[] c = ints[n];
+            b.fill(x + c[0], y + 1, z + c[1], x + c[0], y + 3, z + c[1], "spruce_log");
         }
 
-        int var10;
-        for(var10 = 0; var10 <= 3; ++var10) {
-            for(var6 = var2 - 5; var6 <= var2 + 5; ++var6) {
-                var0.set(var6, var3 + 4 + var10, var4 + 4 - var10, "dark_oak_stairs[facing=north,half=bottom,shape=straight]");
-                var0.set(var6, var3 + 4 + var10, var4 - 4 + var10, "dark_oak_stairs[facing=south,half=bottom,shape=straight]");
+        int y2;
+        for(y2 = 0; y2 <= 3; ++y2) {
+            for(length = x - 5; length <= x + 5; ++length) {
+                b.set(length, y + 4 + y2, z + 4 - y2, "dark_oak_stairs[facing=north,half=bottom,shape=straight]");
+                b.set(length, y + 4 + y2, z - 4 + y2, "dark_oak_stairs[facing=south,half=bottom,shape=straight]");
             }
         }
 
-        var0.fill(var2 - 5, var3 + 8, var4, var2 + 5, var3 + 8, var4, "dark_oak_slab[type=bottom]");
+        b.fill(x - 5, y + 8, z, x + 5, y + 8, z, "dark_oak_slab[type=bottom]");
 
-        for(var10 = 1; var10 <= 3; ++var10) {
-            for(var6 = var4 - 3 + var10; var6 <= var4 + 3 - var10; ++var6) {
-                var0.set(var2 - 4, var3 + 4 + var10, var6, Material.SPRUCE_PLANKS);
-                var0.set(var2 + 4, var3 + 4 + var10, var6, Material.SPRUCE_PLANKS);
+        for(y2 = 1; y2 <= 3; ++y2) {
+            for(length = z - 3 + y2; length <= z + 3 - y2; ++length) {
+                b.set(x - 4, y + 4 + y2, length, Material.SPRUCE_PLANKS);
+                b.set(x + 4, y + 4 + y2, length, Material.SPRUCE_PLANKS);
             }
         }
 
-        int[] var11 = ForestLayout.CABIN_LAMP;
-        var0.set(var2 + var11[0], var3 + var11[1], var4 + var11[2], "redstone_lamp[lit=true]");
-        var0.fill(var2, var3 + 1, var4 - 2, var2, var3 + 3, var4 + 2, Material.SPRUCE_PLANKS);
-        var0.air(var2, var3 + 1, var4, var2, var3 + 2, var4);
-        var0.set(var2 - 3, var3 + 1, var4 - 2, "red_bed[part=head,facing=north]");
-        var0.set(var2 - 3, var3 + 1, var4 - 1, "red_bed[part=foot,facing=north]");
-        var0.set(var2 - 1, var3 + 1, var4 - 2, "chest[facing=south]");
-        var0.set(var2 + 2, var3 + 1, var4 + 1, "spruce_fence");
-        var0.set(var2 + 2, var3 + 2, var4 + 1, "spruce_pressure_plate");
-        var0.stairs(var2 + 3, var3 + 1, var4 + 1, "spruce_stairs", "west");
-        var0.stairs(var2 + 1, var3 + 1, var4 + 1, "spruce_stairs", "east");
-        var0.set(var2 + 3, var3 + 1, var4 - 2, "furnace[facing=south]");
-        var0.set(var2 + 1, var3 + 1, var4 - 2, "barrel[facing=up]");
-        var0.door(var2 - 2, var3 + 1, var4 + 3, "spruce_door", "south");
-        var0.set(var2 + 2, var3 + 2, var4 + 3, "glass_pane[east=true,west=true]");
-        var0.set(var2 - 4, var3 + 2, var4, "glass_pane[north=true,south=true]");
-        var0.set(var2 + 4, var3 + 2, var4 - 1, "glass_pane[north=true,south=true]");
-        var0.fill(var2 - 3, var3, var4 + 4, var2 + 3, var3, var4 + 5, Material.SPRUCE_PLANKS);
-        int[] var12 = new int[]{var2 - 3, var2 + 3};
-        var7 = var12.length;
+        int[] cabinlamp = ForestLayout.CABIN_LAMP;
+        b.set(x + cabinlamp[0], y + cabinlamp[1], z + cabinlamp[2], "redstone_lamp[lit=true]");
+        b.fill(x, y + 1, z - 2, x, y + 3, z + 2, Material.SPRUCE_PLANKS);
+        b.air(x, y + 1, z, x, y + 2, z);
+        b.set(x - 3, y + 1, z - 2, "red_bed[part=head,facing=north]");
+        b.set(x - 3, y + 1, z - 1, "red_bed[part=foot,facing=north]");
+        b.set(x - 1, y + 1, z - 2, "chest[facing=south]");
+        b.set(x + 2, y + 1, z + 1, "spruce_fence");
+        b.set(x + 2, y + 2, z + 1, "spruce_pressure_plate");
+        b.stairs(x + 3, y + 1, z + 1, "spruce_stairs", "west");
+        b.stairs(x + 1, y + 1, z + 1, "spruce_stairs", "east");
+        b.set(x + 3, y + 1, z - 2, "furnace[facing=south]");
+        b.set(x + 1, y + 1, z - 2, "barrel[facing=up]");
+        b.door(x - 2, y + 1, z + 3, "spruce_door", "south");
+        b.set(x + 2, y + 2, z + 3, "glass_pane[east=true,west=true]");
+        b.set(x - 4, y + 2, z, "glass_pane[north=true,south=true]");
+        b.set(x + 4, y + 2, z - 1, "glass_pane[north=true,south=true]");
+        b.fill(x - 3, y, z + 4, x + 3, y, z + 5, Material.SPRUCE_PLANKS);
+        int[] a = new int[]{x - 3, x + 3};
+        n = a.length;
 
-        for(int var13 = 0; var13 < var7; ++var13) {
-            int var9 = var12[var13];
-            var0.fill(var9, var3 + 1, var4 + 5, var9, var3 + 3, var4 + 5, "spruce_fence");
+        for(int i = 0; i < n; ++i) {
+            int x1 = a[i];
+            b.fill(x1, y + 1, z + 5, x1, y + 3, z + 5, "spruce_fence");
         }
 
-        var0.fill(var2 + 5, var3 + 1, var4 - 1, var2 + 5, var3 + 9, var4 - 1, Material.COBBLESTONE);
+        b.fill(x + 5, y + 1, z - 1, x + 5, y + 9, z - 1, Material.COBBLESTONE);
     }
 
-    private static void camp(Builder var0, Spot var1) {
-        int var2 = var1.x();
-        int var3 = var1.y();
-        int var4 = var1.z();
+    private static void camp(Builder b, Spot spot) {
+        int x = spot.x();
+        int y = spot.y();
+        int z = spot.z();
 
-        int var5;
-        for(var5 = -1; var5 <= 1; ++var5) {
-            for(int var6 = -1; var6 <= 1; ++var6) {
-                var0.set(var2 + var5, var3, var4 + var6, Material.COBBLESTONE);
+        int n;
+        for(n = -1; n <= 1; ++n) {
+            for(int j = -1; j <= 1; ++j) {
+                b.set(x + n, y, z + j, Material.COBBLESTONE);
             }
         }
 
-        var0.set(var2, var3, var4, Material.COARSE_DIRT);
-        var0.set(var2, var3 + 1, var4, "campfire[lit=false]");
-        var0.set(var2 - 2, var3 + 1, var4 + 2, "spruce_log[axis=x]");
-        var0.set(var2 - 1, var3 + 1, var4 + 2, "spruce_log[axis=x]");
-        var0.set(var2 + 2, var3 + 1, var4 - 1, "spruce_log[axis=z]");
-        tent(var0, var2 - 4, var3, var4 - 4, Material.WHITE_WOOL);
-        tent(var0, var2 + 2, var3, var4 - 5, Material.LIGHT_GRAY_WOOL);
+        b.set(x, y, z, Material.COARSE_DIRT);
+        b.set(x, y + 1, z, "campfire[lit=false]");
+        b.set(x - 2, y + 1, z + 2, "spruce_log[axis=x]");
+        b.set(x - 1, y + 1, z + 2, "spruce_log[axis=x]");
+        b.set(x + 2, y + 1, z - 1, "spruce_log[axis=z]");
+        tent(b, x - 4, y, z - 4, Material.WHITE_WOOL);
+        tent(b, x + 2, y, z - 5, Material.LIGHT_GRAY_WOOL);
 
-        for(var5 = var2 + 3; var5 <= var2 + 5; ++var5) {
-            var0.set(var5, var3 + 1, var4 + 3, "brown_carpet");
+        for(n = x + 3; n <= x + 5; ++n) {
+            b.set(n, y + 1, z + 3, "brown_carpet");
         }
 
-        var0.set(var2 - 5, var3 + 1, var4 + 3, "barrel[facing=up]");
-        var0.set(var2 - 1, var3 + 1, var4 - 3, "white_carpet");
+        b.set(x - 5, y + 1, z + 3, "barrel[facing=up]");
+        b.set(x - 1, y + 1, z - 3, "white_carpet");
     }
 
-    private static void tent(Builder var0, int var1, int var2, int var3, Material var4) {
-        for(int var5 = var1; var5 <= var1 + 2; ++var5) {
-            var0.set(var5, var2 + 1, var3, var4);
-            var0.set(var5, var2 + 1, var3 + 2, var4);
-            var0.set(var5, var2 + 2, var3 + 1, var4);
+    private static void tent(Builder b, int n, int y, int z, Material block) {
+        for(int x = n; x <= n + 2; ++x) {
+            b.set(x, y + 1, z, block);
+            b.set(x, y + 1, z + 2, block);
+            b.set(x, y + 2, z + 1, block);
         }
 
     }
 
-    private static void chapel(Builder var0, Spot var1) {
-        int var2 = var1.x();
-        int var3 = var1.y();
-        int var4 = var1.z();
-        var0.fill(var2 - 3, var3, var4 - 6, var2 + 3, var3, var4 + 4, Material.STONE_BRICKS);
-        var0.air(var2 - 2, var3 + 1, var4 - 5, var2 + 2, var3 + 7, var4 + 3);
+    private static void chapel(Builder b, Spot spot) {
+        int x = spot.x();
+        int y = spot.y();
+        int z = spot.z();
+        b.fill(x - 3, y, z - 6, x + 3, y, z + 4, Material.STONE_BRICKS);
+        b.air(x - 2, y + 1, z - 5, x + 2, y + 7, z + 3);
 
-        int var5;
-        int var6;
-        int var7;
-        for(var5 = var3 + 1; var5 <= var3 + 6; ++var5) {
-            var6 = var5 - var3;
+        int n;
+        int length;
+        int z2;
+        for(n = y + 1; n <= y + 6; ++n) {
+            length = n - y;
 
-            for(var7 = var4 - 6; var7 <= var4 + 4; ++var7) {
-                ruin(var0, var2 - 3, var5, var7, var6);
-                ruin(var0, var2 + 3, var5, var7, var6);
+            for(z2 = z - 6; z2 <= z + 4; ++z2) {
+                ruin(b, x - 3, n, z2, length);
+                ruin(b, x + 3, n, z2, length);
             }
 
-            for(var7 = var2 - 2; var7 <= var2 + 2; ++var7) {
-                ruin(var0, var7, var5, var4 - 6, var6);
-                if (var6 <= 4) {
-                    ruin(var0, var7, var5, var4 + 4, var6);
+            for(z2 = x - 2; z2 <= x + 2; ++z2) {
+                ruin(b, z2, n, z - 6, length);
+                if (length <= 4) {
+                    ruin(b, z2, n, z + 4, length);
                 }
             }
         }
 
-        int[] var13 = new int[]{var4 - 4, var4 - 1, var4 + 2};
-        var6 = var13.length;
+        int[] a = new int[]{z - 4, z - 1, z + 2};
+        length = a.length;
 
-        int var8;
-        for(var7 = 0; var7 < var6; ++var7) {
-            var8 = var13[var7];
+        int z3;
+        for(z2 = 0; z2 < length; ++z2) {
+            z3 = a[z2];
 
-            for(int var9 = var3 + 3; var9 <= var3 + 4; ++var9) {
-                var0.set(var2 - 3, var9, var8, Material.AIR);
-                var0.set(var2 + 3, var9, var8, Material.AIR);
+            for(int j = y + 3; j <= y + 4; ++j) {
+                b.set(x - 3, j, z3, Material.AIR);
+                b.set(x + 3, j, z3, Material.AIR);
             }
         }
 
-        for(var5 = var4 - 6; var5 <= var4 - 3; ++var5) {
-            var0.fill(var2 - 3, var3 + 7, var5, var2 + 3, var3 + 7, var5, "stone_brick_slab[type=bottom]");
+        for(n = z - 6; n <= z - 3; ++n) {
+            b.fill(x - 3, y + 7, n, x + 3, y + 7, n, "stone_brick_slab[type=bottom]");
         }
 
-        var0.walls(var2 - 1, var3 + 1, var4 + 4, var2 + 1, var3 + 9, var4 + 6, Material.STONE_BRICKS);
-        var0.air(var2, var3 + 1, var4 + 4, var2, var3 + 2, var4 + 6);
-        var0.fill(var2 - 1, var3 + 10, var4 + 4, var2 + 1, var3 + 10, var4 + 6, "stone_brick_slab[type=bottom]");
-        var0.set(var2, var3 + 9, var4 + 5, "bell[attachment=ceiling,facing=north]");
-        var0.set(var2, var3 + 1, var4 - 5, Material.POLISHED_ANDESITE);
-        var0.set(var2 - 1, var3 + 1, var4 - 5, "candle[candles=3,lit=false]");
-        var0.set(var2 + 1, var3 + 1, var4 - 5, "candle[candles=2,lit=false]");
-        var13 = new int[]{var4 - 2, var4, var4 + 2};
-        var6 = var13.length;
+        b.walls(x - 1, y + 1, z + 4, x + 1, y + 9, z + 6, Material.STONE_BRICKS);
+        b.air(x, y + 1, z + 4, x, y + 2, z + 6);
+        b.fill(x - 1, y + 10, z + 4, x + 1, y + 10, z + 6, "stone_brick_slab[type=bottom]");
+        b.set(x, y + 9, z + 5, "bell[attachment=ceiling,facing=north]");
+        b.set(x, y + 1, z - 5, Material.POLISHED_ANDESITE);
+        b.set(x - 1, y + 1, z - 5, "candle[candles=3,lit=false]");
+        b.set(x + 1, y + 1, z - 5, "candle[candles=2,lit=false]");
+        a = new int[]{z - 2, z, z + 2};
+        length = a.length;
 
-        for(var7 = 0; var7 < var6; ++var7) {
-            var8 = var13[var7];
-            int[] var14 = new int[]{var2 - 2, var2 - 1, var2 + 1, var2 + 2};
-            int var10 = var14.length;
-
-            for(int var11 = 0; var11 < var10; ++var11) {
-                int var12 = var14[var11];
-                var0.stairs(var12, var3 + 1, var8, "spruce_stairs", "south");
+        for(z2 = 0; z2 < length; ++z2) {
+            z3 = a[z2];
+            for (int x2 : new int[]{x - 2, x - 1, x + 1, x + 2}) {
+                b.stairs(x2, y + 1, z3, "spruce_stairs", "south");
             }
         }
 
-        for(var5 = var2 - 7; var5 <= var2 - 5; var5 += 2) {
-            for(var6 = var4 - 5; var6 <= var4 + 3; var6 += 3) {
-                var0.set(var5, var3 + 1, var6, (String)var0.pick("mossy_stone_brick_wall", "stone_brick_wall", "cobblestone_wall", "andesite_wall"));
-                var0.set(var5, var3, var6 + 1, Material.COARSE_DIRT);
+        for(n = x - 7; n <= x - 5; n += 2) {
+            for(length = z - 5; length <= z + 3; length += 3) {
+                b.set(n, y + 1, length, b.pick("mossy_stone_brick_wall", "stone_brick_wall", "cobblestone_wall", "andesite_wall"));
+                b.set(n, y, length + 1, Material.COARSE_DIRT);
             }
         }
 
-        for(var5 = var4 - 6; var5 <= var4 + 4; ++var5) {
-            if (var0.chance(0.7)) {
-                var0.set(var2 - 8, var3 + 1, var5, "iron_bars[north=true,south=true]");
+        for(n = z - 6; n <= z + 4; ++n) {
+            if (b.chance(0.7)) {
+                b.set(x - 8, y + 1, n, "iron_bars[north=true,south=true]");
             }
         }
 
     }
 
-    private static void ruin(Builder var0, int var1, int var2, int var3, int var4) {
-        if (var4 <= 2 || var0.chance(0.9 - (double)var4 * 0.1)) {
-            var0.set(var1, var2, var3, (Material)var0.pick(RUIN));
+    private static void ruin(Builder b, int x, int y, int z, int n) {
+        if (n <= 2 || b.chance(0.9 - n * 0.1)) {
+            b.set(x, y, z, b.pick(RUIN));
         }
 
     }
 
-    private static void stones(Builder var0, Spot var1) {
-        int var2 = var1.x();
-        int var3 = var1.y();
-        int var4 = var1.z();
+    private static void stones(Builder b, Spot spot) {
+        int x = spot.x();
+        int y = spot.y();
+        int z = spot.z();
 
-        for(int var5 = 0; var5 < 8; ++var5) {
-            double var6 = (double)var5 * Math.PI / 4.0;
-            int var8 = var2 + (int)Math.round(Math.sin(var6) * 5.0);
-            int var9 = var4 - (int)Math.round(Math.cos(var6) * 5.0);
-            int var10 = var5 % 2 == 0 ? 3 : 2;
+        for(int i = 0; i < 8; ++i) {
+            double d = i * Math.PI / 4.0;
+            int n = x + (int)Math.round(Math.sin(d) * 5.0);
+            int z2 = z - (int)Math.round(Math.cos(d) * 5.0);
+            int n2 = i % 2 == 0 ? 3 : 2;
 
-            for(int var11 = var3 + 1; var11 <= var3 + var10; ++var11) {
-                var0.set(var8, var11, var9, (Material)var0.pick(Material.MOSSY_COBBLESTONE, Material.COBBLESTONE, Material.ANDESITE, Material.TUFF));
+            for(int j = y + 1; j <= y + n2; ++j) {
+                b.set(n, j, z2, b.pick(Material.MOSSY_COBBLESTONE, Material.COBBLESTONE, Material.ANDESITE, Material.TUFF));
             }
         }
 
-        var0.set(var2, var3 + 1, var4, Material.SMOOTH_STONE);
-        var0.set(var2 + 1, var3 + 1, var4, "smooth_stone_slab[type=bottom]");
-        var0.set(var2, var3 + 2, var4, "candle[candles=4,lit=false]");
+        b.set(x, y + 1, z, Material.SMOOTH_STONE);
+        b.set(x + 1, y + 1, z, "smooth_stone_slab[type=bottom]");
+        b.set(x, y + 2, z, "candle[candles=4,lit=false]");
     }
 
-    private static void caravan(Builder var0, Spot var1) {
-        int var2 = var1.x();
-        int var3 = var1.y();
-        int var4 = var1.z();
-        int[][] var5 = new int[][]{{-3, -1}, {3, -1}, {-3, 2}, {3, 2}};
-        int var6 = var5.length;
-
-        for(int var7 = 0; var7 < var6; ++var7) {
-            int[] var8 = var5[var7];
-            var0.set(var2 + var8[0], var3 + 1, var4 + var8[1], Material.POLISHED_BLACKSTONE);
+    private static void caravan(Builder b, Spot spot) {
+        int x = spot.x();
+        int y = spot.y();
+        int z = spot.z();
+        for (int[] c : new int[][]{{-3, -1}, {3, -1}, {-3, 2}, {3, 2}}) {
+            b.set(x + c[0], y + 1, z + c[1], Material.POLISHED_BLACKSTONE);
         }
 
-        var0.fill(var2 - 4, var3 + 2, var4 - 1, var2 + 4, var3 + 2, var4 + 2, Material.SPRUCE_PLANKS);
-        var0.walls(var2 - 4, var3 + 3, var4 - 1, var2 + 4, var3 + 4, var4 + 2, Material.WHITE_TERRACOTTA);
-        var0.fill(var2 - 4, var3 + 5, var4 - 1, var2 + 4, var3 + 5, var4 + 2, "smooth_stone_slab[type=bottom]");
-        var0.air(var2 + 2, var3 + 3, var4 + 2, var2 + 2, var3 + 4, var4 + 2);
-        var0.stairs(var2 + 2, var3 + 1, var4 + 3, "spruce_stairs", "north");
-        var0.set(var2 - 1, var3 + 4, var4 + 2, "glass_pane[east=true,west=true]");
-        var0.set(var2 + 4, var3 + 4, var4, "glass_pane[north=true,south=true]");
-        var0.set(var2 - 3, var3 + 3, var4, "red_bed[part=head,facing=west]");
-        var0.set(var2 - 2, var3 + 3, var4, "red_bed[part=foot,facing=west]");
-        var0.set(var2 + 1, var3 + 3, var4, "spruce_fence");
-        var0.set(var2 + 1, var3 + 4, var4, "spruce_pressure_plate");
+        b.fill(x - 4, y + 2, z - 1, x + 4, y + 2, z + 2, Material.SPRUCE_PLANKS);
+        b.walls(x - 4, y + 3, z - 1, x + 4, y + 4, z + 2, Material.WHITE_TERRACOTTA);
+        b.fill(x - 4, y + 5, z - 1, x + 4, y + 5, z + 2, "smooth_stone_slab[type=bottom]");
+        b.air(x + 2, y + 3, z + 2, x + 2, y + 4, z + 2);
+        b.stairs(x + 2, y + 1, z + 3, "spruce_stairs", "north");
+        b.set(x - 1, y + 4, z + 2, "glass_pane[east=true,west=true]");
+        b.set(x + 4, y + 4, z, "glass_pane[north=true,south=true]");
+        b.set(x - 3, y + 3, z, "red_bed[part=head,facing=west]");
+        b.set(x - 2, y + 3, z, "red_bed[part=foot,facing=west]");
+        b.set(x + 1, y + 3, z, "spruce_fence");
+        b.set(x + 1, y + 4, z, "spruce_pressure_plate");
     }
 
-    private static void huntingStand(Builder var0, Spot var1) {
-        int var2 = var1.x();
-        int var3 = var1.y();
-        int var4 = var1.z();
-        int[][] var5 = CORNERS;
-        int var6 = var5.length;
+    private static void huntingStand(Builder b, Spot spot) {
+        int x = spot.x();
+        int y = spot.y();
+        int z = spot.z();
+        int[][] corners = CORNERS;
+        int length = corners.length;
 
-        int var7;
-        int[] var8;
-        for(var7 = 0; var7 < var6; ++var7) {
-            var8 = var5[var7];
-            var0.fill(var2 + var8[0], var3 + 1, var4 + var8[1], var2 + var8[0], var3 + 8, var4 + var8[1], "spruce_log");
+        int n;
+        int[] c;
+        for(n = 0; n < length; ++n) {
+            c = corners[n];
+            b.fill(x + c[0], y + 1, z + c[1], x + c[0], y + 8, z + c[1], "spruce_log");
         }
 
-        var0.fill(var2, var3 + 1, var4 + 1, var2, var3 + 5, var4 + 1, Material.SPRUCE_PLANKS);
-        var5 = new int[][]{{0, -1}, {-1, 0}, {0, 0}, {1, 0}, {0, 1}};
-        var6 = var5.length;
+        b.fill(x, y + 1, z + 1, x, y + 5, z + 1, Material.SPRUCE_PLANKS);
+        corners = new int[][]{{0, -1}, {-1, 0}, {0, 0}, {1, 0}, {0, 1}};
+        length = corners.length;
 
-        for(var7 = 0; var7 < var6; ++var7) {
-            var8 = var5[var7];
-            var0.set(var2 + var8[0], var3 + 6, var4 + var8[1], Material.SPRUCE_PLANKS);
+        for(n = 0; n < length; ++n) {
+            c = corners[n];
+            b.set(x + c[0], y + 6, z + c[1], Material.SPRUCE_PLANKS);
         }
 
-        var0.set(var2, var3 + 7, var4 - 1, "spruce_fence");
-        var0.set(var2 - 1, var3 + 7, var4, "spruce_fence");
-        var0.set(var2 + 1, var3 + 7, var4, "spruce_fence");
-        var0.fill(var2 - 1, var3 + 9, var4 - 1, var2 + 1, var3 + 9, var4 + 1, "spruce_slab[type=bottom]");
+        b.set(x, y + 7, z - 1, "spruce_fence");
+        b.set(x - 1, y + 7, z, "spruce_fence");
+        b.set(x + 1, y + 7, z, "spruce_fence");
+        b.fill(x - 1, y + 9, z - 1, x + 1, y + 9, z + 1, "spruce_slab[type=bottom]");
 
-        for(int var9 = var3 + 1; var9 <= var3 + 7; ++var9) {
-            var0.set(var2, var9, var4 + 2, "ladder[facing=south]");
+        for(int i = y + 1; i <= y + 7; ++i) {
+            b.set(x, i, z + 2, "ladder[facing=south]");
         }
 
     }
 
-    private static void shelter(Builder var0, Spot var1) {
-        int var2 = var1.x();
-        int var3 = var1.y();
-        int var4 = var1.z();
-        var0.fill(var2 - 3, var3, var4 - 2, var2 + 3, var3, var4 + 2, Material.COBBLESTONE);
+    private static void shelter(Builder b, Spot spot) {
+        int x = spot.x();
+        int y = spot.y();
+        int z = spot.z();
+        b.fill(x - 3, y, z - 2, x + 3, y, z + 2, Material.COBBLESTONE);
 
-        int var5;
-        for(var5 = var3 + 1; var5 <= var3 + 3; ++var5) {
-            for(int var6 = var2 - 3; var6 <= var2 + 3; ++var6) {
-                for(int var7 = var4 - 2; var7 <= var4 + 2; ++var7) {
-                    boolean var8 = var6 == var2 - 3 || var6 == var2 + 3 || var7 == var4 - 2 || var7 == var4 + 2;
-                    if (var8 && (var5 - var3 <= 2 || var0.chance(0.6))) {
-                        var0.set(var6, var5, var7, (Material)var0.pick(Material.COBBLESTONE, Material.MOSSY_COBBLESTONE, Material.STONE));
+        int x1;
+        for(x1 = y + 1; x1 <= y + 3; ++x1) {
+            for(int j = x - 3; j <= x + 3; ++j) {
+                for(int k = z - 2; k <= z + 2; ++k) {
+                    boolean ok = j == x - 3 || j == x + 3 || k == z - 2 || k == z + 2;
+                    if (ok && (x1 - y <= 2 || b.chance(0.6))) {
+                        b.set(j, x1, k, b.pick(Material.COBBLESTONE, Material.MOSSY_COBBLESTONE, Material.STONE));
                     }
                 }
             }
         }
 
-        var0.air(var2 - 3, var3 + 1, var4, var2 - 3, var3 + 2, var4);
+        b.air(x - 3, y + 1, z, x - 3, y + 2, z);
 
-        for(var5 = var2 - 3; var5 <= var2 + 3; var5 += 2) {
-            if (var0.chance(0.6)) {
-                var0.fill(var5, var3 + 4, var4 - 2, var5, var3 + 4, var4 + 2, "spruce_log[axis=z]");
+        for(x1 = x - 3; x1 <= x + 3; x1 += 2) {
+            if (b.chance(0.6)) {
+                b.fill(x1, y + 4, z - 2, x1, y + 4, z + 2, "spruce_log[axis=z]");
             }
         }
 
-        var0.set(var2 + 1, var3 + 1, var4 - 1, "cobblestone_slab[type=bottom]");
-        var0.set(var2 - 2, var3 + 3, var4 - 1, Material.COBWEB);
-        var0.set(var2 + 2, var3 + 3, var4 + 1, Material.COBWEB);
-        var0.set(var2 - 1, var3 + 1, var4 - 1, "campfire[lit=false]");
+        b.set(x + 1, y + 1, z - 1, "cobblestone_slab[type=bottom]");
+        b.set(x - 2, y + 3, z - 1, Material.COBWEB);
+        b.set(x + 2, y + 3, z + 1, Material.COBWEB);
+        b.set(x - 1, y + 1, z - 1, "campfire[lit=false]");
     }
 
-    private static void crash(Builder var0, Spot var1) {
-        int var2 = var1.x();
-        int var3 = var1.y();
-        int var4 = var1.z();
-        var0.fill(var2 + 3, var3 + 1, var4, var2 + 3, var3 + 8, var4, "oak_log");
+    private static void crash(Builder b, Spot spot) {
+        int x = spot.x();
+        int y = spot.y();
+        int z = spot.z();
+        b.fill(x + 3, y + 1, z, x + 3, y + 8, z, "oak_log");
 
-        for(int var5 = -2; var5 <= 2; ++var5) {
-            for(int var6 = -1; var6 <= 2; ++var6) {
-                for(int var7 = -2; var7 <= 2; ++var7) {
-                    if (var5 * var5 + var6 * var6 + var7 * var7 <= 6 && var0.chance(0.8) && (var5 != 0 || var7 != 0 || var6 > 0)) {
-                        var0.set(var2 + 3 + var5, var3 + 8 + var6, var4 + var7, "oak_leaves[persistent=true]");
+        for(int i = -2; i <= 2; ++i) {
+            for(int j = -1; j <= 2; ++j) {
+                for(int k = -2; k <= 2; ++k) {
+                    if (i * i + j * j + k * k <= 6 && b.chance(0.8) && (i != 0 || k != 0 || j > 0)) {
+                        b.set(x + 3 + i, y + 8 + j, z + k, "oak_leaves[persistent=true]");
                     }
                 }
             }
         }
 
-        var0.fill(var2 - 2, var3 + 1, var4 - 1, var2 + 2, var3 + 1, var4 + 1, Material.RED_CONCRETE);
-        var0.fill(var2 - 1, var3 + 2, var4 - 1, var2 + 1, var3 + 2, var4 + 1, Material.BLACK_STAINED_GLASS);
-        var0.fill(var2 - 1, var3 + 3, var4 - 1, var2 + 1, var3 + 3, var4 + 1, Material.RED_CONCRETE);
-        int[] var8 = ForestLayout.CAR_LAMP;
-        var0.set(var2 + var8[0], var3 + var8[1], var4 + var8[2], "redstone_lamp[lit=true]");
-        var0.set(var2 + 2, var3 + 1, var4 + 1, "redstone_lamp[lit=false]");
-        var0.set(var2, var3 + 2, var4 + 1, Material.AIR);
-        var0.set(var2 - 2, var3 + 1, var4 + 1, Material.BLACK_CONCRETE);
+        b.fill(x - 2, y + 1, z - 1, x + 2, y + 1, z + 1, Material.RED_CONCRETE);
+        b.fill(x - 1, y + 2, z - 1, x + 1, y + 2, z + 1, Material.BLACK_STAINED_GLASS);
+        b.fill(x - 1, y + 3, z - 1, x + 1, y + 3, z + 1, Material.RED_CONCRETE);
+        int[] carlamp = ForestLayout.CAR_LAMP;
+        b.set(x + carlamp[0], y + carlamp[1], z + carlamp[2], "redstone_lamp[lit=true]");
+        b.set(x + 2, y + 1, z + 1, "redstone_lamp[lit=false]");
+        b.set(x, y + 2, z + 1, Material.AIR);
+        b.set(x - 2, y + 1, z + 1, Material.BLACK_CONCRETE);
     }
 
-    private static void well(Builder var0, Spot var1) {
-        int var2 = var1.x();
-        int var3 = var1.y();
-        int var4 = var1.z();
+    private static void well(Builder b, Spot spot) {
+        int x = spot.x();
+        int y = spot.y();
+        int z = spot.z();
 
-        int var5;
-        int var6;
-        for(var5 = -1; var5 <= 1; ++var5) {
-            for(var6 = -1; var6 <= 1; ++var6) {
-                if (var5 != 0 || var6 != 0) {
-                    var0.set(var2 + var5, var3 + 1, var4 + var6, Material.COBBLESTONE);
+        int n;
+        int length;
+        for(n = -1; n <= 1; ++n) {
+            for(length = -1; length <= 1; ++length) {
+                if (n != 0 || length != 0) {
+                    b.set(x + n, y + 1, z + length, Material.COBBLESTONE);
                 }
             }
         }
 
-        for(var5 = var3 - 2; var5 <= var3; ++var5) {
-            var0.set(var2, var5, var4, Material.WATER);
+        for(n = y - 2; n <= y; ++n) {
+            b.set(x, n, z, Material.WATER);
         }
 
-        int[][] var9 = CORNERS;
-        var6 = var9.length;
+        int[][] corners = CORNERS;
+        length = corners.length;
 
-        for(int var7 = 0; var7 < var6; ++var7) {
-            int[] var8 = var9[var7];
-            var0.fill(var2 + var8[0], var3 + 2, var4 + var8[1], var2 + var8[0], var3 + 3, var4 + var8[1], "spruce_fence");
+        for(int i = 0; i < length; ++i) {
+            int[] c = corners[i];
+            b.fill(x + c[0], y + 2, z + c[1], x + c[0], y + 3, z + c[1], "spruce_fence");
         }
 
-        var0.fill(var2 - 1, var3 + 4, var4 - 1, var2 + 1, var3 + 4, var4 + 1, "spruce_slab[type=bottom]");
-        var0.fill(var2 + 3, var3 + 1, var4, var2 + 3, var3 + 2, var4, Material.SPRUCE_PLANKS);
+        b.fill(x - 1, y + 4, z - 1, x + 1, y + 4, z + 1, "spruce_slab[type=bottom]");
+        b.fill(x + 3, y + 1, z, x + 3, y + 2, z, Material.SPRUCE_PLANKS);
     }
 
-    private static void tunnel(Builder var0, Spot var1) {
-        int var2 = var1.x();
-        int var3 = var1.y();
-        int var4 = var1.z();
+    private static void tunnel(Builder b, Spot spot) {
+        int x = spot.x();
+        int y = spot.y();
+        int z = spot.z();
 
-        int var5;
-        int var6;
-        for(var5 = -6; var5 <= -2; ++var5) {
-            for(var6 = -5; var6 <= 5; ++var6) {
-                int var7 = var3 + 8 - Math.max(0, Math.abs(var6) - 2);
+        int n;
+        int y2;
+        for(n = -6; n <= -2; ++n) {
+            for(y2 = -5; y2 <= 5; ++y2) {
+                int y3 = y + 8 - Math.max(0, Math.abs(y2) - 2);
 
-                for(int var8 = var3 - 1; var8 < var7; ++var8) {
-                    var0.set(var2 + var5, var8, var4 + var6, Material.DIRT);
+                for(int k = y - 1; k < y3; ++k) {
+                    b.set(x + n, k, z + y2, Material.DIRT);
                 }
 
-                var0.set(var2 + var5, var7, var4 + var6, Material.GRASS_BLOCK);
+                b.set(x + n, y3, z + y2, Material.GRASS_BLOCK);
             }
         }
 
-        for(var5 = -4; var5 <= 4; ++var5) {
-            for(var6 = var3 + 1; var6 <= var3 + 8; ++var6) {
-                var0.set(var2 - 1, var6, var4 + var5, (Material)var0.pick(RUIN));
+        for(n = -4; n <= 4; ++n) {
+            for(y2 = y + 1; y2 <= y + 8; ++y2) {
+                b.set(x - 1, y2, z + n, b.pick(RUIN));
             }
         }
 
-        for(var5 = -2; var5 <= 2; ++var5) {
-            for(var6 = var3 + 1; var6 <= var3 + 5; ++var6) {
-                if (var6 != var3 + 5 || Math.abs(var5) != 2) {
-                    var0.set(var2 - 1, var6, var4 + var5, var0.chance(0.75) ? Material.SPRUCE_PLANKS : Material.BLACK_CONCRETE);
-                    var0.set(var2 - 2, var6, var4 + var5, Material.BLACK_CONCRETE);
+        for(n = -2; n <= 2; ++n) {
+            for(y2 = y + 1; y2 <= y + 5; ++y2) {
+                if (y2 != y + 5 || Math.abs(n) != 2) {
+                    b.set(x - 1, y2, z + n, b.chance(0.75) ? Material.SPRUCE_PLANKS : Material.BLACK_CONCRETE);
+                    b.set(x - 2, y2, z + n, Material.BLACK_CONCRETE);
                 }
             }
         }
 
-        for(var5 = 0; var5 <= 6; ++var5) {
-            var0.set(var2 + var5, var3, var4, Material.GRAVEL);
-            var0.set(var2 + var5, var3 + 1, var4, "rail[shape=east_west]");
+        for(n = 0; n <= 6; ++n) {
+            b.set(x + n, y, z, Material.GRAVEL);
+            b.set(x + n, y + 1, z, "rail[shape=east_west]");
         }
 
     }
 
-    private static void dock(Builder var0, Spot var1, int var2) {
-        int var3 = var1.x();
-        int var4 = var1.y();
-        int var5 = var1.z();
-        var0.room(var3 - 3, var4, var5 - 1, var3, var4 + 4, var5 + 1, Material.SPRUCE_PLANKS, Material.SPRUCE_PLANKS, Material.SPRUCE_PLANKS);
-        var0.air(var3 - 1, var4 + 1, var5 - 1, var3 - 1, var4 + 2, var5 - 1);
+    private static void dock(Builder b, Spot spot, int y) {
+        int x = spot.x();
+        int y1 = spot.y();
+        int z = spot.z();
+        b.room(x - 3, y1, z - 1, x, y1 + 4, z + 1, Material.SPRUCE_PLANKS, Material.SPRUCE_PLANKS, Material.SPRUCE_PLANKS);
+        b.air(x - 1, y1 + 1, z - 1, x - 1, y1 + 2, z - 1);
 
-        int var6;
-        for(var6 = 4; var6 <= 13; ++var6) {
-            for(int var7 = -1; var7 <= 1; ++var7) {
-                var0.set(var3 + var6, var2 + 1, var5 + var7, Material.SPRUCE_PLANKS);
+        int n;
+        for(n = 4; n <= 13; ++n) {
+            for(int j = -1; j <= 1; ++j) {
+                b.set(x + n, y + 1, z + j, Material.SPRUCE_PLANKS);
             }
         }
 
-        for(var6 = 4; var6 <= 13; var6 += 3) {
-            int[] var12 = new int[]{-1, 1};
-            int var8 = var12.length;
+        for(n = 4; n <= 13; n += 3) {
+            for (int z2 : new int[]{-1, 1}) {
 
-            for(int var9 = 0; var9 < var8; ++var9) {
-                int var10 = var12[var9];
-
-                for(int var11 = var2 - 3; var11 <= var2; ++var11) {
-                    var0.set(var3 + var6, var11, var5 + var10, "spruce_log");
+                for(int k = y - 3; k <= y; ++k) {
+                    b.set(x + n, k, z + z2, "spruce_log");
                 }
             }
         }
 
-        for(var6 = 15; var6 <= 18; ++var6) {
-            var0.set(var3 + var6, var2, var5 + 2, "spruce_slab[type=bottom,waterlogged=true]");
-            var0.set(var3 + var6, var2, var5 + 4, "spruce_slab[type=bottom,waterlogged=true]");
+        for(n = 15; n <= 18; ++n) {
+            b.set(x + n, y, z + 2, "spruce_slab[type=bottom,waterlogged=true]");
+            b.set(x + n, y, z + 4, "spruce_slab[type=bottom,waterlogged=true]");
         }
 
-        var0.set(var3 + 15, var2, var5 + 3, "spruce_slab[type=bottom,waterlogged=true]");
-        var0.set(var3 + 18, var2, var5 + 3, "spruce_slab[type=bottom,waterlogged=true]");
+        b.set(x + 15, y, z + 3, "spruce_slab[type=bottom,waterlogged=true]");
+        b.set(x + 18, y, z + 3, "spruce_slab[type=bottom,waterlogged=true]");
     }
 
     static {

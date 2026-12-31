@@ -15,12 +15,10 @@ import dev.two.slender.map.Zone;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -33,184 +31,181 @@ import org.bukkit.util.RayTraceResult;
 public final class EditorCommand {
     static final List<String> ACTIONS = List.of("spawn", "page", "battery", "gate", "exit", "bounds", "door", "name", "check", "show", "delete");
     private final SlenderPlugin plugin;
-    private final Map<String, BlockPos> pos1 = new HashMap();
+    private final Map<String, BlockPos> pos1 = new HashMap<>();
 
-    public EditorCommand(SlenderPlugin var1) {
-        this.plugin = var1;
+    public EditorCommand(SlenderPlugin plugin) {
+        this.plugin = plugin;
     }
 
     private Msg msg() {
         return this.plugin.msg();
     }
 
-    private Player editor(CommandSender var1) {
-        if (var1 instanceof Player var2) {
-            if (!var2.getWorld().getName().equals(this.plugin.cfg().world)) {
-                this.msg().send(var2, "editor-wrong-world", "world", this.plugin.cfg().world);
+    private Player editor(CommandSender to) {
+        if (to instanceof Player p) {
+            if (!p.getWorld().getName().equals(this.plugin.cfg().world)) {
+                this.msg().send(p, "editor-wrong-world", "world", this.plugin.cfg().world);
                 return null;
             } else {
-                return var2;
+                return p;
             }
         } else {
-            this.msg().send(var1, "players-only");
+            this.msg().send(to, "players-only");
             return null;
         }
     }
 
-    private static BlockPos feet(Location var0) {
-        return new BlockPos(var0.getBlockX(), var0.getBlockY(), var0.getBlockZ());
+    private static BlockPos feet(Location at) {
+        return new BlockPos(at.getBlockX(), at.getBlockY(), at.getBlockZ());
     }
 
-    private static String join(String[] var0, int var1) {
-        return String.join(" ", (CharSequence[])Arrays.copyOfRange(var0, var1, var0.length)).trim();
+    private static String join(String[] args, int from) {
+        return String.join(" ", Arrays.copyOfRange(args, from, args.length)).trim();
     }
 
-    private ArenaMap save(ArenaMap var1) {
-        this.plugin.maps().put(var1.id(), var1);
-        this.plugin.mapStore().save(var1);
-        this.plugin.games().drop(var1.id());
-        return var1;
+    private ArenaMap save(ArenaMap out) {
+        this.plugin.maps().put(out.id(), out);
+        this.plugin.mapStore().save(out);
+        this.plugin.games().drop(out.id());
+        return out;
     }
 
-    public void map(CommandSender var1, String[] var2) {
-        Player var3 = this.editor(var1);
-        if (var3 != null) {
-            if (var2.length < 2) {
-                this.msg().send(var3, "editor-usage");
+    public void map(CommandSender sender, String[] args) {
+        Player to = this.editor(sender);
+        if (to != null) {
+            if (args.length < 2) {
+                this.msg().send(to, "editor-usage");
             } else {
-                String var4 = var2[1].toLowerCase(Locale.ROOT);
-                if (var4.equals("list")) {
-                    this.msg().send(var3, "list-header");
-                    Iterator var17 = this.plugin.catalog().iterator();
-
-                    while(var17.hasNext()) {
-                        String var18 = (String)var17.next();
-                        var3.sendMessage((Component)this.plugin.menu().statusLine(var18));
+                String lowerCase = args[1].toLowerCase(Locale.ROOT);
+                if (lowerCase.equals("list")) {
+                    this.msg().send(to, "list-header");
+                    for (String id : this.plugin.catalog()) {
+                        to.sendMessage(this.plugin.menu().statusLine(id));
                     }
 
-                } else if (var4.equals("create")) {
-                    this.create(var3, var2);
+                } else if (lowerCase.equals("create")) {
+                    this.create(to, args);
                 } else {
-                    ArenaMap var5 = (ArenaMap)this.plugin.maps().get(var4);
-                    if (var5 == null) {
-                        this.msg().send(var3, "unknown-map", "map", var4, "maps", String.join(", ", this.plugin.catalog()));
-                    } else if (var2.length < 3) {
-                        this.msg().send(var3, "editor-usage");
+                    ArenaMap maps = this.plugin.maps().get(lowerCase);
+                    if (maps == null) {
+                        this.msg().send(to, "unknown-map", "map", lowerCase, "maps", String.join(", ", this.plugin.catalog()));
+                    } else if (args.length < 3) {
+                        this.msg().send(to, "editor-usage");
                     } else {
-                        Optional var6 = this.plugin.games().game(var4);
-                        if (var6.isPresent() && ((Game)var6.get()).size() > 0) {
-                            this.msg().send(var3, "map-busy", "map", var5.displayName());
+                        Optional<Game> game = this.plugin.games().game(lowerCase);
+                        if (game.isPresent() && game.get().size() > 0) {
+                            this.msg().send(to, "map-busy", "map", maps.displayName());
                         } else {
-                            String var7 = var2[2].toLowerCase(Locale.ROOT);
-                            String var8 = var2.length >= 4 ? var2[3].toLowerCase(Locale.ROOT) : "";
-                            Location var9 = var3.getLocation();
-                            ArenaMap var20;
-                            int var21;
-                            ArenaMap var22;
-                            switch (var7) {
+                            String which = args[2].toLowerCase(Locale.ROOT);
+                            String text = args.length >= 4 ? args[3].toLowerCase(Locale.ROOT) : "";
+                            Location at = to.getLocation();
+                            ArenaMap save;
+                            int i;
+                            ArenaMap map;
+                            switch (which) {
                                 case "spawn":
-                                    if (var8.equals("add")) {
-                                        var20 = this.save(var5.withSpawns(EditOps.plus(var5.spawns(), new Loc(var9.getX(), var9.getY(), var9.getZ(), var9.getYaw()))));
-                                        this.msg().send(var3, "editor-spawn-added", "count", String.valueOf(var20.spawns().size()));
-                                    } else if (var8.equals("clear")) {
-                                        this.save(var5.withSpawns(List.of()));
-                                        this.msg().send(var3, "editor-spawns-cleared");
+                                    if (text.equals("add")) {
+                                        save = this.save(maps.withSpawns(EditOps.plus(maps.spawns(), new Loc(at.getX(), at.getY(), at.getZ(), at.getYaw()))));
+                                        this.msg().send(to, "editor-spawn-added", "count", String.valueOf(save.spawns().size()));
+                                    } else if (text.equals("clear")) {
+                                        this.save(maps.withSpawns(List.of()));
+                                        this.msg().send(to, "editor-spawns-cleared");
                                     } else {
-                                        this.msg().send(var3, "editor-usage");
+                                        this.msg().send(to, "editor-usage");
                                     }
                                     break;
                                 case "page":
-                                    if (var8.equals("add")) {
-                                        this.pageAdd(var3, var5, var2.length >= 5 ? join(var2, 4) : "");
-                                    } else if (var8.equals("remove")) {
-                                        var21 = EditOps.nearest(var5.pageSpots().stream().map(PageSpot::pos).toList(), var9.getX(), var9.getY(), var9.getZ(), 4.0);
-                                        if (var21 < 0) {
-                                            this.msg().send(var3, "editor-none-near");
+                                    if (text.equals("add")) {
+                                        this.pageAdd(to, maps, args.length >= 5 ? join(args, 4) : "");
+                                    } else if (text.equals("remove")) {
+                                        i = EditOps.nearest(maps.pageSpots().stream().map(PageSpot::pos).toList(), at.getX(), at.getY(), at.getZ(), 4.0);
+                                        if (i < 0) {
+                                            this.msg().send(to, "editor-none-near");
                                             return;
                                         }
 
-                                        var22 = this.save(var5.withPages(EditOps.minus(var5.pageSpots(), var21)));
-                                        this.msg().send(var3, "editor-page-removed", "count", String.valueOf(var22.pageSpots().size()));
+                                        map = this.save(maps.withPages(EditOps.minus(maps.pageSpots(), i)));
+                                        this.msg().send(to, "editor-page-removed", "count", String.valueOf(map.pageSpots().size()));
                                     } else {
-                                        this.msg().send(var3, "editor-usage");
+                                        this.msg().send(to, "editor-usage");
                                     }
                                     break;
                                 case "battery":
-                                    if (var8.equals("add")) {
-                                        var20 = this.save(var5.withBatteries(EditOps.plus(var5.batterySpots(), feet(var9))));
-                                        this.msg().send(var3, "editor-battery-added", "count", String.valueOf(var20.batterySpots().size()));
-                                    } else if (var8.equals("remove")) {
-                                        var21 = EditOps.nearest(var5.batterySpots(), var9.getX(), var9.getY(), var9.getZ(), 3.0);
-                                        if (var21 < 0) {
-                                            this.msg().send(var3, "editor-none-near");
+                                    if (text.equals("add")) {
+                                        save = this.save(maps.withBatteries(EditOps.plus(maps.batterySpots(), feet(at))));
+                                        this.msg().send(to, "editor-battery-added", "count", String.valueOf(save.batterySpots().size()));
+                                    } else if (text.equals("remove")) {
+                                        i = EditOps.nearest(maps.batterySpots(), at.getX(), at.getY(), at.getZ(), 3.0);
+                                        if (i < 0) {
+                                            this.msg().send(to, "editor-none-near");
                                             return;
                                         }
 
-                                        var22 = this.save(var5.withBatteries(EditOps.minus(var5.batterySpots(), var21)));
-                                        this.msg().send(var3, "editor-battery-removed", "count", String.valueOf(var22.batterySpots().size()));
+                                        map = this.save(maps.withBatteries(EditOps.minus(maps.batterySpots(), i)));
+                                        this.msg().send(to, "editor-battery-removed", "count", String.valueOf(map.batterySpots().size()));
                                     } else {
-                                        this.msg().send(var3, "editor-usage");
+                                        this.msg().send(to, "editor-usage");
                                     }
                                     break;
                                 case "gate":
-                                    if (var8.equals("add")) {
-                                        Block var19 = var3.getTargetBlockExact(6);
-                                        if (var19 == null || var19.getType().isAir()) {
-                                            this.msg().send(var3, "editor-no-target");
+                                    if (text.equals("add")) {
+                                        Block targetBlockExact = to.getTargetBlockExact(6);
+                                        if (targetBlockExact == null || targetBlockExact.getType().isAir()) {
+                                            this.msg().send(to, "editor-no-target");
                                             return;
                                         }
 
-                                        BlockPos var13 = new BlockPos(var19.getX(), var19.getY(), var19.getZ());
-                                        String var14 = var5.gate().isEmpty() ? var19.getBlockData().getAsString() : var5.gateBlock();
-                                        List var15 = var5.gate().contains(var13) ? var5.gate() : EditOps.plus(var5.gate(), var13);
-                                        ArenaMap var16 = this.save(var5.withGate(var15, var14));
-                                        this.msg().send(var3, "editor-gate-added", "count", String.valueOf(var16.gate().size()), "block", var14);
-                                    } else if (var8.equals("clear")) {
-                                        this.save(var5.withGate(List.of(), "minecraft:air"));
-                                        this.msg().send(var3, "editor-gate-cleared");
+                                        BlockPos one = new BlockPos(targetBlockExact.getX(), targetBlockExact.getY(), targetBlockExact.getZ());
+                                        String block = maps.gate().isEmpty() ? targetBlockExact.getBlockData().getAsString() : maps.gateBlock();
+                                        List gate = maps.gate().contains(one) ? maps.gate() : EditOps.plus(maps.gate(), one);
+                                        ArenaMap save2 = this.save(maps.withGate(gate, block));
+                                        this.msg().send(to, "editor-gate-added", "count", String.valueOf(save2.gate().size()), "block", block);
+                                    } else if (text.equals("clear")) {
+                                        this.save(maps.withGate(List.of(), "minecraft:air"));
+                                        this.msg().send(to, "editor-gate-cleared");
                                     } else {
-                                        this.msg().send(var3, "editor-usage");
+                                        this.msg().send(to, "editor-usage");
                                     }
                                     break;
                                 case "exit":
                                 case "bounds":
                                 case "door":
-                                    this.corner(var3, var5, var7, var8, feet(var9));
+                                    this.corner(to, maps, which, text, feet(at));
                                     break;
                                 case "name":
-                                    String var12 = var2.length >= 4 ? join(var2, 3) : "";
-                                    if (var12.isEmpty()) {
-                                        this.msg().send(var3, "editor-usage");
+                                    String name = args.length >= 4 ? join(args, 3) : "";
+                                    if (name.isEmpty()) {
+                                        this.msg().send(to, "editor-usage");
                                         return;
                                     }
 
-                                    this.save(var5.withDisplayName(var12));
-                                    this.msg().send(var3, "editor-name-set", "name", var12);
+                                    this.save(maps.withDisplayName(name));
+                                    this.msg().send(to, "editor-name-set", "name", name);
                                     break;
                                 case "check":
-                                    this.check(var3, var5);
+                                    this.check(to, maps);
                                     break;
                                 case "show":
-                                    this.show(var3, var5);
+                                    this.show(to, maps);
                                     break;
                                 case "delete":
-                                    if (!var8.equals("confirm")) {
-                                        this.msg().send(var3, "editor-delete-confirm", "map", var5.id());
+                                    if (!text.equals("confirm")) {
+                                        this.msg().send(to, "editor-delete-confirm", "map", maps.id());
                                         return;
                                     }
 
-                                    this.plugin.games().drop(var5.id());
-                                    this.plugin.maps().remove(var5.id());
-                                    this.plugin.mapStore().delete(var5.id());
-                                    this.plugin.hub().hub().filter((var1x) -> {
-                                        return var1x.doors().containsKey(var5.id());
-                                    }).ifPresent((var2x) -> {
-                                        this.plugin.hub().setHub(var2x.withoutDoor(var5.id()));
+                                    this.plugin.games().drop(maps.id());
+                                    this.plugin.maps().remove(maps.id());
+                                    this.plugin.mapStore().delete(maps.id());
+                                    this.plugin.hub().hub().filter((hub) -> {
+                                        return hub.doors().containsKey(maps.id());
+                                    }).ifPresent((hub) -> {
+                                        this.plugin.hub().setHub(hub.withoutDoor(maps.id()));
                                     });
-                                    this.msg().send(var3, "editor-deleted", "map", var5.id());
+                                    this.msg().send(to, "editor-deleted", "map", maps.id());
                                     break;
                                 default:
-                                    this.msg().send(var3, "editor-usage");
+                                    this.msg().send(to, "editor-usage");
                             }
 
                         }
@@ -220,279 +215,259 @@ public final class EditorCommand {
         }
     }
 
-    private void create(Player var1, String[] var2) {
-        if (var2.length < 4) {
-            this.msg().send(var1, "editor-usage");
+    private void create(Player to, String[] args) {
+        if (args.length < 4) {
+            this.msg().send(to, "editor-usage");
         } else {
-            String var3 = var2[2].toLowerCase(Locale.ROOT);
-            if (!MapIds.valid(var3)) {
-                this.msg().send(var1, "editor-bad-id");
-            } else if (!this.plugin.maps().containsKey(var3) && !this.plugin.builds().builder(var3).isPresent()) {
-                this.save(ArenaMap.draft(var3, join(var2, 3), var1.getWorld().getName(), feet(var1.getLocation())));
-                this.msg().send(var1, "editor-created", "map", var3);
+            String id = args[2].toLowerCase(Locale.ROOT);
+            if (!MapIds.valid(id)) {
+                this.msg().send(to, "editor-bad-id");
+            } else if (!this.plugin.maps().containsKey(id) && !this.plugin.builds().builder(id).isPresent()) {
+                this.save(ArenaMap.draft(id, join(args, 3), to.getWorld().getName(), feet(to.getLocation())));
+                this.msg().send(to, "editor-created", "map", id);
             } else {
-                this.msg().send(var1, "editor-exists", "map", var3);
+                this.msg().send(to, "editor-exists", "map", id);
             }
         }
     }
 
-    private void pageAdd(Player var1, ArenaMap var2, String var3) {
-        RayTraceResult var4 = var1.rayTraceBlocks(6.0);
-        Block var5 = var4 == null ? null : var4.getHitBlock();
-        if (var5 != null && var4.getHitBlockFace() != null && EditOps.wallFace(var4.getHitBlockFace().name())) {
-            String var6 = var4.getHitBlockFace().name();
-            if (!var5.getRelative(var4.getHitBlockFace()).getType().isAir()) {
-                this.msg().send(var1, "editor-page-blocked");
+    private void pageAdd(Player p, ArenaMap map, String hint) {
+        RayTraceResult rayTraceBlocks = p.rayTraceBlocks(6.0);
+        Block hitBlock = rayTraceBlocks == null ? null : rayTraceBlocks.getHitBlock();
+        if (hitBlock != null && rayTraceBlocks.getHitBlockFace() != null && EditOps.wallFace(rayTraceBlocks.getHitBlockFace().name())) {
+            String name = rayTraceBlocks.getHitBlockFace().name();
+            if (!hitBlock.getRelative(rayTraceBlocks.getHitBlockFace()).getType().isAir()) {
+                this.msg().send(p, "editor-page-blocked");
             } else {
-                BlockPos var7 = EditOps.front(new BlockPos(var5.getX(), var5.getY(), var5.getZ()), var6);
-                String var8 = var3.isEmpty() ? "página " + (var2.pageSpots().size() + 1) : var3;
-                ArenaMap var9 = this.save(var2.withPages(EditOps.plus(var2.pageSpots(), new PageSpot(var7, var6, var8))));
-                this.msg().send(var1, "editor-page-added", "label", var8, "count", String.valueOf(var9.pageSpots().size()));
+                BlockPos pos = EditOps.front(new BlockPos(hitBlock.getX(), hitBlock.getY(), hitBlock.getZ()), name);
+                String label = hint.isEmpty() ? "página " + (map.pageSpots().size() + 1) : hint;
+                ArenaMap save = this.save(map.withPages(EditOps.plus(map.pageSpots(), new PageSpot(pos, name, label))));
+                this.msg().send(p, "editor-page-added", "label", label, "count", String.valueOf(save.pageSpots().size()));
             }
         } else {
-            this.msg().send(var1, "editor-page-face");
+            this.msg().send(p, "editor-page-face");
         }
     }
 
-    private void corner(Player var1, ArenaMap var2, String var3, String var4, BlockPos var5) {
-        String var10000 = String.valueOf(var1.getUniqueId());
-        String var6 = var10000 + ":" + var2.id() + ":" + var3;
-        if (var4.equals("pos1")) {
-            this.pos1.put(var6, var5);
-            this.msg().send(var1, "editor-pos1");
-        } else if (!var4.equals("pos2")) {
-            this.msg().send(var1, "editor-usage");
+    private void corner(Player p, ArenaMap args, String which, String text, BlockPos pos) {
+        String id = String.valueOf(p.getUniqueId());
+        String text2 = id + ":" + args.id() + ":" + which;
+        if (text.equals("pos1")) {
+            this.pos1.put(text2, pos);
+            this.msg().send(p, "editor-pos1");
+        } else if (!text.equals("pos2")) {
+            this.msg().send(p, "editor-usage");
         } else {
-            BlockPos var7 = (BlockPos)this.pos1.get(var6);
-            if (var7 == null) {
-                this.msg().send(var1, "editor-need-pos1");
+            BlockPos pos2 = this.pos1.get(text2);
+            if (pos2 == null) {
+                this.msg().send(p, "editor-need-pos1");
             } else {
-                Zone var8 = Zone.of(var7, var5);
-                switch (var3) {
+                Zone bounds = Zone.of(pos2, pos);
+                switch (which) {
                     case "exit":
-                        this.save(var2.withExit(var8.tall(3)));
-                        this.msg().send(var1, "editor-exit-set");
+                        this.save(args.withExit(bounds.tall(3)));
+                        this.msg().send(p, "editor-exit-set");
                         break;
                     case "bounds":
-                        this.save(var2.withBounds(var8));
-                        this.msg().send(var1, "editor-bounds-set");
+                        this.save(args.withBounds(bounds));
+                        this.msg().send(p, "editor-bounds-set");
                         break;
                     default:
-                        Optional var11 = this.plugin.hub().hub();
-                        if (var11.isEmpty()) {
-                            this.msg().send(var1, "hub-missing");
+                        Optional<Hub> hub = this.plugin.hub().hub();
+                        if (hub.isEmpty()) {
+                            this.msg().send(p, "hub-missing");
                             return;
                         }
 
-                        this.plugin.hub().setHub(((Hub)var11.get()).withDoor(var2.id(), var8.tall(3)));
-                        this.msg().send(var1, "editor-door-set", "map", var2.displayName());
+                        this.plugin.hub().setHub(hub.get().withDoor(args.id(), bounds.tall(3)));
+                        this.msg().send(p, "editor-door-set", "map", args.displayName());
                 }
 
-                this.pos1.remove(var6);
+                this.pos1.remove(text2);
             }
         }
     }
 
-    private void check(Player var1, ArenaMap var2) {
-        List var3 = MapValidator.problems(var2, this.plugin.cfg().pages);
-        if (var3.isEmpty()) {
-            this.msg().send(var1, "editor-check-ok", "map", var2.displayName());
+    private void check(Player to, ArenaMap players) {
+        List<MapValidator.Problem> problems = MapValidator.problems(players, this.plugin.cfg().pages);
+        if (problems.isEmpty()) {
+            this.msg().send(to, "editor-check-ok", "map", players.displayName());
         } else {
-            this.msg().send(var1, "editor-check-header", "map", var2.displayName());
-            Iterator var4 = var3.iterator();
-
-            while(var4.hasNext()) {
-                MapValidator.Problem var5 = (MapValidator.Problem)var4.next();
-                var1.sendMessage((Component)this.msg().get(var5.key(), "count", var5.count(), "need", var5.need()));
+            this.msg().send(to, "editor-check-header", "map", players.displayName());
+            for (MapValidator.Problem problem : problems) {
+                to.sendMessage(this.msg().get(problem.key(), "count", problem.count(), "need", problem.need()));
             }
 
         }
     }
 
-    private void show(Player var1, ArenaMap var2) {
-        this.msg().send(var1, "editor-show");
-        Zone var3 = (Zone)this.plugin.hub().hub().map((var1x) -> {
-            return (Zone)var1x.doors().get(var2.id());
+    private void show(Player p, ArenaMap map) {
+        this.msg().send(p, "editor-show");
+        Zone zone = this.plugin.hub().hub().map((hub) -> {
+            return hub.doors().get(map.id());
         }).orElse(null);
-        int[] var4 = new int[]{0};
-        BukkitTask[] var5 = new BukkitTask[1];
-        var5[0] = Bukkit.getScheduler().runTaskTimer(this.plugin, (Runnable)(() -> {
-            if (var1.isOnline() && ++var4[0] <= 20) {
-                Iterator var5x = var2.spawns().iterator();
-
-                while(var5x.hasNext()) {
-                    Loc var6 = (Loc)var5x.next();
-                    dot(var1, Particle.HAPPY_VILLAGER, var6.x(), var6.y() + 0.3, var6.z(), 6);
+        int[] a = new int[]{0};
+        BukkitTask[] tasks = new BukkitTask[1];
+        tasks[0] = Bukkit.getScheduler().runTaskTimer(this.plugin, (Runnable)(() -> {
+            if (p.isOnline() && ++a[0] <= 20) {
+                for (Loc loc : map.spawns()) {
+                    dot(p, Particle.HAPPY_VILLAGER, loc.x(), loc.y() + 0.3, loc.z(), 6);
                 }
 
-                var5x = var2.pageSpots().iterator();
-
-                while(var5x.hasNext()) {
-                    PageSpot var7 = (PageSpot)var5x.next();
-                    dot(var1, Particle.END_ROD, (double)var7.pos().x() + 0.5, (double)var7.pos().y() + 0.5, (double)var7.pos().z() + 0.5, 2);
+                for (PageSpot pageSpot : map.pageSpots()) {
+                    dot(p, Particle.END_ROD, pageSpot.pos().x() + 0.5, pageSpot.pos().y() + 0.5, pageSpot.pos().z() + 0.5, 2);
                 }
 
-                var5x = var2.batterySpots().iterator();
-
-                BlockPos var8;
-                while(var5x.hasNext()) {
-                    var8 = (BlockPos)var5x.next();
-                    dot(var1, Particle.WAX_ON, (double)var8.x() + 0.5, (double)var8.y() + 0.3, (double)var8.z() + 0.5, 4);
+                for (BlockPos pos : map.batterySpots()) {
+                    dot(p, Particle.WAX_ON, pos.x() + 0.5, pos.y() + 0.3, pos.z() + 0.5, 4);
                 }
 
-                var5x = var2.gate().iterator();
-
-                while(var5x.hasNext()) {
-                    var8 = (BlockPos)var5x.next();
-                    dot(var1, Particle.FLAME, (double)var8.x() + 0.5, (double)var8.y() + 0.5, (double)var8.z() + 0.5, 3);
+                for (BlockPos pos : map.gate()) {
+                    dot(p, Particle.FLAME, pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5, 3);
                 }
 
-                if (var2.hasExit()) {
-                    outline(var1, new Zone(var2.exitMin(), var2.exitMax()));
+                if (map.hasExit()) {
+                    outline(p, new Zone(map.exitMin(), map.exitMax()));
                 }
 
-                if (var3 != null) {
-                    outline(var1, var3);
+                if (zone != null) {
+                    outline(p, zone);
                 }
 
-                border(var1, var2.bounds());
+                border(p, map.bounds());
             } else {
-                var5[0].cancel();
+                tasks[0].cancel();
             }
         }), 0L, 10L);
     }
 
-    private static void dot(Player var0, Particle var1, double var2, double var4, double var6, int var8) {
-        Location var9 = var0.getLocation();
-        if (!(Math.abs(var2 - var9.getX()) > 48.0) && !(Math.abs(var6 - var9.getZ()) > 48.0)) {
-            var0.spawnParticle(var1, var2, var4, var6, var8, 0.15, 0.15, 0.15, 0.0);
+    private static void dot(Player p, Particle kind, double x, double y, double z, int count) {
+        Location at = p.getLocation();
+        if (Math.abs(x - at.getX()) <= 48 && Math.abs(z - at.getZ()) <= 48) {
+            p.spawnParticle(kind, x, y, z, count, 0.15, 0.15, 0.15, 0.0);
         }
     }
 
-    private static void outline(Player var0, Zone var1) {
-        int var2 = var1.min().x();
-        int var3 = var1.max().x() + 1;
-        int var4 = var1.min().z();
-        int var5 = var1.max().z() + 1;
-        if ((long)(var3 - var2) * (long)(var5 - var4) <= 4000L) {
-            for(int var6 = var2; var6 <= var3; ++var6) {
-                for(int var7 = var4; var7 <= var5; ++var7) {
-                    if (var6 == var2 || var6 == var3 || var7 == var4 || var7 == var5) {
-                        dot(var0, Particle.SOUL_FIRE_FLAME, (double)var6, (double)var1.min().y() + 0.1, (double)var7, 1);
-                        dot(var0, Particle.SOUL_FIRE_FLAME, (double)var6, (double)var1.max().y() + 0.9, (double)var7, 1);
-                    }
+    private static void outline(Player p, Zone zone) {
+        int x1 = zone.min().x();
+        int x2 = zone.max().x() + 1;
+        int z1 = zone.min().z();
+        int z2 = zone.max().z() + 1;
+        if ((long) (x2 - x1) * (z2 - z1) > 4000) {
+            return;
+        }
+        for (int x = x1; x <= x2; x++) {
+            for (int z = z1; z <= z2; z++) {
+                if (x == x1 || x == x2 || z == z1 || z == z2) {
+                    dot(p, Particle.SOUL_FIRE_FLAME, x, zone.min().y() + 0.1, z, 1);
+                    dot(p, Particle.SOUL_FIRE_FLAME, x, zone.max().y() + 0.9, z, 1);
                 }
             }
-
         }
     }
 
-    private static void border(Player var0, Zone var1) {
-        double var2 = var0.getLocation().getY() + 1.2;
-
-        int var4;
-        for(var4 = var1.min().x(); var4 <= var1.max().x() + 1; var4 += 2) {
-            dot(var0, Particle.CRIT, (double)var4, var2, (double)var1.min().z(), 1);
-            dot(var0, Particle.CRIT, (double)var4, var2, (double)(var1.max().z() + 1), 1);
+    private static void border(Player p, Zone zone) {
+        double y = p.getLocation().getY() + 1.2;
+        for (int x = zone.min().x(); x <= zone.max().x() + 1; x += 2) {
+            dot(p, Particle.CRIT, x, y, zone.min().z(), 1);
+            dot(p, Particle.CRIT, x, y, zone.max().z() + 1, 1);
         }
-
-        for(var4 = var1.min().z(); var4 <= var1.max().z() + 1; var4 += 2) {
-            dot(var0, Particle.CRIT, (double)var1.min().x(), var2, (double)var4, 1);
-            dot(var0, Particle.CRIT, (double)(var1.max().x() + 1), var2, (double)var4, 1);
+        for (int z = zone.min().z(); z <= zone.max().z() + 1; z += 2) {
+            dot(p, Particle.CRIT, zone.min().x(), y, z, 1);
+            dot(p, Particle.CRIT, zone.max().x() + 1, y, z, 1);
         }
-
     }
 
-    public void hub(CommandSender var1, String[] var2) {
-        Player var3 = this.editor(var1);
-        if (var3 != null) {
-            String var4 = var2.length >= 2 ? var2[1].toLowerCase(Locale.ROOT) : "";
-            Location var5 = var3.getLocation();
-            switch (var4) {
+    public void hub(CommandSender sender, String[] texts) {
+        Player to = this.editor(sender);
+        if (to != null) {
+            String lowerCase = texts.length >= 2 ? texts[1].toLowerCase(Locale.ROOT) : "";
+            Location at = to.getLocation();
+            switch (lowerCase) {
                 case "set":
-                    Loc var12 = new Loc(var5.getX(), var5.getY(), var5.getZ(), var5.getYaw());
-                    Hub var13 = (Hub)this.plugin.hub().hub().map((var1x) -> {
-                        return var1x.withSpawn(var12);
-                    }).orElse(new Hub(var3.getWorld().getName(), var12, (Zone)null, Map.of()));
-                    this.plugin.hub().setHub(var13);
-                    this.msg().send(var3, "hub-set");
+                    Loc spawn = new Loc(at.getX(), at.getY(), at.getZ(), at.getYaw());
+                    Hub hub = this.plugin.hub().hub().map((hub2) -> {
+                        return hub2.withSpawn(spawn);
+                    }).orElse(new Hub(to.getWorld().getName(), spawn, (Zone)null, Map.of()));
+                    this.plugin.hub().setHub(hub);
+                    this.msg().send(to, "hub-set");
                     break;
                 case "exit":
-                    Optional var8 = this.plugin.hub().hub();
-                    if (var8.isEmpty()) {
-                        this.msg().send(var3, "hub-missing");
+                    Optional<Hub> found = this.plugin.hub().hub();
+                    if (found.isEmpty()) {
+                        this.msg().send(to, "hub-missing");
                         return;
                     }
 
-                    String var9 = var2.length >= 3 ? var2[2].toLowerCase(Locale.ROOT) : "";
-                    String var10 = String.valueOf(var3.getUniqueId()) + ":hub:exit";
-                    if (var9.equals("pos1")) {
-                        this.pos1.put(var10, feet(var5));
-                        this.msg().send(var3, "editor-pos1");
-                    } else if (var9.equals("pos2")) {
-                        BlockPos var11 = (BlockPos)this.pos1.remove(var10);
-                        if (var11 == null) {
-                            this.msg().send(var3, "editor-need-pos1");
+                    String text = texts.length >= 3 ? texts[2].toLowerCase(Locale.ROOT) : "";
+                    String id = String.valueOf(to.getUniqueId()) + ":hub:exit";
+                    if (text.equals("pos1")) {
+                        this.pos1.put(id, feet(at));
+                        this.msg().send(to, "editor-pos1");
+                    } else if (text.equals("pos2")) {
+                        BlockPos pos = this.pos1.remove(id);
+                        if (pos == null) {
+                            this.msg().send(to, "editor-need-pos1");
                             return;
                         }
 
-                        this.plugin.hub().setHub(((Hub)var8.get()).withExit(Zone.of(var11, feet(var5)).tall(3)));
-                        this.msg().send(var3, "hub-exit-set");
+                        this.plugin.hub().setHub(found.get().withExit(Zone.of(pos, feet(at)).tall(3)));
+                        this.msg().send(to, "hub-exit-set");
                     } else {
-                        this.msg().send(var3, "editor-usage");
+                        this.msg().send(to, "editor-usage");
                     }
                     break;
                 default:
-                    this.msg().send(var3, "editor-usage");
+                    this.msg().send(to, "editor-usage");
             }
 
         }
     }
 
-    public List<String> complete(String[] var1) {
-        ArrayList var2 = new ArrayList();
-        if (var1[0].equalsIgnoreCase("hub")) {
-            if (var1.length == 2) {
-                var2.addAll(List.of("set", "exit"));
-            } else if (var1.length == 3 && var1[1].equalsIgnoreCase("exit")) {
-                var2.addAll(List.of("pos1", "pos2"));
+    public List<String> complete(String[] texts) {
+        ArrayList<String> out = new ArrayList<>();
+        if (texts[0].equalsIgnoreCase("hub")) {
+            if (texts.length == 2) {
+                out.addAll(List.of("set", "exit"));
+            } else if (texts.length == 3 && texts[1].equalsIgnoreCase("exit")) {
+                out.addAll(List.of("pos1", "pos2"));
             }
 
-            return var2;
+            return out;
         } else {
-            if (var1.length == 2) {
-                var2.add("list");
-                var2.add("create");
-                var2.addAll(this.plugin.maps().keySet());
-            } else if (var1.length == 3 && this.plugin.maps().containsKey(var1[1].toLowerCase(Locale.ROOT))) {
-                var2.addAll(ACTIONS);
-            } else if (var1.length == 4) {
-                List var10001;
-                switch (var1[2].toLowerCase(Locale.ROOT)) {
+            if (texts.length == 2) {
+                out.add("list");
+                out.add("create");
+                out.addAll(this.plugin.maps().keySet());
+            } else if (texts.length == 3 && this.plugin.maps().containsKey(texts[1].toLowerCase(Locale.ROOT))) {
+                out.addAll(ACTIONS);
+            } else if (texts.length == 4) {
+                List list;
+                switch (texts[2].toLowerCase(Locale.ROOT)) {
                     case "spawn":
                     case "gate":
-                        var10001 = List.of("add", "clear");
+                        list = List.of("add", "clear");
                         break;
                     case "page":
                     case "battery":
-                        var10001 = List.of("add", "remove");
+                        list = List.of("add", "remove");
                         break;
                     case "exit":
                     case "bounds":
                     case "door":
-                        var10001 = List.of("pos1", "pos2");
+                        list = List.of("pos1", "pos2");
                         break;
                     case "delete":
-                        var10001 = List.of("confirm");
+                        list = List.of("confirm");
                         break;
                     default:
-                        var10001 = List.of();
+                        list = List.of();
                 }
 
-                var2.addAll(var10001);
+                out.addAll(list);
             }
 
-            return var2;
+            return out;
         }
     }
 }

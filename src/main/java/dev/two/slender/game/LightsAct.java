@@ -2,7 +2,6 @@ package dev.two.slender.game;
 
 import dev.two.slender.logic.FigureShape;
 import dev.two.slender.logic.LampChain;
-import dev.two.slender.logic.Stage;
 import dev.two.slender.map.BlockPos;
 import java.util.ArrayList;
 import java.util.List;
@@ -146,14 +145,13 @@ final class LightsAct implements OwnAct {
                 return true;
             }
         }
-        double[] c = Stage.pick(this.kit.floor.apply(this.p.getLocation()), eye.getX(), this.p.getLocation().getY(), eye.getZ(), eye.getYaw(), Stage.BLACKOUT,
-                this.rnd).stream().filter(s -> ScareKit.fits(eye.getWorld(), s) && this.kit.visible(eye, s)).findFirst().orElse(null);
-        if (c == null) {
+        Location at = this.kit.ahead(this.p, this.rnd).orElse(null);
+        if (at == null) {
             // no cabe delante: detrás, muy cerca, que lo oiga
             this.kit.breath(this.p);
             return false;
         }
-        this.reveal = new Reveal(this.kit, this.p, this.body, new Location(eye.getWorld(), c[0], c[1], c[2]), ScareKit.Sting.WAIL, tick);
+        this.reveal = new Reveal(this.kit, this.p, this.body, at, ScareKit.Sting.WAIL, tick);
         return true;
     }
 

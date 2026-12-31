@@ -7,9 +7,7 @@ import dev.two.slender.map.ArenaMap;
 import dev.two.slender.map.MapValidator;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.Map;
-import java.util.Objects;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -27,20 +25,20 @@ public final class GameManager {
     private final HubAccess hub;
     private final Map<String, ArenaMap> maps;
     private final Supplier<World> world;
-    private final Map<String, Game> games = new HashMap();
-    private final Map<UUID, Game> byPlayer = new HashMap();
+    private final Map<String, Game> games = new HashMap<>();
+    private final Map<UUID, Game> byPlayer = new HashMap<>();
     /** Integración: quien mira cada partida (el diario); null = nadie. */
     private GameObserver observer;
 
-    public GameManager(Plugin var1, SlenderConfig var2, Msg var3, Voices voices, Items var4, HubAccess var5, Map<String, ArenaMap> var6, Supplier<World> var7) {
-        this.plugin = var1;
-        this.cfg = var2;
-        this.msg = var3;
+    public GameManager(Plugin plugin, SlenderConfig cfg, Msg msg, Voices voices, Items items, HubAccess hub, Map<String, ArenaMap> maps, Supplier<World> world) {
+        this.plugin = plugin;
+        this.cfg = cfg;
+        this.msg = msg;
         this.voices = voices;
-        this.items = var4;
-        this.hub = var5;
-        this.maps = var6;
-        this.world = var7;
+        this.items = items;
+        this.hub = hub;
+        this.maps = maps;
+        this.world = world;
     }
 
     public void observer(GameObserver o) {
@@ -50,61 +48,67 @@ public final class GameManager {
         }
     }
 
-    public Optional<Game> gameOf(UUID var1) {
-        return Optional.ofNullable((Game)this.byPlayer.get(var1));
+    public Optional<Game> gameOf(UUID id) {
+        return Optional.ofNullable(this.byPlayer.get(id));
     }
 
-    public Optional<Game> game(String var1) {
-        return Optional.ofNullable((Game)this.games.get(var1));
+    public Optional<Game> game(String id) {
+        return Optional.ofNullable(this.games.get(id));
     }
 
-    public String modeName(String var1) {
-        return this.msg.raw("asim".equals(var1) ? "mode-asim" : "mode-coop");
+    public String modeName(String id) {
+        return this.msg.raw("asim".equals(id) ? "mode-asim" : "mode-coop");
     }
 
-    public void join(Player var1, String var2, String var3) {
-        UUID var4 = var1.getUniqueId();
-        Game var5 = (Game)this.byPlayer.get(var4);
-        if (var5 == null || !var5.map().id().equals(var2) && var5.acceptingPlayers()) {
-            ArenaMap var6 = (ArenaMap)this.maps.get(var2);
-            World var7 = (World)this.world.get();
-            if (var6 != null && var7 != null) {
-                if (!MapValidator.playable(var6, this.cfg.pages)) {
-                    this.msg.send(var1, "map-incomplete", "map", var6.displayName(), "id", var2);
+    public void join(Player to, String id, String usual) {
+        UUID id2 = to.getUniqueId();
+        Game game = this.byPlayer.get(id2);
+        if (game == null || !game.map().id().equals(id) && game.acceptingPlayers()) {
+            ArenaMap map = this.maps.get(id);
+            World world = this.world.get();
+            if (map != null && world != null) {
+                if (this.underConstruction(id)) {
+                    this.msg.send(to, "map-building", "map", map.displayName());
+                } else if (!MapValidator.playable(map, this.cfg.pages)) {
+                    this.msg.send(to, "map-incomplete", "map", map.displayName(), "id", id);
                 } else {
-                    Game var8 = this.gameFor(var2, var6, var7);
-                    String var9 = var8.size() != 0 && var8.mode() != null ? var8.mode().id() : null;
-                    String var10 = JoinRules.resolveMode(var9, var3);
-                    switch (JoinRules.check(var9, var3, var8.acceptingPlayers(), var8.size(), this.cfg.maxPlayers(var10))) {
+                    Game gameFor = this.gameFor(id, map, world);
+                    String asked = gameFor.size() != 0 && gameFor.mode() != null ? gameFor.mode().id() : null;
+                    String resolveMode = JoinRules.resolveMode(asked, usual);
+                    switch (JoinRules.check(asked, usual, gameFor.acceptingPlayers(), gameFor.size(), this.cfg.maxPlayers(resolveMode))) {
                         case RUNNING:
-                            this.msg.send(var1, "game-running", "map", var6.displayName());
+                            this.msg.send(to, "game-running", "map", map.displayName());
                             return;
                         case FULL:
-                            this.msg.send(var1, "game-full", "map", var6.displayName());
+                            this.msg.send(to, "game-full", "map", map.displayName());
                             return;
                         case OK_MODE_FORCED:
-                            this.msg.send(var1, "mode-forced", "mode", this.modeName(var10));
+                            this.msg.send(to, "mode-forced", "mode", this.modeName(resolveMode));
                         case OK:
                         default:
-                            if (var5 != null) {
-                                var5.leave(var4, LeaveReason.COMMAND);
+                            if (game != null) {
+                                game.leave(id2, LeaveReason.COMMAND);
                             }
 
-                            this.byPlayer.put(var4, var8);
-                            var8.join(var1, Mode.of(var10));
-                            this.msg.send(var1, "joined", "map", var6.displayName(), "mode", this.modeName(var10));
+                            this.byPlayer.put(id2, gameFor);
+                            gameFor.join(to, Mode.of(resolveMode));
+                            this.msg.send(to, "joined", "map", map.displayName(), "mode", this.modeName(resolveMode));
                     }
                 }
             } else {
-                this.msg.send(var1, "map-not-built", "map", var2);
+                this.msg.send(to, "map-not-built", "map", id);
             }
         } else {
-            this.msg.send(var1, "already-in-game");
+            this.msg.send(to, "already-in-game");
         }
     }
 
+    private boolean underConstruction(String id) {
+        return this.plugin instanceof dev.two.slender.SlenderPlugin sp && sp.builds().isBuilding(id);
+    }
+
     private Game gameFor(String id, ArenaMap map, World world) {
-        return (Game)this.games.computeIfAbsent(id, k -> {
+        return this.games.computeIfAbsent(id, k -> {
             Game g = new Game(this.plugin, this.cfg, this.msg, this.voices, this.items, this.hub, map, world, this.byPlayer::remove);
             // Terrenos: la corriente del lago (1.10.1)
             if (this.plugin instanceof dev.two.slender.SlenderPlugin sp
@@ -118,13 +122,16 @@ public final class GameManager {
 
     /**
      * Arranca una fase de LA NOCHE ENTERA en ese mapa con esos jugadores (COOP, sin cuenta atrás). Devuelve la clave del
-     * motivo si no puede: "map-not-built" o "busy" (hay una partida suelta en ese mapa).
+     * motivo si no puede: "map-not-built" o "busy" (hay una partida suelta en ese mapa, o lo están construyendo).
      */
     public Optional<String> startPhase(String mapId, List<Player> players, PhaseHooks hooks) {
-        ArenaMap map = (ArenaMap)this.maps.get(mapId);
-        World w = (World)this.world.get();
+        ArenaMap map = this.maps.get(mapId);
+        World w = this.world.get();
         if (map == null || w == null) {
             return Optional.of("map-not-built");
+        }
+        if (this.underConstruction(mapId)) {
+            return Optional.of("busy");
         }
         Game g = this.gameFor(mapId, map, w);
         if (!g.acceptingPlayers() || g.size() != 0) {
@@ -132,7 +139,7 @@ public final class GameManager {
         }
         g.hooks(hooks);
         for (Player p : players) {
-            Game other = (Game)this.byPlayer.get(p.getUniqueId());
+            Game other = this.byPlayer.get(p.getUniqueId());
             if (other != null) {
                 other.leave(p.getUniqueId(), LeaveReason.COMMAND);
             }
@@ -145,54 +152,51 @@ public final class GameManager {
         return Optional.empty();
     }
 
-    public void leave(Player var1) {
-        Game var2 = (Game)this.byPlayer.get(var1.getUniqueId());
-        if (var2 == null) {
-            this.msg.send(var1, "not-in-game");
+    public void leave(Player to) {
+        Game game = this.byPlayer.get(to.getUniqueId());
+        if (game == null) {
+            this.msg.send(to, "not-in-game");
         } else {
-            var2.leave(var1.getUniqueId(), LeaveReason.COMMAND);
-            this.msg.send(var1, "left");
+            game.leave(to.getUniqueId(), LeaveReason.COMMAND);
+            this.msg.send(to, "left");
         }
     }
 
-    public void quit(Player var1) {
-        Game var2 = (Game)this.byPlayer.get(var1.getUniqueId());
-        if (var2 != null) {
-            var2.leave(var1.getUniqueId(), LeaveReason.QUIT);
-        }
-
-    }
-
-    public void worldChanged(Player var1) {
-        Game var2 = (Game)this.byPlayer.get(var1.getUniqueId());
-        if (var2 != null) {
-            var2.leave(var1.getUniqueId(), LeaveReason.WORLD_CHANGE);
+    public void quit(Player p) {
+        Game game = this.byPlayer.get(p.getUniqueId());
+        if (game != null) {
+            game.leave(p.getUniqueId(), LeaveReason.QUIT);
         }
 
     }
 
-    public void stop(String var1) {
-        Game var2 = (Game)this.games.get(var1);
-        if (var2 != null) {
-            var2.stop();
+    public void worldChanged(Player p) {
+        Game game = this.byPlayer.get(p.getUniqueId());
+        if (game != null) {
+            game.leave(p.getUniqueId(), LeaveReason.WORLD_CHANGE);
         }
 
     }
 
-    public void drop(String var1) {
-        Game var2 = (Game)this.games.remove(var1);
-        if (var2 != null) {
-            var2.stop();
+    public void stop(String id) {
+        Game game = this.games.get(id);
+        if (game != null) {
+            game.stop();
+        }
+
+    }
+
+    public void drop(String id) {
+        Game game = this.games.remove(id);
+        if (game != null) {
+            game.stop();
         }
 
     }
 
     public void shutdown() {
-        Iterator var1 = (new ArrayList(this.games.values())).iterator();
-
-        while(var1.hasNext()) {
-            Game var2 = (Game)var1.next();
-            var2.stop();
+        for (Game game : new ArrayList<>(this.games.values())) {
+            game.stop();
         }
 
         this.games.clear();

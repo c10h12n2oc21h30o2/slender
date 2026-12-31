@@ -1,7 +1,6 @@
 package dev.two.slender.map.gen;
 
 import dev.two.slender.map.Builder;
-import java.util.Iterator;
 import java.util.List;
 import org.bukkit.Material;
 
@@ -12,93 +11,90 @@ public final class PlanPainter {
     private PlanPainter() {
     }
 
-    public static void paint(Builder var0, FloorPlan var1, int var2, PlanStyle var3) {
-        List var4 = var1.stairs();
+    public static void paint(Builder b, FloorPlan plan, int y, PlanStyle style) {
+        List<FloorPlan.Stair> stairs = plan.stairs();
 
-        int var5;
-        int var6;
-        int var7;
-        for(var5 = var1.lowest(); var5 <= var1.highest(); ++var5) {
-            for(var6 = var1.minZ(); var6 <= var1.maxZ(); ++var6) {
-                for(var7 = var1.minX(); var7 <= var1.maxX(); ++var7) {
-                    FloorPlan.Cell var8 = new FloorPlan.Cell(var5, var7, var6);
-                    if (var1.at(var8) != ' ') {
-                        cell(var0, var1, var4, var2, var3, var8);
+        int floor;
+        int z;
+        int x;
+        for(floor = plan.lowest(); floor <= plan.highest(); ++floor) {
+            for(z = plan.minZ(); z <= plan.maxZ(); ++z) {
+                for(x = plan.minX(); x <= plan.maxX(); ++x) {
+                    FloorPlan.Cell cell = new FloorPlan.Cell(floor, x, z);
+                    if (plan.at(cell) != ' ') {
+                        cell(b, plan, stairs, y, style, cell);
                     }
                 }
             }
         }
 
-        var5 = var1.storey();
+        floor = plan.storey();
 
-        for(var6 = var1.lowest(); var6 <= var1.highest(); ++var6) {
-            for(var7 = var1.minZ(); var7 <= var1.maxZ(); ++var7) {
-                for(int var10 = var1.minX(); var10 <= var1.maxX(); ++var10) {
-                    char var9 = var1.at(var6, var10, var7);
-                    if (var9 != ' ' && var9 != 'x' && var1.at(var6 + 1, var10, var7) == ' ') {
-                        var0.set(var10, var2 + (var6 + 1) * var5, var7, var3.roof(var10, var7));
+        for(z = plan.lowest(); z <= plan.highest(); ++z) {
+            for(x = plan.minZ(); x <= plan.maxZ(); ++x) {
+                for(int minX = plan.minX(); minX <= plan.maxX(); ++minX) {
+                    char at = plan.at(z, minX, x);
+                    if (at != ' ' && at != 'x' && plan.at(z + 1, minX, x) == ' ') {
+                        b.set(minX, y + (z + 1) * floor, x, style.roof(minX, x));
                     }
                 }
             }
         }
 
-        lamps(var0, var1, var2);
+        lamps(b, plan, y);
     }
 
-    public static void paintInside(Builder var0, FloorPlan var1, int var2, PlanStyle var3) {
-        List var4 = var1.stairs();
+    public static void paintInside(Builder b, FloorPlan plan, int y, PlanStyle style) {
+        List<FloorPlan.Stair> stairs = plan.stairs();
 
-        for(int var5 = var1.lowest(); var5 <= var1.highest(); ++var5) {
-            for(int var6 = var1.minZ(); var6 <= var1.maxZ(); ++var6) {
-                for(int var7 = var1.minX(); var7 <= var1.maxX(); ++var7) {
-                    FloorPlan.Cell var8 = new FloorPlan.Cell(var5, var7, var6);
-                    if (" %E".indexOf(var1.at(var8)) < 0) {
-                        cell(var0, var1, var4, var2, var3, var8);
+        for(int lowest = plan.lowest(); lowest <= plan.highest(); ++lowest) {
+            for(int minZ = plan.minZ(); minZ <= plan.maxZ(); ++minZ) {
+                for(int minX = plan.minX(); minX <= plan.maxX(); ++minX) {
+                    FloorPlan.Cell cell = new FloorPlan.Cell(lowest, minX, minZ);
+                    if (" %E".indexOf(plan.at(cell)) < 0) {
+                        cell(b, plan, stairs, y, style, cell);
                     }
                 }
             }
         }
 
-        lamps(var0, var1, var2);
+        lamps(b, plan, y);
     }
 
-    private static void lamps(Builder var0, FloorPlan var1, int var2) {
-        Iterator var3 = var1.cells('L').iterator();
-
-        while(var3.hasNext()) {
-            FloorPlan.Cell var4 = (FloorPlan.Cell)var3.next();
-            var0.set(var4.x(), var2 + var1.lampDy(var4.floor()), var4.z(), "redstone_lamp[lit=true]");
+    private static void lamps(Builder b, FloorPlan plan, int y) {
+        for (FloorPlan.Cell cell : plan.cells('L')) {
+            b.set(cell.x(), y + plan.lampDy(cell.floor()), cell.z(), "redstone_lamp[lit=true]");
         }
 
     }
 
-    private static void cell(Builder var0, FloorPlan var1, List<FloorPlan.Stair> var2, int var3, PlanStyle var4, FloorPlan.Cell var5) {
-        int var6 = var1.storey();
-        int var7 = var5.x();
-        int var8 = var5.z();
-        int var9 = var3 + var5.floor() * var6;
-        char var10 = var1.at(var5);
-        if (var10 != 'o') {
-            var0.set(var7, var9, var8, var4.floor(var5));
+    private static void cell(Builder b, FloorPlan plan, List<FloorPlan.Stair> stairs, int y, PlanStyle style, FloorPlan.Cell cell) {
+        int storey = plan.storey();
+        int x = cell.x();
+        int z = cell.z();
+        int n = y + cell.floor() * storey;
+        char at = plan.at(cell);
+        if (at != 'o') {
+            b.set(x, n, z, style.floor(cell));
         }
 
-        for(int var11 = 1; var11 < var6; ++var11) {
-            var0.set(var7, var9 + var11, var8, Material.AIR);
+        for(int i = 1; i < storey; ++i) {
+            b.set(x, n + i, z, Material.AIR);
         }
 
-        boolean var15 = outer(var1, var5);
-        int var12;
-        int var13;
-        String var16;
-        switch (var10) {
+        boolean inside = outer(plan, cell);
+        int y2;
+        int index;
+        String block;
+        switch (at) {
             case '#':
-                for(var12 = 1; var12 < var6; ++var12) {
-                    var0.set(var7, var9 + var12, var8, var4.wall(var5, var15));
+                for(y2 = 1; y2 < storey; ++y2) {
+                    b.set(x, n + y2, z, style.wall(cell, inside));
                 }
 
-                var16 = var15 ? null : var4.stripe(var5);
-                if (var16 != null) {
-                    var0.set(var7, var9 + 2, var8, var16);
+                block = inside ? null : style.stripe(cell);
+                if (block != null) {
+                    b.set(x, n + 2, z, block);
                 }
             case '.':
             case 'E':
@@ -106,102 +102,97 @@ public final class PlanPainter {
             case 'o':
                 break;
             case 'D':
-                for(var12 = 3; var12 < var6; ++var12) {
-                    var0.set(var7, var9 + var12, var8, var4.wall(var5, var15));
+                for(y2 = 3; y2 < storey; ++y2) {
+                    b.set(x, n + y2, z, style.wall(cell, inside));
                 }
 
                 return;
             case 'W':
-                boolean var10000 = alongX(var1, var5);
-                var16 = "glass_pane[" + (var10000 ? "east=true,west=true" : "north=true,south=true") + "]";
+                boolean alongX = alongX(plan, cell);
+                block = "glass_pane[" + (alongX ? "east=true,west=true" : "north=true,south=true") + "]";
 
-                for(var13 = 1; var13 < var6; ++var13) {
-                    if (var13 != 2 && var13 != 3) {
-                        var0.set(var7, var9 + var13, var8, var4.wall(var5, var15));
-                    } else if (!var0.chance(0.35)) {
-                        var0.set(var7, var9 + var13, var8, var16);
+                for(index = 1; index < storey; ++index) {
+                    if (index != 2 && index != 3) {
+                        b.set(x, n + index, z, style.wall(cell, inside));
+                    } else if (!b.chance(0.35)) {
+                        b.set(x, n + index, z, block);
                     }
                 }
 
                 return;
             case 'd':
-                var0.door(var7, var9 + 1, var8, var4.door(), doorFacing(var1, var5));
+                b.door(x, n + 1, z, style.door(), doorFacing(plan, cell));
 
-                for(var12 = 3; var12 < var6; ++var12) {
-                    var0.set(var7, var9 + var12, var8, var4.wall(var5, var15));
+                for(y2 = 3; y2 < storey; ++y2) {
+                    b.set(x, n + y2, z, style.wall(cell, inside));
                 }
 
                 return;
             case 'x':
-                if (var0.chance(0.7)) {
-                    var0.set(var7, var9 + 1, var8, (String)var0.pick("cobblestone", "gravel", "andesite", "cobblestone_slab[type=bottom]"));
+                if (b.chance(0.7)) {
+                    b.set(x, n + 1, z, b.pick("cobblestone", "gravel", "andesite", "cobblestone_slab[type=bottom]"));
                 }
                 break;
             case '~':
-                var0.set(var7, var9 + 1, var8, Material.WATER);
+                b.set(x, n + 1, z, Material.WATER);
                 break;
             default:
-                FloorPlan.Stair var18 = stairAt(var2, var5);
-                int var14;
-                if (var18 != null) {
-                    var13 = var18.index(var7, var8);
+                FloorPlan.Stair stairAt = stairAt(stairs, cell);
+                int y3;
+                if (stairAt != null) {
+                    index = stairAt.index(x, z);
 
-                    for(var14 = 1; var14 <= var13; ++var14) {
-                        var0.set(var7, var9 + var14, var8, var4.wall(var5, false));
+                    for(y3 = 1; y3 <= index; ++y3) {
+                        b.set(x, n + y3, z, style.wall(cell, false));
                     }
 
-                    int var10002 = var9 + 1 + var13;
-                    String var10004 = var4.stairs();
-                    var0.set(var7, var10002, var8, var10004 + "[facing=" + facing(var18) + ",half=bottom,shape=straight]");
+                    int y4 = n + 1 + index;
+                    String text = style.stairs();
+                    b.set(x, y4, z, text + "[facing=" + facing(stairAt) + ",half=bottom,shape=straight]");
 
-                    for(var14 = var13 + 2; var14 <= var6; ++var14) {
-                        var0.set(var7, var9 + var14, var8, Material.AIR);
+                    for(y3 = index + 2; y3 <= storey; ++y3) {
+                        b.set(x, n + y3, z, Material.AIR);
                     }
                 } else {
-                    List var17 = var4.furniture(var10);
+                    List<String> furniture = style.furniture(at);
 
-                    for(var14 = 0; var14 < var17.size() && var14 < var6 - 1; ++var14) {
-                        var0.set(var7, var9 + 1 + var14, var8, (String)var17.get(var14));
+                    for(y3 = 0; y3 < furniture.size() && y3 < storey - 1; ++y3) {
+                        b.set(x, n + 1 + y3, z, furniture.get(y3));
                     }
                 }
         }
 
     }
 
-    static boolean outer(FloorPlan var0, FloorPlan.Cell var1) {
-        return var0.at(var1.floor(), var1.x() + 1, var1.z()) == ' ' || var0.at(var1.floor(), var1.x() - 1, var1.z()) == ' ' || var0.at(var1.floor(), var1.x(), var1.z() + 1) == ' ' || var0.at(var1.floor(), var1.x(), var1.z() - 1) == ' ';
+    static boolean outer(FloorPlan plan, FloorPlan.Cell cell) {
+        return plan.at(cell.floor(), cell.x() + 1, cell.z()) == ' ' || plan.at(cell.floor(), cell.x() - 1, cell.z()) == ' ' || plan.at(cell.floor(), cell.x(), cell.z() + 1) == ' ' || plan.at(cell.floor(), cell.x(), cell.z() - 1) == ' ';
     }
 
-    static boolean alongX(FloorPlan var0, FloorPlan.Cell var1) {
-        return "#WdD%".indexOf(var0.at(var1.floor(), var1.x() - 1, var1.z())) >= 0 || "#WdD%".indexOf(var0.at(var1.floor(), var1.x() + 1, var1.z())) >= 0;
+    static boolean alongX(FloorPlan plan, FloorPlan.Cell cell) {
+        return "#WdD%".indexOf(plan.at(cell.floor(), cell.x() - 1, cell.z())) >= 0 || "#WdD%".indexOf(plan.at(cell.floor(), cell.x() + 1, cell.z())) >= 0;
     }
 
-    static String doorFacing(FloorPlan var0, FloorPlan.Cell var1) {
-        return alongX(var0, var1) ? "south" : "east";
+    static String doorFacing(FloorPlan plan, FloorPlan.Cell cell) {
+        return alongX(plan, cell) ? "south" : "east";
     }
 
-    static String facing(FloorPlan.Stair var0) {
-        if (var0.dx() == 1) {
+    static String facing(FloorPlan.Stair stair) {
+        if (stair.dx() == 1) {
             return "east";
-        } else if (var0.dx() == -1) {
+        } else if (stair.dx() == -1) {
             return "west";
         } else {
-            return var0.dz() == -1 ? "north" : "south";
+            return stair.dz() == -1 ? "north" : "south";
         }
     }
 
-    private static FloorPlan.Stair stairAt(List<FloorPlan.Stair> var0, FloorPlan.Cell var1) {
-        Iterator var2 = var0.iterator();
-
-        FloorPlan.Stair var3;
-        do {
-            if (!var2.hasNext()) {
-                return null;
+    private static FloorPlan.Stair stairAt(List<FloorPlan.Stair> stairs, FloorPlan.Cell cell) {
+        for (FloorPlan.Stair out : stairs) {
+            if (out.floor() == cell.floor() && out.contains(cell.x(), cell.z())) {
+                return out;
             }
+        }
 
-            var3 = (FloorPlan.Stair)var2.next();
-        } while(var3.floor() != var1.floor() || !var3.contains(var1.x(), var1.z()));
-
-        return var3;
+        return null;
     }
 }

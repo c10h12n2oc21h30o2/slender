@@ -7,47 +7,47 @@ public final class MapValidator {
     private MapValidator() {
     }
 
-    public static List<Problem> problems(ArenaMap var0, int var1) {
-        ArrayList var2 = new ArrayList();
-        if (var0.spawns().isEmpty()) {
-            var2.add(new Problem("check-no-spawns", "0", "1"));
+    public static List<Problem> problems(ArenaMap players, int n) {
+        ArrayList<MapValidator.Problem> out = new ArrayList<>();
+        if (players.spawns().isEmpty()) {
+            out.add(new Problem("check-no-spawns", "0", "1"));
         }
 
-        if (var0.pageSpots().size() < var1) {
-            var2.add(new Problem("check-few-pages", String.valueOf(var0.pageSpots().size()), String.valueOf(var1)));
+        if (players.pageSpots().size() < n) {
+            out.add(new Problem("check-few-pages", String.valueOf(players.pageSpots().size()), String.valueOf(n)));
         }
 
-        if (!var0.hasExit()) {
-            var2.add(new Problem("check-no-exit", "", ""));
+        if (!players.hasExit()) {
+            out.add(new Problem("check-no-exit", "", ""));
         }
 
-        long var3 = var0.spawns().stream().filter((var1x) -> {
-            return !var0.inBounds(var1x.x(), var1x.z()) || var1x.y() < (double)var0.fallY();
+        long count = players.spawns().stream().filter((loc) -> {
+            return !players.inBounds(loc.x(), loc.z()) || loc.y() < players.fallY();
         }).count();
-        if (var3 > 0L) {
-            var2.add(new Problem("check-spawn-outside", String.valueOf(var3), ""));
+        if (count > 0L) {
+            out.add(new Problem("check-spawn-outside", String.valueOf(count), ""));
         }
 
-        long var5 = var0.pageSpots().stream().filter((var1x) -> {
-            return !var0.inBounds((double)var1x.pos().x() + 0.5, (double)var1x.pos().z() + 0.5) || var1x.pos().y() < var0.fallY();
+        long count2 = players.pageSpots().stream().filter((pageSpot) -> {
+            return !players.inBounds(pageSpot.pos().x() + 0.5, pageSpot.pos().z() + 0.5) || pageSpot.pos().y() < players.fallY();
         }).count();
-        if (var5 > 0L) {
-            var2.add(new Problem("check-page-outside", String.valueOf(var5), ""));
+        if (count2 > 0L) {
+            out.add(new Problem("check-page-outside", String.valueOf(count2), ""));
         }
 
-        if (var0.hasExit() && !touchesBounds(var0)) {
-            var2.add(new Problem("check-exit-outside", "", ""));
+        if (players.hasExit() && !touchesBounds(players)) {
+            out.add(new Problem("check-exit-outside", "", ""));
         }
 
-        return var2;
+        return out;
     }
 
-    private static boolean touchesBounds(ArenaMap var0) {
-        return var0.exitMax().x() >= var0.min().x() - 1 && var0.exitMin().x() <= var0.max().x() + 1 && var0.exitMax().z() >= var0.min().z() - 1 && var0.exitMin().z() <= var0.max().z() + 1;
+    private static boolean touchesBounds(ArenaMap map) {
+        return map.exitMax().x() >= map.min().x() - 1 && map.exitMin().x() <= map.max().x() + 1 && map.exitMax().z() >= map.min().z() - 1 && map.exitMin().z() <= map.max().z() + 1;
     }
 
-    public static boolean playable(ArenaMap var0, int var1) {
-        return problems(var0, var1).isEmpty();
+    public static boolean playable(ArenaMap map, int players) {
+        return problems(map, players).isEmpty();
     }
 
     public static record Problem(String key, String count, String need) {

@@ -1,5 +1,6 @@
 package dev.two.slender.night;
 
+import dev.two.slender.night.items.Hotbar;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -39,8 +40,13 @@ public final class HeadLedger {
         return out;
     }
 
+    /** ¿Lleva ya todas las que caben en la barra? */
+    public boolean full(UUID carrier) {
+        return this.carriedBy(carrier).size() >= Hotbar.freeForHeads().size();
+    }
+
     public boolean pickUp(UUID owner, UUID carrier) {
-        if (!this.alive.contains(carrier) || !this.onGround.contains(owner)) {
+        if (!this.alive.contains(carrier) || !this.onGround.contains(owner) || this.full(carrier)) {
             return false;
         }
         this.onGround.remove(owner);

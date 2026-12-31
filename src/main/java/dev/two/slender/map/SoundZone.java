@@ -1,7 +1,6 @@
 package dev.two.slender.map;
 
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import java.util.function.DoubleSupplier;
 
@@ -15,42 +14,39 @@ public record SoundZone(BlockPos center, int radius, String sound, float volume,
         this.chance = chance;
     }
 
-    public boolean contains(double var1, double var3) {
-        double var5 = var1 - ((double)this.center.x() + 0.5);
-        double var7 = var3 - ((double)this.center.z() + 0.5);
-        return var5 * var5 + var7 * var7 <= (double)this.radius * (double)this.radius;
+    public boolean contains(double x, double y) {
+        double d = x - (this.center.x() + 0.5);
+        double d2 = y - (this.center.z() + 0.5);
+        return d * d + d2 * d2 <= (double)this.radius * (double)this.radius;
     }
 
-    public SoundZone offset(int var1, int var2, int var3) {
-        return new SoundZone(this.center.offset(var1, var2, var3), this.radius, this.sound, this.volume, this.pitch, this.chance);
+    public SoundZone offset(int x, int y, int z) {
+        return new SoundZone(this.center.offset(x, y, z), this.radius, this.sound, this.volume, this.pitch, this.chance);
     }
 
     public String serialize() {
-        String var10000 = this.center.serialize();
-        return var10000 + "|" + this.radius + "|" + this.sound + "|" + this.volume + "|" + this.pitch + "|" + this.chance;
+        String serialize = this.center.serialize();
+        return serialize + "|" + this.radius + "|" + this.sound + "|" + this.volume + "|" + this.pitch + "|" + this.chance;
     }
 
-    public static SoundZone parse(String var0) {
-        String[] var1 = var0.split("\\|");
-        if (var1.length != 6) {
-            throw new IllegalArgumentException("Zona de sonido inválida: " + var0);
+    public static SoundZone parse(String text) {
+        String[] split = text.split("\\|");
+        if (split.length != 6) {
+            throw new IllegalArgumentException("Zona de sonido inválida: " + text);
         } else {
-            return new SoundZone(BlockPos.parse(var1[0]), Integer.parseInt(var1[1]), var1[2], Float.parseFloat(var1[3]), Float.parseFloat(var1[4]), Double.parseDouble(var1[5]));
+            return new SoundZone(BlockPos.parse(split[0]), Integer.parseInt(split[1]), split[2], Float.parseFloat(split[3]), Float.parseFloat(split[4]), Double.parseDouble(split[5]));
         }
     }
 
-    public static List<SoundZone> due(List<SoundZone> var0, double var1, double var3, DoubleSupplier var5) {
-        ArrayList var6 = new ArrayList();
-        Iterator var7 = var0.iterator();
-
-        while(var7.hasNext()) {
-            SoundZone var8 = (SoundZone)var7.next();
-            if (var8.contains(var1, var3) && var5.getAsDouble() < var8.chance()) {
-                var6.add(var8);
+    public static List<SoundZone> due(List<SoundZone> seconds, double chance, double y, DoubleSupplier doubleSupplier) {
+        ArrayList<SoundZone> out = new ArrayList<>();
+        for (SoundZone soundZone : seconds) {
+            if (soundZone.contains(chance, y) && doubleSupplier.getAsDouble() < soundZone.chance()) {
+                out.add(soundZone);
             }
         }
 
-        return var6;
+        return out;
     }
 
     public BlockPos center() {

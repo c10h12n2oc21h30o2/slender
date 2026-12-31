@@ -8,7 +8,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.zip.GZIPInputStream;
@@ -17,53 +16,51 @@ public final class SchematicReader {
     private SchematicReader() {
     }
 
-    public static Schematic read(InputStream var0) throws IOException {
-        DataInputStream var1 = new DataInputStream(new BufferedInputStream(new GZIPInputStream(var0)));
-        int var2 = var1.readUnsignedByte();
-        if (var2 != 10) {
+    public static Schematic read(InputStream in) throws IOException {
+        DataInputStream dataInputStream = new DataInputStream(new BufferedInputStream(new GZIPInputStream(in)));
+        int unsignedByte = dataInputStream.readUnsignedByte();
+        if (unsignedByte != 10) {
             throw new IOException("No es NBT: la raíz no es un compuesto");
         } else {
-            var1.readUTF();
-            Map var3 = compound(var1);
-            Object var4 = var3.get("Schematic");
-            if (!(var4 instanceof Map)) {
+            dataInputStream.readUTF();
+            Map<String, Object> compound = compound(dataInputStream);
+            Object schematic = compound.get("Schematic");
+            if (!(schematic instanceof Map)) {
                 throw new IOException("Falta el compuesto 'Schematic' (solo se admite Sponge v3)");
             } else {
-                Map var5 = (Map)var4;
-                if (num(var5, "Version") != 3) {
-                    throw new IOException("Versión de schematic no admitida: " + String.valueOf(var5.get("Version")));
+                Map tag = (Map)schematic;
+                if (num(tag, "Version") != 3) {
+                    throw new IOException("Versión de schematic no admitida: " + String.valueOf(tag.get("Version")));
                 } else {
-                    int var7 = num(var5, "Width") & '\uffff';
-                    int var8 = num(var5, "Height") & '\uffff';
-                    int var9 = num(var5, "Length") & '\uffff';
-                    Object var11 = var5.get("Blocks");
-                    if (!(var11 instanceof Map)) {
+                    int width = num(tag, "Width") & '\uffff';
+                    int height = num(tag, "Height") & '\uffff';
+                    int length = num(tag, "Length") & '\uffff';
+                    Object blocks = tag.get("Blocks");
+                    if (!(blocks instanceof Map)) {
                         throw new IOException("Faltan los bloques");
                     } else {
-                        Map var10 = (Map)var11;
-                        Object var12 = var10.get("Palette");
-                        if (!(var12 instanceof Map)) {
+                        Map map = (Map)blocks;
+                        Object palette = map.get("Palette");
+                        if (!(palette instanceof Map)) {
                             throw new IOException("Falta la paleta");
                         } else {
-                            Map var17 = (Map)var12;
-                            Object var13 = var10.get("Data");
-                            if (!(var13 instanceof byte[])) {
+                            Map<?, ?> palette2 = (Map<?, ?>)palette;
+                            Object data = map.get("Data");
+                            if (!(data instanceof byte[])) {
                                 throw new IOException("Faltan los datos de bloques");
                             } else {
-                                byte[] var18 = (byte[])var13;
-                                String[] var19 = new String[var17.size()];
+                                byte[] a = (byte[])data;
+                                String[] texts = new String[palette2.size()];
 
-                                Map.Entry var15;
-                                int var16;
-                                for(Iterator var14 = var17.entrySet().iterator(); var14.hasNext(); var19[var16] = (String)var15.getKey()) {
-                                    var15 = (Map.Entry)var14.next();
-                                    var16 = ((Number)var15.getValue()).intValue();
-                                    if (var16 < 0 || var16 >= var19.length || var19[var16] != null) {
-                                        throw new IOException("Paleta con índices raros: " + var16);
+                                for (Map.Entry<?, ?> entry : palette2.entrySet()) {
+                                    int index = ((Number) entry.getValue()).intValue();
+                                    if (index < 0 || index >= texts.length || texts[index] != null) {
+                                        throw new IOException("Paleta con índices raros: " + index);
                                     }
+                                    texts[index] = (String) entry.getKey();
                                 }
 
-                                return new Schematic(var7, var8, var9, Arrays.asList(var19), varints(var18, var7 * var8 * var9));
+                                return new Schematic(width, height, length, Arrays.asList(texts), varints(a, width * height * length));
                             }
                         }
                     }
@@ -72,136 +69,136 @@ public final class SchematicReader {
         }
     }
 
-    static int[] varints(byte[] var0, int var1) throws IOException {
-        int[] var2 = new int[var1];
-        int var3 = 0;
+    static int[] varints(byte[] data, int size) throws IOException {
+        int[] out = new int[size];
+        int n = 0;
 
-        for(int var4 = 0; var4 < var1; ++var4) {
-            int var5 = 0;
-            int var6 = 0;
+        for(int i = 0; i < size; ++i) {
+            int n2 = 0;
+            int n3 = 0;
 
-            byte var7;
+            byte b;
             do {
-                if (var3 >= var0.length) {
-                    throw new IOException("Datos de bloques cortados en la celda " + var4);
+                if (n >= data.length) {
+                    throw new IOException("Datos de bloques cortados en la celda " + i);
                 }
 
-                var7 = var0[var3++];
-                var5 |= (var7 & 127) << var6;
-                var6 += 7;
-                if (var6 > 28) {
+                b = data[n++];
+                n2 |= (b & 127) << n3;
+                n3 += 7;
+                if (n3 > 28) {
                     throw new IOException("Varint demasiado largo");
                 }
-            } while((var7 & 128) != 0);
+            } while((b & 128) != 0);
 
-            var2[var4] = var5;
+            out[i] = n2;
         }
 
-        if (var3 != var0.length) {
+        if (n != data.length) {
             throw new IOException("Sobran datos de bloques");
         } else {
-            return var2;
+            return out;
         }
     }
 
-    private static int num(Map<String, Object> var0, String var1) throws IOException {
-        Object var3 = var0.get(var1);
-        if (var3 instanceof Number var2) {
-            return var2.intValue();
+    private static int num(Map<String, Object> tag, String key) throws IOException {
+        Object o = tag.get(key);
+        if (o instanceof Number number) {
+            return number.intValue();
         } else {
-            throw new IOException("Falta " + var1);
+            throw new IOException("Falta " + key);
         }
     }
 
-    private static Map<String, Object> compound(DataInputStream var0) throws IOException {
-        LinkedHashMap var1 = new LinkedHashMap();
+    private static Map<String, Object> compound(DataInputStream in) throws IOException {
+        LinkedHashMap<String, Object> out = new LinkedHashMap<>();
 
         while(true) {
-            int var2 = var0.readUnsignedByte();
-            if (var2 == 0) {
-                return var1;
+            int unsignedByte = in.readUnsignedByte();
+            if (unsignedByte == 0) {
+                return out;
             }
 
-            String var3 = var0.readUTF();
-            var1.put(var3, payload(var0, var2));
+            String utf = in.readUTF();
+            out.put(utf, payload(in, unsignedByte));
         }
     }
 
-    private static Object payload(DataInputStream var0, int var1) throws IOException {
-        Object var10000;
-        int var3;
-        switch (var1) {
+    private static Object payload(DataInputStream in, int type) throws IOException {
+        Object out;
+        int size;
+        switch (type) {
             case 1:
-                var10000 = var0.readByte();
+                out = in.readByte();
                 break;
             case 2:
-                var10000 = var0.readShort();
+                out = in.readShort();
                 break;
             case 3:
-                var10000 = var0.readInt();
+                out = in.readInt();
                 break;
             case 4:
-                var10000 = var0.readLong();
+                out = in.readLong();
                 break;
             case 5:
-                var10000 = var0.readFloat();
+                out = in.readFloat();
                 break;
             case 6:
-                var10000 = var0.readDouble();
+                out = in.readDouble();
                 break;
             case 7:
-                byte[] var8 = new byte[length(var0)];
-                var0.readFully(var8);
-                var10000 = var8;
+                byte[] a = new byte[length(in)];
+                in.readFully(a);
+                out = a;
                 break;
             case 8:
-                var10000 = var0.readUTF();
+                out = in.readUTF();
                 break;
             case 9:
-                int var7 = var0.readUnsignedByte();
-                var3 = length(var0);
-                ArrayList var4 = new ArrayList(var3);
+                int unsignedByte = in.readUnsignedByte();
+                size = length(in);
+                ArrayList<Object> list = new ArrayList<>(size);
 
-                for(int var5 = 0; var5 < var3; ++var5) {
-                    var4.add(payload(var0, var7));
+                for(int i = 0; i < size; ++i) {
+                    list.add(payload(in, unsignedByte));
                 }
 
-                var10000 = var4;
+                out = list;
                 break;
             case 10:
-                var10000 = compound(var0);
+                out = compound(in);
                 break;
             case 11:
-                int[] var6 = new int[length(var0)];
+                int[] a2 = new int[length(in)];
 
-                for(var3 = 0; var3 < var6.length; ++var3) {
-                    var6[var3] = var0.readInt();
+                for(size = 0; size < a2.length; ++size) {
+                    a2[size] = in.readInt();
                 }
 
-                var10000 = var6;
+                out = a2;
                 break;
             case 12:
-                long[] var2 = new long[length(var0)];
+                long[] a3 = new long[length(in)];
 
-                for(var3 = 0; var3 < var2.length; ++var3) {
-                    var2[var3] = var0.readLong();
+                for(size = 0; size < a3.length; ++size) {
+                    a3[size] = in.readLong();
                 }
 
-                var10000 = var2;
+                out = a3;
                 break;
             default:
-                throw new IOException("Tipo NBT desconocido: " + var1);
+                throw new IOException("Tipo NBT desconocido: " + type);
         }
 
-        return var10000;
+        return out;
     }
 
-    private static int length(DataInputStream var0) throws IOException {
-        int var1 = var0.readInt();
-        if (var1 < 0) {
+    private static int length(DataInputStream dataInputStream) throws IOException {
+        int n = dataInputStream.readInt();
+        if (n < 0) {
             throw new IOException("Longitud negativa en el NBT");
         } else {
-            return var1;
+            return n;
         }
     }
 

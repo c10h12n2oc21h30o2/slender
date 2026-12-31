@@ -8,33 +8,33 @@ public final class JoinRules {
     private JoinRules() {
     }
 
-    public static Result check(String var0, String var1, boolean var2, int var3, int var4) {
-        if (!var2) {
+    public static Result check(String a, String b, boolean inGame, int players, int max) {
+        if (!inGame) {
             return JoinRules.Result.RUNNING;
-        } else if (var3 >= var4) {
+        } else if (players >= max) {
             return JoinRules.Result.FULL;
         } else {
-            return var0 != null && var1 != null && !var0.equals(var1) ? JoinRules.Result.OK_MODE_FORCED : JoinRules.Result.OK;
+            return a != null && b != null && !a.equals(b) ? JoinRules.Result.OK_MODE_FORCED : JoinRules.Result.OK;
         }
     }
 
-    public static String resolveMode(String var0, String var1) {
-        if (var0 != null) {
-            return var0;
+    public static String resolveMode(String asked, String usual) {
+        if (asked != null) {
+            return asked;
         } else {
-            return var1 == null ? "coop" : var1;
+            return usual == null ? "coop" : usual;
         }
     }
 
-    public static String normalizeMode(String var0) {
-        if (var0 == null) {
+    public static String normalizeMode(String mode) {
+        if (mode == null) {
             return null;
         } else {
-            String var1 = Normalizer.normalize(var0, Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
-            if (var1.startsWith("coop")) {
+            String lowerCase = Normalizer.normalize(mode, Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
+            if (lowerCase.startsWith("coop")) {
                 return "coop";
             } else {
-                return !var1.startsWith("asim") && !var1.startsWith("asym") ? null : "asim";
+                return !lowerCase.startsWith("asim") && !lowerCase.startsWith("asym") ? null : "asim";
             }
         }
     }

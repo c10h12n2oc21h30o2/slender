@@ -21,36 +21,36 @@ public final class Items {
     private final NamespacedKey key;
     private final Msg msg;
 
-    public Items(Plugin var1, Msg var2) {
-        this.key = new NamespacedKey(var1, "item");
-        this.msg = var2;
+    public Items(Plugin plugin, Msg msg) {
+        this.key = new NamespacedKey(plugin, "item");
+        this.msg = msg;
     }
 
-    public ItemStack make(String var1) {
-        Material var10000;
-        switch (var1) {
-            case "flashlight" -> var10000 = Material.BLAZE_ROD;
-            case "teleport" -> var10000 = Material.ENDER_EYE;
-            case "whisper" -> var10000 = Material.ECHO_SHARD;
-            case "apparition" -> var10000 = Material.PHANTOM_MEMBRANE;
-            case "blackout" -> var10000 = Material.BLACK_DYE;
-            case "page" -> var10000 = Material.PAPER;
-            case "battery" -> var10000 = Material.COPPER_INGOT;
-            case "hub-menu" -> var10000 = Material.COMPASS;
-            case "hub-exit" -> var10000 = Material.DARK_OAK_DOOR;
-            default -> throw new IllegalArgumentException("objeto desconocido: " + var1);
+    public ItemStack make(String key) {
+        Material blazerod;
+        switch (key) {
+            case "flashlight" -> blazerod = Material.BLAZE_ROD;
+            case "teleport" -> blazerod = Material.ENDER_EYE;
+            case "whisper" -> blazerod = Material.ECHO_SHARD;
+            case "apparition" -> blazerod = Material.PHANTOM_MEMBRANE;
+            case "blackout" -> blazerod = Material.BLACK_DYE;
+            case "page" -> blazerod = Material.PAPER;
+            case "battery" -> blazerod = Material.COPPER_INGOT;
+            case "hub-menu" -> blazerod = Material.COMPASS;
+            case "hub-exit" -> blazerod = Material.DARK_OAK_DOOR;
+            default -> throw new IllegalArgumentException("objeto desconocido: " + key);
         }
 
-        Material var2 = var10000;
-        ItemStack var3 = new ItemStack(var2);
-        var3.editMeta((var2x) -> {
-            var2x.displayName(this.msg.get("item-" + var1).decoration(TextDecoration.ITALIC, false));
-            var2x.getPersistentDataContainer().set(this.key, PersistentDataType.STRING, var1);
+        Material material = blazerod;
+        ItemStack out = new ItemStack(material);
+        out.editMeta((meta) -> {
+            meta.displayName(this.msg.get("item-" + key).decoration(TextDecoration.ITALIC, false));
+            meta.getPersistentDataContainer().set(this.key, PersistentDataType.STRING, key);
         });
-        return var3;
+        return out;
     }
 
-    public String idOf(ItemStack var1) {
-        return var1 != null && !var1.getType().isAir() && var1.hasItemMeta() ? (String)var1.getItemMeta().getPersistentDataContainer().get(this.key, PersistentDataType.STRING) : null;
+    public String idOf(ItemStack item) {
+        return item != null && !item.getType().isAir() && item.hasItemMeta() ? item.getItemMeta().getPersistentDataContainer().get(this.key, PersistentDataType.STRING) : null;
     }
 }

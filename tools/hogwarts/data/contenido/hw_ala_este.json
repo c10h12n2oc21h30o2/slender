@@ -34,10 +34,10 @@
    "Despensa de tartas"
   ],
   [
-   -137,
+   -135,
    106,
-   437,
-   "NORTH",
+   434,
+   "SOUTH",
    "Estudios Muggles"
   ],
   [
@@ -55,10 +55,10 @@
    "Aula de música"
   ],
   [
-   -119,
+   -115,
    107,
-   470,
-   "SOUTH",
+   465,
+   "WEST",
    "Despacho de Burbage"
   ],
   [
@@ -69,17 +69,17 @@
    "Aula de castigo"
   ],
   [
-   -131,
+   -134,
    97,
-   449,
-   "SOUTH",
+   451,
+   "EAST",
    "Museo muggle"
   ],
   [
    -115,
    83,
    451,
-   "SOUTH",
+   "WEST",
    "Biblioteca de música"
   ],
   [
@@ -90,9 +90,9 @@
    "Baños del puente"
   ],
   [
-   -106,
-   77,
-   472,
+   -107,
+   76,
+   480,
    "NORTH",
    "Aseos"
   ],
@@ -111,16 +111,16 @@
    "Aula 11"
   ],
   [
-   -127,
-   93,
-   447,
+   -122,
+   91,
+   450,
    "SOUTH",
    "Aula de Lockhart"
   ],
   [
-   -111,
-   102,
-   489,
+   -108,
+   100,
+   487,
    "NORTH",
    "Baño de chicos"
   ]

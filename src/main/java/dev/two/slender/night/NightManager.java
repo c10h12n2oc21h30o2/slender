@@ -585,9 +585,11 @@ public final class NightManager {
         boolean changed = false;
         if (card.isPresent() && l != null && card.get() < l.pendingCards().size()) {
             dev.two.slender.night.items.RewardCard c = l.pendingCards().get(card.get());
-            dev.two.slender.night.items.RewardCards.apply(l, c, this.random);
+            Optional<dev.two.slender.night.items.FoundItem> won = dev.two.slender.night.items.RewardCards.apply(l, c, this.random);
             this.msg.send(p, "objeto-elegido", "card", this.msg.raw("objeto-carta-" + c.key())
                     .replace("{item}", this.msg.raw("objeto-" + l.house().kit().key())));
+            won.ifPresent(f -> this.msg.send(p, "objeto-tocado", "item", this.msg.raw("objeto-" + f.type().key()),
+                    "level", String.valueOf(f.level())));
             this.store.save(this.active);
             changed = true;
         }
@@ -644,6 +646,7 @@ public final class NightManager {
         }
         dev.two.slender.night.items.Loadout l = this.active == null ? null : this.active.loadouts.get(p.getUniqueId());
         if (l == null) {
+            this.msg.send(p, "objeto-sin-casa");
             return true;
         }
         String found = l.found().isEmpty() ? "-" : String.join(", ", l.found().stream()
@@ -946,16 +949,20 @@ public final class NightManager {
                 "candles", String.valueOf(s.candles), "members", String.join(", ", members), "mission", mission);
     }
 
-    /** /slender noche dar: pone un objeto guardado a un miembro (para probar). */
-    public boolean give(Player target, dev.two.slender.night.items.FoundItem f) {
+    /** /slender noche dar: pone un objeto guardado a un miembro (para probar). Devuelve el aviso de por qué no, si no puede. */
+    public Optional<String> give(Player target, dev.two.slender.night.items.FoundItem f) {
         if (this.active == null) {
-            return false;
+            return Optional.of("noche-ninguna");
         }
         dev.two.slender.night.items.Loadout l = this.active.loadouts.get(target.getUniqueId());
-        if (l == null || !l.addFound(f)) {
-            return false;
+        if (l == null) {
+            return Optional.of("objeto-no-juega");
         }
-        if (this.plugin.games().gameOf(target.getUniqueId()).isPresent()) {
+        if (!l.addFound(f)) {
+            return Optional.of("objeto-lleno-otro");
+        }
+        // en una partida suelta, a mitad de otra cosa, solo se le guarda
+        if (this.plugin.games().gameOf(target.getUniqueId()).filter(g -> g.hooks() != null).isPresent()) {
             dev.two.slender.night.items.NightItems.layout(target, l, this.msg, true);
         } else if (this.current != null) {
             // con una fase en marcha no se guarda la noche entera (lo de la fase no cuenta si se anula)
@@ -963,7 +970,7 @@ public final class NightManager {
         } else {
             this.store.save(this.active);
         }
-        return true;
+        return Optional.empty();
     }
 
     public boolean setPhase(int n) {

@@ -9,28 +9,28 @@ public record Vec3(double x, double y, double z) {
         this.z = z;
     }
 
-    public Vec3 add(Vec3 var1) {
-        return new Vec3(this.x + var1.x, this.y + var1.y, this.z + var1.z);
+    public Vec3 add(Vec3 o) {
+        return new Vec3(this.x + o.x, this.y + o.y, this.z + o.z);
     }
 
-    public Vec3 sub(Vec3 var1) {
-        return new Vec3(this.x - var1.x, this.y - var1.y, this.z - var1.z);
+    public Vec3 sub(Vec3 o) {
+        return new Vec3(this.x - o.x, this.y - o.y, this.z - o.z);
     }
 
-    public Vec3 mul(double var1) {
-        return new Vec3(this.x * var1, this.y * var1, this.z * var1);
+    public Vec3 mul(double k) {
+        return new Vec3(this.x * k, this.y * k, this.z * k);
     }
 
-    public double dot(Vec3 var1) {
-        return this.x * var1.x + this.y * var1.y + this.z * var1.z;
+    public double dot(Vec3 o) {
+        return this.x * o.x + this.y * o.y + this.z * o.z;
     }
 
     public double length() {
         return Math.sqrt(this.x * this.x + this.y * this.y + this.z * this.z);
     }
 
-    public double distance(Vec3 var1) {
-        return this.sub(var1).length();
+    public double distance(Vec3 o) {
+        return this.sub(o).length();
     }
 
     public Vec3 horizontal() {
@@ -38,26 +38,26 @@ public record Vec3(double x, double y, double z) {
     }
 
     public Vec3 normalize() {
-        double var1 = this.length();
-        return var1 < 1.0E-9 ? ZERO : new Vec3(this.x / var1, this.y / var1, this.z / var1);
+        double length = this.length();
+        return length < 1.0E-9 ? ZERO : new Vec3(this.x / length, this.y / length, this.z / length);
     }
 
-    public Vec3 rotateYaw(double var1) {
-        double var3 = Math.toRadians(var1);
-        double var5 = Math.cos(var3);
-        double var7 = Math.sin(var3);
-        return new Vec3(this.x * var5 - this.z * var7, this.y, this.z * var5 + this.x * var7);
+    public Vec3 rotateYaw(double degrees) {
+        double d = Math.toRadians(degrees);
+        double d2 = Math.cos(d);
+        double d3 = Math.sin(d);
+        return new Vec3(this.x * d2 - this.z * d3, this.y, this.z * d2 + this.x * d3);
     }
 
-    public static Vec3 fromYawPitch(float var0, float var1) {
-        double var2 = Math.toRadians((double)var0);
-        double var4 = Math.toRadians((double)var1);
-        double var6 = Math.cos(var4);
-        return new Vec3(-var6 * Math.sin(var2), -Math.sin(var4), var6 * Math.cos(var2));
+    public static Vec3 fromYawPitch(float yaw, float pitch) {
+        double d = Math.toRadians((double)yaw);
+        double pitch2 = Math.toRadians((double)pitch);
+        double z = Math.cos(pitch2);
+        return new Vec3(-z * Math.sin(d), -Math.sin(pitch2), z * Math.cos(d));
     }
 
-    public static float yawOf(Vec3 var0) {
-        return (float)Math.toDegrees(Math.atan2(-var0.x, var0.z));
+    public static float yawOf(Vec3 v) {
+        return (float)Math.toDegrees(Math.atan2(-v.x, v.z));
     }
 
     public double x() {

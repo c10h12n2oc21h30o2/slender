@@ -7,7 +7,6 @@ import dev.two.slender.map.Builder;
 import dev.two.slender.map.EditOps;
 import dev.two.slender.map.PageSpot;
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
@@ -18,180 +17,168 @@ public final class Decor {
     private Decor() {
     }
 
-    public static void signpost(Builder var0, int var1, int var2, int var3, String var4, List<String> var5) {
-        var0.fill(var1, var2 + 1, var3, var1, var2 + 3, var3, "spruce_log");
-        var0.set(var1, var2 + 4, var3, "lantern[hanging=false]");
-        BlockPos var6 = EditOps.front(new BlockPos(var1, var2 + 2, var3), var4);
-        var0.sign(var6.x(), var6.y(), var6.z(), var4.toLowerCase(Locale.ROOT), DyeColor.WHITE, (String[])var5.toArray(new String[0]));
+    public static void signpost(Builder b, int x, int y, int z, String facing, List<String> lines) {
+        b.fill(x, y + 1, z, x, y + 3, z, "spruce_log");
+        b.set(x, y + 4, z, "lantern[hanging=false]");
+        BlockPos front = EditOps.front(new BlockPos(x, y + 2, z), facing);
+        b.sign(front.x(), front.y(), front.z(), facing.toLowerCase(Locale.ROOT), DyeColor.WHITE, lines.toArray(new String[0]));
     }
 
-    public static void note(Builder var0, int var1, int var2, int var3, String var4, List<String> var5, String var6) {
-        BlockPos var7 = EditOps.front(new BlockPos(var1, var2, var3), opposite(var4));
-        var0.set(var7.x(), var7.y(), var7.z(), var6);
-        var0.sign(var1, var2, var3, var4.toLowerCase(Locale.ROOT), DyeColor.LIGHT_GRAY, (String[])var5.toArray(new String[0]));
+    public static void note(Builder b, int x, int y, int z, String facing, List<String> lines, String color) {
+        BlockPos front = EditOps.front(new BlockPos(x, y, z), opposite(facing));
+        b.set(front.x(), front.y(), front.z(), color);
+        b.sign(x, y, z, facing.toLowerCase(Locale.ROOT), DyeColor.LIGHT_GRAY, lines.toArray(new String[0]));
     }
 
-    public static String opposite(String var0) {
-        String var10000;
-        switch (var0) {
-            case "NORTH" -> var10000 = "SOUTH";
-            case "SOUTH" -> var10000 = "NORTH";
-            case "EAST" -> var10000 = "WEST";
-            case "WEST" -> var10000 = "EAST";
-            default -> throw new IllegalArgumentException("Cara no válida: " + var0);
+    public static String opposite(String facing) {
+        String text;
+        switch (facing) {
+            case "NORTH" -> text = "SOUTH";
+            case "SOUTH" -> text = "NORTH";
+            case "EAST" -> text = "WEST";
+            case "WEST" -> text = "EAST";
+            default -> throw new IllegalArgumentException("Cara no válida: " + facing);
         }
 
-        return var10000;
+        return text;
     }
 
-    public static List<BlockPos> border(Builder var0, Heightmap var1, int var2) {
-        for(int var3 = -var2; var3 <= var2; ++var3) {
-            column(var0, var1, var3, -var2, "spruce_fence[east=true,west=true]");
-            if (Math.abs(var3) > 2) {
-                column(var0, var1, var3, var2, "spruce_fence[east=true,west=true]");
+    public static List<BlockPos> border(Builder b, Heightmap heights, int margin) {
+        for(int x = -margin; x <= margin; ++x) {
+            column(b, heights, x, -margin, "spruce_fence[east=true,west=true]");
+            if (Math.abs(x) > 2) {
+                column(b, heights, x, margin, "spruce_fence[east=true,west=true]");
             }
 
-            column(var0, var1, -var2, var3, "spruce_fence[north=true,south=true]");
-            column(var0, var1, var2, var3, "spruce_fence[north=true,south=true]");
+            column(b, heights, -margin, x, "spruce_fence[north=true,south=true]");
+            column(b, heights, margin, x, "spruce_fence[north=true,south=true]");
         }
 
-        ArrayList var6 = new ArrayList();
+        ArrayList<BlockPos> out = new ArrayList<>();
 
-        for(int var4 = -2; var4 <= 2; ++var4) {
-            int var5;
-            for(var5 = 1; var5 <= 3; ++var5) {
-                var0.set(var4, var5, var2, "iron_bars[east=true,west=true]");
-                var6.add(var0.abs(var4, var5, var2));
+        for(int x = -2; x <= 2; ++x) {
+            int y;
+            for(y = 1; y <= 3; ++y) {
+                b.set(x, y, margin, "iron_bars[east=true,west=true]");
+                out.add(b.abs(x, y, margin));
             }
 
-            for(var5 = 4; var5 <= 16; ++var5) {
-                var0.set(var4, var5, var2, Material.BARRIER);
-            }
-        }
-
-        return var6;
-    }
-
-    private static void column(Builder var0, Heightmap var1, int var2, int var3, String var4) {
-        int var5 = var1.at(var2, var3);
-        var0.set(var2, var5 + 1, var3, var4);
-        var0.set(var2, var5 + 2, var3, var4);
-
-        for(int var6 = var5 + 3; var6 <= var5 + 16; ++var6) {
-            var0.set(var2, var6, var3, Material.BARRIER);
-        }
-
-    }
-
-    public static void exitRoad(Builder var0, int var1) {
-        int var2;
-        int var3;
-        for(var2 = var1 + 1; var2 <= var1 + 10; ++var2) {
-            for(var3 = -3; var3 <= 3; ++var3) {
-                var0.set(var3, 0, var2, (Material)Material.GRAVEL);
-            }
-
-            for(var3 = 1; var3 <= 14; ++var3) {
-                var0.set(-5, var3, var2, (Material)Material.BARRIER);
-                var0.set(5, var3, var2, (Material)Material.BARRIER);
+            for(y = 4; y <= 16; ++y) {
+                b.set(x, y, margin, Material.BARRIER);
             }
         }
 
-        for(var2 = -5; var2 <= 5; ++var2) {
-            for(var3 = 1; var3 <= 14; ++var3) {
-                var0.set(var2, var3, var1 + 11, Material.BARRIER);
-            }
-        }
-
-        var0.fill(0, 1, var1 + 9, 0, 2, var1 + 9, (String)"spruce_fence");
-        var0.set(0, 3, var1 + 9, (String)"lantern[hanging=false]");
+        return out;
     }
 
-    public static void board(Builder var0, List<Place> var1, String var2, String var3) {
-        board(var0, 6, 0, 61, var1, var2, var3);
-    }
+    private static void column(Builder b, Heightmap heights, int x, int z, String block) {
+        int at = heights.at(x, z);
+        b.set(x, at + 1, z, block);
+        b.set(x, at + 2, z, block);
 
-    public static void board(Builder var0, int var1, int var2, int var3, List<Place> var4, String var5, String var6) {
-        var0.fill(var1, var2 + 1, var3, var1, var2 + 3, var3 + 5, "dark_oak_planks");
-        var0.fill(var1, var2 + 4, var3 + 2, var1, var2 + 4, var3 + 3, "dark_oak_planks");
-        var0.sign(var1 - 1, var2 + 4, var3 + 2, "west", DyeColor.WHITE, var5, var6, "", "");
-        var0.sign(var1 - 1, var2 + 4, var3 + 3, "west", DyeColor.WHITE, "", "Lugares", "desde aquí", "");
-
-        for(int var7 = 0; var7 < var4.size() && var7 < 12; ++var7) {
-            Place var8 = (Place)var4.get(var7);
-            int var9 = var3 + var7 % 6;
-            int var10 = var2 + 3 - var7 / 6;
-            int var11 = var8.x() - (var1 - 1);
-            int var12 = var8.z() - var9;
-            int var10001 = var1 - 1;
-            DyeColor var10005 = DyeColor.WHITE;
-            String[] var10006 = new String[]{Signposts.line("WEST", var8.name(), var11, var12), "", null, null};
-            long var10009 = Math.round(Math.hypot((double)var11, (double)var12));
-            var10006[2] = "" + var10009 + " m";
-            var10006[3] = "";
-            var0.sign(var10001, var10, var9, "west", var10005, var10006);
+        for(int y = at + 3; y <= at + 16; ++y) {
+            b.set(x, y, z, Material.BARRIER);
         }
 
     }
 
-    public static void posts(Builder var0, Heightmap var1, List<Post> var2, Function<String, Place> var3, int var4) {
-        posts(var0, var1, var2, var3, 0, var4);
-    }
-
-    public static void posts(Builder var0, Heightmap var1, List<Post> var2, Function<String, Place> var3, int var4, int var5) {
-        Iterator var6 = var2.iterator();
-
-        while(var6.hasNext()) {
-            Post var7 = (Post)var6.next();
-            int var8 = var1.at(var7.x(), var7.z());
-            int var9 = var7.base(var1);
-            if (var9 > var8) {
-                var0.fill(var7.x(), var8 + 1, var7.z(), var7.x(), var9, var7.z(), "spruce_log");
+    public static void exitRoad(Builder b, int z) {
+        int x;
+        int y;
+        for(x = z + 1; x <= z + 10; ++x) {
+            for(y = -3; y <= 3; ++y) {
+                b.set(y, 0, x, Material.GRAVEL);
             }
 
-            ArrayList var10 = new ArrayList();
-            Iterator var11 = var7.targets().iterator();
+            for(y = 1; y <= 14; ++y) {
+                b.set(-5, y, x, Material.BARRIER);
+                b.set(5, y, x, Material.BARRIER);
+            }
+        }
 
-            while(var11.hasNext()) {
-                String var12 = (String)var11.next();
-                if (var12.equals("salida")) {
-                    var10.add(Signposts.line(var7.facing(), "Salida", var4 - var7.x(), var5 - var7.z()));
+        for(x = -5; x <= 5; ++x) {
+            for(y = 1; y <= 14; ++y) {
+                b.set(x, y, z + 11, Material.BARRIER);
+            }
+        }
+
+        b.fill(0, 1, z + 9, 0, 2, z + 9, "spruce_fence");
+        b.set(0, 3, z + 9, "lantern[hanging=false]");
+    }
+
+    public static void board(Builder b, List<Place> places, String title, String here) {
+        board(b, 6, 0, 61, places, title, here);
+    }
+
+    public static void board(Builder b, int x, int y, int z, List<Place> places, String title, String here) {
+        b.fill(x, y + 1, z, x, y + 3, z + 5, "dark_oak_planks");
+        b.fill(x, y + 4, z + 2, x, y + 4, z + 3, "dark_oak_planks");
+        b.sign(x - 1, y + 4, z + 2, "west", DyeColor.WHITE, title, here, "", "");
+        b.sign(x - 1, y + 4, z + 3, "west", DyeColor.WHITE, "", "Lugares", "desde aquí", "");
+
+        for(int i = 0; i < places.size() && i < 12; ++i) {
+            Place place = places.get(i);
+            int n = z + i % 6;
+            int y2 = y + 3 - i / 6;
+            int dx = place.x() - (x - 1);
+            int dz = place.z() - n;
+            int x2 = x - 1;
+            DyeColor white = DyeColor.WHITE;
+            String[] lines = new String[]{Signposts.line("WEST", place.name(), dx, dz), "", null, null};
+            long distance = Math.round(Math.hypot((double)dx, (double)dz));
+            lines[2] = "" + distance + " m";
+            lines[3] = "";
+            b.sign(x2, y2, n, "west", white, lines);
+        }
+
+    }
+
+    public static void posts(Builder b, Heightmap heights, List<Post> posts, Function<String, Place> places, int y) {
+        posts(b, heights, posts, places, 0, y);
+    }
+
+    public static void posts(Builder b, Heightmap heights, List<Post> posts, Function<String, Place> places, int y, int max) {
+        for (Post post : posts) {
+            int at = heights.at(post.x(), post.z());
+            int base = post.base(heights);
+            if (base > at) {
+                b.fill(post.x(), at + 1, post.z(), post.x(), base, post.z(), "spruce_log");
+            }
+
+            ArrayList<String> lines = new ArrayList<>();
+            for (String text : post.targets()) {
+                if (text.equals("salida")) {
+                    lines.add(Signposts.line(post.facing(), "Salida", y - post.x(), max - post.z()));
                 } else {
-                    Place var13 = (Place)var3.apply(var12);
-                    var10.add(Signposts.line(var7.facing(), var13.name(), var13.x() - var7.x(), var13.z() - var7.z()));
+                    Place place = places.apply(text);
+                    lines.add(Signposts.line(post.facing(), place.name(), place.x() - post.x(), place.z() - post.z()));
                 }
             }
 
-            signpost(var0, var7.x(), var9, var7.z(), var7.facing(), var10);
+            signpost(b, post.x(), base, post.z(), post.facing(), lines);
         }
 
     }
 
-    public static void notes(Builder var0, Heightmap var1, List<Note> var2, Function<String, Place> var3) {
-        Iterator var4 = var2.iterator();
-
-        while(var4.hasNext()) {
-            Note var5 = (Note)var4.next();
-            Place var6 = (Place)var3.apply(var5.place());
-            note(var0, var6.x() + var5.dx(), var1.at(var6.x(), var6.z()) + var5.dy(), var6.z() + var5.dz(), var5.facing(), var5.lines(), var5.support());
+    public static void notes(Builder b, Heightmap heights, List<Note> notes, Function<String, Place> how) {
+        for (Note note : notes) {
+            Place place = how.apply(note.place());
+            note(b, place.x() + note.dx(), heights.at(place.x(), place.z()) + note.dy(), place.z() + note.dz(), note.facing(), note.lines(), note.support());
         }
 
     }
 
-    public static List<PageSpot> pages(Builder var0, Heightmap var1, List<PageWall> var2, Function<String, Place> var3) {
-        ArrayList var4 = new ArrayList();
-        Iterator var5 = var2.iterator();
-
-        while(var5.hasNext()) {
-            PageWall var6 = (PageWall)var5.next();
-            Place var7 = (Place)var3.apply(var6.place());
-            int var8 = var7.x() + var6.dx();
-            int var9 = var1.at(var7.x(), var7.z()) + var6.dy();
-            int var10 = var7.z() + var6.dz();
-            var0.set(var8, var9, var10, var6.material());
-            var4.add(var0.pageOnWall(var8, var9, var10, var6.facing(), var6.label()));
+    public static List<PageSpot> pages(Builder b, Heightmap heights, List<PageWall> pageWalls, Function<String, Place> how) {
+        ArrayList<PageSpot> out = new ArrayList<>();
+        for (PageWall pageWall : pageWalls) {
+            Place place = how.apply(pageWall.place());
+            int x = place.x() + pageWall.dx();
+            int y = heights.at(place.x(), place.z()) + pageWall.dy();
+            int z = place.z() + pageWall.dz();
+            b.set(x, y, z, pageWall.material());
+            out.add(b.pageOnWall(x, y, z, pageWall.facing(), pageWall.label()));
         }
 
-        return var4;
+        return out;
     }
 }

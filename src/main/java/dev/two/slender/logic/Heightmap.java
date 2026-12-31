@@ -2,7 +2,6 @@ package dev.two.slender.logic;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Iterator;
 import java.util.List;
 
 public final class Heightmap {
@@ -17,10 +16,10 @@ public final class Heightmap {
     private final int[] h;
     private final byte[] tags;
 
-    public Heightmap(int var1, int var2) {
-        this.r = var1;
-        this.size = var1 * 2 + 1;
-        this.water = var2;
+    public Heightmap(int r, int water) {
+        this.r = r;
+        this.size = r * 2 + 1;
+        this.water = water;
         this.h = new int[this.size * this.size];
         this.tags = new byte[this.size * this.size];
     }
@@ -33,115 +32,112 @@ public final class Heightmap {
         return this.water;
     }
 
-    public boolean inside(int var1, int var2) {
-        return Math.abs(var1) <= this.r && Math.abs(var2) <= this.r;
+    public boolean inside(int x, int z) {
+        return Math.abs(x) <= this.r && Math.abs(z) <= this.r;
     }
 
-    private int i(int var1, int var2) {
-        return (var1 + this.r) * this.size + var2 + this.r;
+    private int i(int x, int z) {
+        return (x + this.r) * this.size + z + this.r;
     }
 
-    private int edge(int var1) {
-        return Math.max(-this.r, Math.min(this.r, var1));
+    private int edge(int v) {
+        return Math.max(-this.r, Math.min(this.r, v));
     }
 
-    public int at(int var1, int var2) {
-        return this.h[this.i(this.edge(var1), this.edge(var2))];
+    public int at(int x, int z) {
+        return this.h[this.i(this.edge(x), this.edge(z))];
     }
 
-    public void set(int var1, int var2, int var3) {
-        if (this.inside(var1, var2)) {
-            this.h[this.i(var1, var2)] = var3;
+    public void set(int x, int z, int y) {
+        if (this.inside(x, z)) {
+            this.h[this.i(x, z)] = y;
         }
 
     }
 
-    public boolean is(int var1, int var2, byte var3) {
-        return this.inside(var1, var2) && (this.tags[this.i(var1, var2)] & var3) != 0;
+    public boolean is(int x, int z, byte tag) {
+        return this.inside(x, z) && (this.tags[this.i(x, z)] & tag) != 0;
     }
 
-    public void mark(int var1, int var2, byte var3) {
-        if (this.inside(var1, var2)) {
-            byte[] var10000 = this.tags;
-            int var10001 = this.i(var1, var2);
-            var10000[var10001] |= var3;
+    public void mark(int x, int z, byte tag) {
+        if (this.inside(x, z)) {
+            byte[] tags = this.tags;
+            int i = this.i(x, z);
+            tags[i] |= tag;
         }
 
     }
 
-    private boolean fixed(int var1, int var2) {
-        return this.is(var1, var2, (byte)14);
+    private boolean fixed(int x, int z) {
+        return this.is(x, z, (byte)14);
     }
 
-    public void hills(Noise var1, double var2, int var4, double var5, double var7, int var9, int var10) {
-        for(int var11 = -this.r; var11 <= this.r; ++var11) {
-            for(int var12 = -this.r; var12 <= this.r; ++var12) {
-                int var13 = (int)Math.round(var5 + var7 * var1.fractal((double)var11, (double)var12, var2, var4));
-                this.h[this.i(var11, var12)] = Math.max(var9, Math.min(var10, var13));
+    public void hills(Noise noise, double scale, int octaves, double base, double amplitude, int min, int max) {
+        for(int x = -this.r; x <= this.r; ++x) {
+            for(int z = -this.r; z <= this.r; ++z) {
+                int y = (int)Math.round(base + amplitude * noise.fractal((double)x, (double)z, scale, octaves));
+                this.h[this.i(x, z)] = Math.max(min, Math.min(max, y));
             }
         }
 
     }
 
-    public void flatten(int var1, int var2, int var3, int var4, int var5) {
-        for(int var6 = var1 - var3 - var5; var6 <= var1 + var3 + var5; ++var6) {
-            for(int var7 = var2 - var3 - var5; var7 <= var2 + var3 + var5; ++var7) {
-                if (this.inside(var6, var7) && !this.is(var6, var7, (byte)2)) {
-                    this.blendTo(var6, var7, Math.hypot((double)(var6 - var1), (double)(var7 - var2)) - (double)var3, var4, var5);
+    public void flatten(int x, int z, int radius, int y, int blend) {
+        for(int i = x - radius - blend; i <= x + radius + blend; ++i) {
+            for(int j = z - radius - blend; j <= z + radius + blend; ++j) {
+                if (this.inside(i, j) && !this.is(i, j, (byte)2)) {
+                    this.blendTo(i, j, Math.hypot((double)(i - x), (double)(j - z)) - radius, y, blend);
                 }
             }
         }
 
     }
 
-    public void flattenRect(int var1, int var2, int var3, int var4, int var5, int var6) {
-        int var7 = Math.min(var1, var3);
-        int var8 = Math.max(var1, var3);
-        int var9 = Math.min(var2, var4);
-        int var10 = Math.max(var2, var4);
+    public void flattenRect(int x1, int z1, int x2, int z2, int y, int blend) {
+        int n = Math.min(x1, x2);
+        int x12 = Math.max(x1, x2);
+        int z12 = Math.min(z1, z2);
+        int z13 = Math.max(z1, z2);
 
-        for(int var11 = var7 - var6; var11 <= var8 + var6; ++var11) {
-            for(int var12 = var9 - var6; var12 <= var10 + var6; ++var12) {
-                if (this.inside(var11, var12) && !this.is(var11, var12, (byte)2)) {
-                    this.blendTo(var11, var12, (double)Math.max(Math.max(var7 - var11, var11 - var8), Math.max(var9 - var12, var12 - var10)), var5, var6);
+        for(int x = n - blend; x <= x12 + blend; ++x) {
+            for(int z = z12 - blend; z <= z13 + blend; ++z) {
+                if (this.inside(x, z) && !this.is(x, z, (byte)2)) {
+                    this.blendTo(x, z, (double)Math.max(Math.max(n - x, x - x12), Math.max(z12 - z, z - z13)), y, blend);
                 }
             }
         }
 
     }
 
-    private void blendTo(int var1, int var2, double var3, int var5, int var6) {
-        if (var3 <= 0.5) {
-            this.set(var1, var2, var5);
-            this.mark(var1, var2, (byte)4);
-        } else if (!(var3 > (double)var6) && !this.is(var1, var2, (byte)4)) {
-            double var7 = var3 / (double)(var6 + 1);
-            this.set(var1, var2, (int)Math.round((double)var5 + (double)(this.at(var1, var2) - var5) * var7));
+    private void blendTo(int x, int z, double outside, int y, int blend) {
+        if (outside <= 0.5) {
+            this.set(x, z, y);
+            this.mark(x, z, (byte)4);
+        } else if (!(outside > blend) && !this.is(x, z, (byte)4)) {
+            double t = outside / (blend + 1);
+            this.set(x, z, (int)Math.round(y + (this.at(x, z) - y) * t));
         }
     }
 
-    private void flood(int var1, int var2, int var3) {
-        this.set(var1, var2, var3);
-        this.tags[this.i(var1, var2)] = (byte)((this.tags[this.i(var1, var2)] | 2) & -9);
+    private void flood(int x, int z, int y) {
+        this.set(x, z, y);
+        this.tags[this.i(x, z)] = (byte)((this.tags[this.i(x, z)] | 2) & -9);
     }
 
-    public void channel(int[][] var1, int var2, int var3) {
-        Iterator var4 = samples(var1).iterator();
+    public void channel(int[][] points, int half, int depth) {
+        for (double[] a : samples(points)) {
+            int cx = (int)Math.round(a[0]);
+            int cz = (int)Math.round(a[1]);
 
-        while(var4.hasNext()) {
-            double[] var5 = (double[])var4.next();
-            int var6 = (int)Math.round(var5[0]);
-            int var7 = (int)Math.round(var5[1]);
-
-            for(int var8 = var6 - var2 - 3; var8 <= var6 + var2 + 3; ++var8) {
-                for(int var9 = var7 - var2 - 3; var9 <= var7 + var2 + 3; ++var9) {
-                    if (this.inside(var8, var9)) {
-                        double var10 = Math.hypot((double)var8 - var5[0], (double)var9 - var5[1]);
-                        if (var10 <= (double)var2 + 0.5) {
-                            this.flood(var8, var9, this.water - var3);
-                        } else if (var10 <= (double)var2 + 2.5 && !this.is(var8, var9, (byte)2) && !this.is(var8, var9, (byte)4)) {
-                            this.set(var8, var9, this.water);
-                            this.mark(var8, var9, (byte)8);
+            for(int x = cx - half - 3; x <= cx + half + 3; ++x) {
+                for(int z = cz - half - 3; z <= cz + half + 3; ++z) {
+                    if (this.inside(x, z)) {
+                        double distance = Math.hypot(x - a[0], z - a[1]);
+                        if (distance <= half + 0.5) {
+                            this.flood(x, z, this.water - depth);
+                        } else if (distance <= half + 2.5 && !this.is(x, z, (byte)2) && !this.is(x, z, (byte)4)) {
+                            this.set(x, z, this.water);
+                            this.mark(x, z, (byte)8);
                         }
                     }
                 }
@@ -150,18 +146,18 @@ public final class Heightmap {
 
     }
 
-    public void lake(int var1, int var2, int var3, int var4, int var5) {
-        for(int var6 = var1 - var3 - 3; var6 <= var1 + var3 + 3; ++var6) {
-            for(int var7 = var2 - var4 - 3; var7 <= var2 + var4 + 3; ++var7) {
-                if (this.inside(var6, var7)) {
-                    double var8 = Math.pow((double)(var6 - var1) / (double)var3, 2.0) + Math.pow((double)(var7 - var2) / (double)var4, 2.0);
-                    if (var8 <= 1.0) {
-                        this.flood(var6, var7, this.water - 1 - (int)Math.round((double)(var5 - 1) * (1.0 - var8)));
+    public void lake(int x, int z, int rx, int rz, int depth) {
+        for(int i = x - rx - 3; i <= x + rx + 3; ++i) {
+            for(int j = z - rz - 3; j <= z + rz + 3; ++j) {
+                if (this.inside(i, j)) {
+                    double pow = Math.pow((double)(i - x) / (double)rx, 2.0) + Math.pow((double)(j - z) / (double)rz, 2.0);
+                    if (pow <= 1.0) {
+                        this.flood(i, j, this.water - 1 - (int)Math.round((depth - 1) * (1.0 - pow)));
                     } else {
-                        double var10 = Math.pow((double)(var6 - var1) / (double)(var3 + 2), 2.0) + Math.pow((double)(var7 - var2) / (double)(var4 + 2), 2.0);
-                        if (var10 <= 1.0 && !this.is(var6, var7, (byte)2) && !this.is(var6, var7, (byte)4)) {
-                            this.set(var6, var7, this.water);
-                            this.mark(var6, var7, (byte)8);
+                        double d = Math.pow((double)(i - x) / (double)(rx + 2), 2.0) + Math.pow((double)(j - z) / (double)(rz + 2), 2.0);
+                        if (d <= 1.0 && !this.is(i, j, (byte)2) && !this.is(i, j, (byte)4)) {
+                            this.set(i, j, this.water);
+                            this.mark(i, j, (byte)8);
                         }
                     }
                 }
@@ -170,51 +166,51 @@ public final class Heightmap {
 
     }
 
-    public void road(int[][] var1, int var2) {
-        List var3 = samples(var1);
-        double[] var4 = new double[var3.size()];
+    public void road(int[][] points, int half) {
+        List<double[]> samples = samples(points);
+        double[] a = new double[samples.size()];
 
-        int var6;
-        int var7;
-        for(int var5 = 0; var5 < var3.size(); ++var5) {
-            var6 = (int)Math.round(((double[])var3.get(var5))[0]);
-            var7 = (int)Math.round(((double[])var3.get(var5))[1]);
-            var4[var5] = !this.is(var6, var7, (byte)2) && !this.is(var6, var7, (byte)8) ? (double)this.at(var6, var7) : (double)this.water;
+        int x;
+        int z;
+        for(int i = 0; i < samples.size(); ++i) {
+            x = (int)Math.round((samples.get(i))[0]);
+            z = (int)Math.round((samples.get(i))[1]);
+            a[i] = !this.is(x, z, (byte)2) && !this.is(x, z, (byte)8) ? (double)this.at(x, z) : (double)this.water;
         }
 
-        double[] var15 = new double[var4.length];
+        double[] a2 = new double[a.length];
 
-        int var9;
-        int var10;
-        for(var6 = 0; var6 < var4.length; ++var6) {
-            double var17 = 0.0;
-            var9 = 0;
+        int n;
+        int n2;
+        for(x = 0; x < a.length; ++x) {
+            double d = 0.0;
+            n = 0;
 
-            for(var10 = Math.max(0, var6 - 6); var10 <= Math.min(var4.length - 1, var6 + 6); ++var10) {
-                var17 += var4[var10];
-                ++var9;
+            for(n2 = Math.max(0, x - 6); n2 <= Math.min(a.length - 1, x + 6); ++n2) {
+                d += a[n2];
+                ++n;
             }
 
-            var15[var6] = var17 / (double)var9;
+            a2[x] = d / n;
         }
 
-        double[] var16 = new double[this.size * this.size];
-        Arrays.fill(var16, Double.MAX_VALUE);
+        double[] a3 = new double[this.size * this.size];
+        Arrays.fill(a3, Double.MAX_VALUE);
 
-        for(var7 = 0; var7 < var3.size(); ++var7) {
-            double[] var8 = (double[])var3.get(var7);
-            var9 = (int)Math.round(var8[0]);
-            var10 = (int)Math.round(var8[1]);
+        for(z = 0; z < samples.size(); ++z) {
+            double[] a4 = samples.get(z);
+            n = (int)Math.round(a4[0]);
+            n2 = (int)Math.round(a4[1]);
 
-            for(int var11 = var9 - var2 - 1; var11 <= var9 + var2 + 1; ++var11) {
-                for(int var12 = var10 - var2 - 1; var12 <= var10 + var2 + 1; ++var12) {
-                    if (this.inside(var11, var12)) {
-                        double var13 = Math.hypot((double)var11 - var8[0], (double)var12 - var8[1]);
-                        if (!(var13 > (double)var2 + 0.5) && !(var13 >= var16[this.i(var11, var12)])) {
-                            var16[this.i(var11, var12)] = var13;
-                            this.mark(var11, var12, (byte)1);
-                            if (!this.fixed(var11, var12)) {
-                                this.set(var11, var12, (int)Math.round(var15[var7]));
+            for(int j = n - half - 1; j <= n + half + 1; ++j) {
+                for(int k = n2 - half - 1; k <= n2 + half + 1; ++k) {
+                    if (this.inside(j, k)) {
+                        double distance = Math.hypot(j - a4[0], k - a4[1]);
+                        if (!(distance > half + 0.5) && !(distance >= a3[this.i(j, k)])) {
+                            a3[this.i(j, k)] = distance;
+                            this.mark(j, k, (byte)1);
+                            if (!this.fixed(j, k)) {
+                                this.set(j, k, (int)Math.round(a2[z]));
                             }
                         }
                     }
@@ -224,24 +220,24 @@ public final class Heightmap {
 
     }
 
-    static List<double[]> samples(int[][] var0) {
-        ArrayList var1 = new ArrayList();
+    static List<double[]> samples(int[][] points) {
+        ArrayList<double[]> out = new ArrayList<>();
 
-        for(int var2 = 0; var2 + 1 < var0.length; ++var2) {
-            double var3 = (double)var0[var2][0];
-            double var5 = (double)var0[var2][1];
-            double var7 = (double)var0[var2 + 1][0];
-            double var9 = (double)var0[var2 + 1][1];
-            int var11 = Math.max(1, (int)Math.ceil(Math.hypot(var7 - var3, var9 - var5)));
+        for(int i = 0; i + 1 < points.length; ++i) {
+            double d = (double)points[i][0];
+            double d2 = (double)points[i][1];
+            double d3 = (double)points[i + 1][0];
+            double d4 = (double)points[i + 1][1];
+            int n = Math.max(1, (int)Math.ceil(Math.hypot(d3 - d, d4 - d2)));
 
-            for(int var12 = 0; var12 < var11; ++var12) {
-                var1.add(new double[]{var3 + (var7 - var3) * (double)var12 / (double)var11, var5 + (var9 - var5) * (double)var12 / (double)var11});
+            for(int j = 0; j < n; ++j) {
+                out.add(new double[]{d + (d3 - d) * j / n, d2 + (d4 - d2) * j / n});
             }
         }
 
-        int[] var13 = var0[var0.length - 1];
-        var1.add(new double[]{(double)var13[0], (double)var13[1]});
-        return var1;
+        int[] c = points[points.length - 1];
+        out.add(new double[]{(double)c[0], (double)c[1]});
+        return out;
     }
 
     public void clampSlope() {
@@ -249,36 +245,32 @@ public final class Heightmap {
         this.relax(false);
     }
 
-    private void relax(boolean var1) {
-        boolean var2 = true;
+    private void relax(boolean all) {
+        boolean ok = true;
 
-        for(int var3 = 0; var2 && var3 < 1000; ++var3) {
-            var2 = false;
-            boolean var4 = var3 % 2 == 0;
+        for(int i = 0; ok && i < 1000; ++i) {
+            ok = false;
+            boolean ok2 = i % 2 == 0;
 
-            for(int var5 = 0; var5 < this.size; ++var5) {
-                for(int var6 = 0; var6 < this.size; ++var6) {
-                    int var7 = (var4 ? var5 : this.size - 1 - var5) - this.r;
-                    int var8 = (var4 ? var6 : this.size - 1 - var6) - this.r;
-                    if (!this.fixed(var7, var8)) {
-                        int var9 = this.h[this.i(var7, var8)];
-                        int var10 = var9;
-                        int[][] var11 = DIRS;
-                        int var12 = var11.length;
-
-                        for(int var13 = 0; var13 < var12; ++var13) {
-                            int[] var14 = var11[var13];
-                            int var15 = var7 + var14[0];
-                            int var16 = var8 + var14[1];
-                            if (this.inside(var15, var16) && !this.is(var15, var16, (byte)2)) {
-                                int var17 = this.h[this.i(var15, var16)];
-                                var10 = var1 ? Math.min(var10, var17 + 1) : Math.max(var10, var17 - 1);
+            for(int j = 0; j < this.size; ++j) {
+                for(int k = 0; k < this.size; ++k) {
+                    int x = (ok2 ? j : this.size - 1 - j) - this.r;
+                    int z = (ok2 ? k : this.size - 1 - k) - this.r;
+                    if (!this.fixed(x, z)) {
+                        int n = this.h[this.i(x, z)];
+                        int n2 = n;
+                        for (int[] c : DIRS) {
+                            int x2 = x + c[0];
+                            int z2 = z + c[1];
+                            if (this.inside(x2, z2) && !this.is(x2, z2, (byte)2)) {
+                                int n3 = this.h[this.i(x2, z2)];
+                                n2 = all ? Math.min(n2, n3 + 1) : Math.max(n2, n3 - 1);
                             }
                         }
 
-                        if (var10 != var9) {
-                            this.h[this.i(var7, var8)] = var10;
-                            var2 = true;
+                        if (n2 != n) {
+                            this.h[this.i(x, z)] = n2;
+                            ok = true;
                         }
                     }
                 }
@@ -287,23 +279,4 @@ public final class Heightmap {
 
     }
 
-    public int slopeViolations() {
-        int var1 = 0;
-
-        for(int var2 = -this.r; var2 <= this.r; ++var2) {
-            for(int var3 = -this.r; var3 <= this.r; ++var3) {
-                if (!this.is(var2, var3, (byte)2)) {
-                    if (var2 < this.r && !this.is(var2 + 1, var3, (byte)2) && Math.abs(this.at(var2, var3) - this.at(var2 + 1, var3)) > 1) {
-                        ++var1;
-                    }
-
-                    if (var3 < this.r && !this.is(var2, var3 + 1, (byte)2) && Math.abs(this.at(var2, var3) - this.at(var2, var3 + 1)) > 1) {
-                        ++var1;
-                    }
-                }
-            }
-        }
-
-        return var1;
-    }
 }

@@ -8,9 +8,9 @@ public final class SkinCapture {
     private SkinCapture() {
     }
 
-    public static Optional<ProfileProperty> signedTextures(Collection<ProfileProperty> var0) {
-        return var0.stream().filter((var0x) -> {
-            return "textures".equals(var0x.getName()) && var0x.isSigned();
+    public static Optional<ProfileProperty> signedTextures(Collection<ProfileProperty> profileProperties) {
+        return profileProperties.stream().filter((profileProperty) -> {
+            return "textures".equals(profileProperty.getName()) && profileProperty.isSigned();
         }).findFirst();
     }
 }

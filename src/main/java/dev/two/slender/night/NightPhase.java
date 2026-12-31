@@ -317,6 +317,9 @@ public final class NightPhase implements PhaseHooks {
     @Override
     public void onEnd(Game g) {
         this.solo.stop(g);
+        if (this.effects != null) {
+            this.effects.cleanup(g);
+        }
     }
 
     @Override
@@ -331,7 +334,7 @@ public final class NightPhase implements PhaseHooks {
     @Override
     public void onLeave(Game g, UUID id, Location last) {
         if (this.effects != null) {
-            this.effects.forget(id);
+            this.effects.left(id);
         }
         this.solo.stop(g);
         // si ha salido del mundo (/spawn, /home…), last está en otro mundo: las cabezas van al caldero
@@ -409,6 +412,9 @@ public final class NightPhase implements PhaseHooks {
                 g.msg().send(p, "noche-cabeza", "player", this.nameOf(owner.get()));
                 return Pickup.ALLOW;
             }
+            if (this.heads.alive(p.getUniqueId()) && this.heads.full(p.getUniqueId())) {
+                p.sendActionBar(g.msg().get("noche-cabezas-llenas"));
+            }
             return Pickup.DENY;
         }
         if (HeadItems.isCard(item.getItemStack())) {
@@ -478,9 +484,11 @@ public final class NightPhase implements PhaseHooks {
         }
         int n = is.chests() + (this.bonus == dev.two.slender.night.items.GroupBonus.EXTRA_CHEST ? 1 : 0);
         List<BlockPos> candidates = new java.util.ArrayList<>();
+        Location back = this.altar == null ? null : this.besideAltar();
         for (int i = 0; i < 400 && this.section.floorCount() > 0; i++) {
             BlockPos c = this.section.floorWorld(this.random.nextInt(this.section.floorCount()));
-            if (this.clearCell(w, c)) {
+            // ni donde aparece quien vuelve por el caldero
+            if (this.clearCell(w, c) && (back == null || Math.hypot(c.x() + 0.5 - back.getX(), c.z() + 0.5 - back.getZ()) > 2)) {
                 candidates.add(c);
             }
         }
@@ -525,16 +533,16 @@ public final class NightPhase implements PhaseHooks {
     /** Chispas en las páginas cercanas, solo para quien las ve (Ravenclaw o el voto de grupo). */
     private void sparkles(Game g) {
         boolean group = this.bonus == dev.two.slender.night.items.GroupBonus.SPARKLES;
-        List<BlockPos> spots = g.remainingPageSpots();
+        List<double[]> pages = g.remainingPages();
         for (Player p : g.aliveSurvivors()) {
             double range = dev.two.slender.night.items.Passives.sparkles(this.loadout(p.getUniqueId()), this.items(), group);
             if (range <= 0) {
                 continue;
             }
             Location at = p.getLocation();
-            for (BlockPos b : spots) {
-                if (Math.hypot(b.x() + 0.5 - at.getX(), b.z() + 0.5 - at.getZ()) <= range && Math.abs(b.y() - at.getY()) <= range) {
-                    p.spawnParticle(Particle.END_ROD, b.x() + 0.5, b.y() + 0.5, b.z() + 0.5, 6, 0.25, 0.25, 0.25, 0.005);
+            for (double[] f : pages) {
+                if (Math.hypot(f[0] - at.getX(), f[2] - at.getZ()) <= range && Math.abs(f[1] - at.getY()) <= range) {
+                    p.spawnParticle(Particle.END_ROD, f[0], f[1] + 1.5, f[2], 6, 0.25, 0.25, 0.25, 0.005);
                 }
             }
         }

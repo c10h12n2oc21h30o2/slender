@@ -6,35 +6,61 @@ import dev.two.slender.logic.IsolationTracker;
 import dev.two.slender.logic.SoloRules;
 import dev.two.slender.logic.TargetSelector;
 import dev.two.slender.logic.Vec3;
+import dev.two.slender.logic.WayOut;
 import dev.two.slender.map.ArenaMap;
 import dev.two.slender.map.SpotRules;
 import dev.two.slender.map.Zone;
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import org.bukkit.Location;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 
+/**
+ * Lo que hace Slender cuando no lo lleva nadie: a por quién va, cuándo salta a otro sitio y por dónde se acerca mientras no
+ * lo miran. Desde la 1.22 dobla las esquinas.
+ */
 public final class Director {
+    /** Cada cuántos ticks se mueve (lo llama Game) y lo que tarda en volver a pensar tras saltar. */
+    private static final int STEP_TICKS = 10;
+    /** Lo más largo que puede ser el camino hasta el objetivo (bloques). */
+    private static final double FARTHEST_WALK = 80;
+    /** Al buscar sitio entre los andables: lo que puede sobrar o faltar de la distancia que toca, y cuántos se prueban. */
+    private static final double SLACK = 4;
+    private static final int TRIES = 16;
+    /** A espaldas de quien persigue: grados desde donde mira. */
+    private static final double BEHIND = 100;
+
+    /** Lo que se nota cuando anda por el mapa (1.22). */
+    interface Passing {
+        void moved(Location from, Location to);
+    }
+
     private final SlenderConfig cfg;
     private final Voices voices;
     private final SightService sight;
     private final SlenderBody body;
     private final ArenaMap map;
     private final BiConsumer<Player, String> killer;
-    /** Más suave si la partida empezó con un solo superviviente. */
-    private final SoloRules rules;
+    /** Más suave cuantos menos queden. */
+    private final Supplier<SoloRules> rules;
+    /** Por dónde se anda; null mientras se calcula. */
+    private final Supplier<WayOut> ways;
+    private final Passing passing;
     private final IsolationTracker isolation;
+    private WayOut known;
+    private WayOut.Hunt hunt;
     private UUID target;
     private long targetSince;
     private long nextTeleport;
@@ -51,16 +77,18 @@ public final class Director {
     /** Lumos Máxima: hasta este tick Slender no aparece ni se mueve. */
     private long banishedUntil = Long.MIN_VALUE;
 
-    public Director(SlenderConfig var1, Voices voices, SightService var2, SlenderBody var3, ArenaMap var4, BiConsumer<Player, String> var5,
-            SoloRules rules) {
-        this.rules = rules;
-        this.cfg = var1;
+    Director(SlenderConfig cfg, Voices voices, SightService sight, SlenderBody body, ArenaMap map, BiConsumer<Player, String> killer,
+            Supplier<SoloRules> rules, Supplier<WayOut> ways, Passing passing) {
+        this.cfg = cfg;
         this.voices = voices;
-        this.sight = var2;
-        this.body = var3;
-        this.map = var4;
-        this.killer = var5;
-        this.isolation = new IsolationTracker(var1.isolationMinPlayersExclusive, var1.isolationRadius, var1.isolationSeconds);
+        this.sight = sight;
+        this.body = body;
+        this.map = map;
+        this.killer = killer;
+        this.rules = rules;
+        this.ways = ways;
+        this.passing = passing;
+        this.isolation = new IsolationTracker(cfg.isolationMinPlayersExclusive, cfg.isolationRadius, cfg.isolationSeconds);
     }
 
     public UUID target() {
@@ -89,7 +117,7 @@ public final class Director {
         this.lureMax = max;
     }
 
-    /** Quita el cuerpo y no lo vuelve a poner hasta untilTick (Lumos Máxima, o la ventaja al huir en solitario). */
+    /** Quita el cuerpo y no lo vuelve a poner hasta untilTick (Lumos Máxima, o la ventaja al huir con pocos). */
     public void banish(long untilTick) {
         this.banishedUntil = Math.max(this.banishedUntil, untilTick);
         if (this.body.alive()) {
@@ -123,73 +151,74 @@ public final class Director {
     }
 
     /** Coloca a Slender cerca de lureLoc, en suelo válido y sin que lo vean. */
-    private boolean placeNearLure(Player face, List<Player> players, Random r) {
+    private boolean placeNearLure(Player face, List<Player> players, Random rnd) {
         Location loc = this.lureLoc;
         this.lureLoc = null;
         if (loc == null) {
             return false;
         }
         for (int i = 0; i < 12; i++) {
-            double ang = r.nextDouble() * Math.PI * 2;
-            double d = this.lureMin + r.nextDouble() * (this.lureMax - this.lureMin);
-            Location c = loc.clone().add(Math.cos(ang) * d, 0, Math.sin(ang) * d);
-            Location g = SlenderBody.ground(c, 4, 6);
-            if (g == null || !SpotRules.allows(this.map.id(), g.getBlockX(), g.getBlockY(), g.getBlockZ())) {
-                continue;
-            }
-            if (this.sight.observedByAny(players, g.clone().add(0, 1.4, 0), g.clone().add(0, 2.3, 0))) {
+            double angle = rnd.nextDouble() * Math.PI * 2;
+            double d = this.lureMin + rnd.nextDouble() * (this.lureMax - this.lureMin);
+            Location ground = SlenderBody.ground(loc.clone().add(Math.cos(angle) * d, 0, Math.sin(angle) * d), 4, 6);
+            if (ground == null || !this.allows(ground)
+                    || this.sight.observedByAny(players, ground.clone().add(0, 1.4, 0), ground.clone().add(0, 2.3, 0))) {
                 continue;
             }
             if (!this.body.alive()) {
-                this.body.spawn(g, true);
+                this.body.spawn(ground, true);
             }
-            this.body.moveTo(g, face.getLocation());
+            this.body.moveTo(ground, face.getLocation());
             return true;
         }
         return false;
     }
 
-    public void tick(List<Player> var1, Function<UUID, SurvivorState> var2, Predicate<UUID> var3, double var4, boolean var6, long var7, Random var9) {
-        LinkedHashMap var10 = new LinkedHashMap();
-        Iterator var11 = var1.iterator();
-
-        while(var11.hasNext()) {
-            Player var12 = (Player)var11.next();
-            var10.put(var12.getUniqueId(), SightService.vec(var12.getLocation()));
-        }
-
-        this.isolation.update(var10, 0.5);
-        if (this.suspended || this.banished(var7)) {
+    /**
+     * Cada {@value #STEP_TICKS} ticks.
+     *
+     * @param dormant aún no aparece (el primer minuto, mientras no cojan ninguna página)
+     */
+    void tick(List<Player> players, Function<UUID, SurvivorState> states, Predicate<UUID> lit, double aggression, boolean dormant,
+            long tick, Random rnd) {
+        Map<UUID, Vec3> places = new LinkedHashMap<>();
+        players.forEach(p -> places.put(p.getUniqueId(), SightService.vec(p.getLocation())));
+        this.isolation.update(places, STEP_TICKS / 20.0);
+        if (this.suspended || this.banished(tick) || players.isEmpty() || dormant) {
             return;
         }
-        if (!var1.isEmpty() && !var6) {
-            Player var13 = this.pickTarget(var1, var2, var3, var7, var9);
-            if (var13 != null) {
-                if (!this.body.alive()) {
-                    if (this.placeNearLure(var13, var1, var9) || this.appear(var13, var1, var4, var9)) {
-                        this.nextTeleport = var7 + ticks(DirectorMath.teleportIntervalSeconds(var4));
-                    }
-
-                } else {
-                    boolean var14 = this.sight.observedByAny(var1, this.body.center(), this.body.head());
-                    this.creak(var1, var14, var7);
-                    if (!var14 && var7 >= this.nextTeleport) {
-                        if (!this.placeNearLure(var13, var1, var9)) {
-                            this.teleport(var13, var1, var4, var9);
-                        }
-                        this.nextTeleport = var7 + ticks(DirectorMath.teleportIntervalSeconds(var4));
-                    } else if (!var14) {
-                        this.creep(var13, var4);
-                    }
-
-                    this.body.moveTo(this.body.location(), var13.getLocation());
-                    if (this.body.location().distance(var13.getLocation()) < this.cfg.catchDistance && this.sight.lineOfSight(this.body.head(), var13.getEyeLocation())) {
-                        this.killer.accept(var13, "caught");
-                    }
-
-                }
-            }
+        Player prey = this.pickTarget(players, states, lit, tick, rnd);
+        if (prey == null) {
+            return;
         }
+        long pause = Math.round(DirectorMath.teleportIntervalSeconds(aggression) * 20);
+        if (!this.body.alive()) {
+            if (this.placeNearLure(prey, players, rnd) || this.appear(prey, players, aggression, rnd)) {
+                this.nextTeleport = tick + pause;
+            }
+            return;
+        }
+        boolean observed = this.observed(players);
+        this.creak(players, observed, tick);
+        if (!observed && tick >= this.nextTeleport) {
+            if (!this.placeNearLure(prey, players, rnd)) {
+                this.teleport(prey, players, aggression, rnd);
+            }
+            this.nextTeleport = tick + pause;
+        } else if (!observed) {
+            this.approach(prey, DirectorMath.creepSpeedPerTick(aggression) * STEP_TICKS);
+        }
+        this.body.moveTo(this.body.location(), prey.getLocation());
+        if (this.reaches(prey)) {
+            this.killer.accept(prey, "caught");
+        }
+    }
+
+    /** ¿Lo tiene a mano, sin pared por medio? Bajo un techo bajo tiene la cabeza dentro: entonces cuenta el pecho (1.22). */
+    public boolean reaches(Player prey) {
+        Location at = this.body.location();
+        return at.distance(prey.getLocation()) < this.cfg.catchDistance && (this.sight.lineOfSight(this.body.head(), prey.getEyeLocation())
+                || this.sight.lineOfSight(at.add(0, 1.2, 0), prey.getEyeLocation()));
     }
 
     /** Cruje al quedarse quieto porque lo miran y al echar a andar otra vez: se sabe que sigue ahí sin verlo (1.17). */
@@ -208,161 +237,169 @@ public final class Director {
         }
     }
 
-    private static long ticks(double var0) {
-        return Math.round(var0 * 20.0);
+    private Player pickTarget(List<Player> players, Function<UUID, SurvivorState> states, Predicate<UUID> lit, long tick, Random rnd) {
+        Optional<Player> lured = find(players, this.lureTarget);
+        if (lured.isPresent()) {
+            this.target = this.lureTarget;
+            this.targetSince = tick;
+            return lured.get();
+        }
+        Optional<UUID> alone = this.isolation.priorityTarget();
+        if (TargetSelector.shouldRetarget(this.target, find(players, this.target).isPresent(), (tick - this.targetSince) / 20.0, alone)) {
+            List<TargetSelector.Candidate> candidates = new ArrayList<>();
+            for (Player p : players) {
+                UUID id = p.getUniqueId();
+                SurvivorState state = states.apply(id);
+                candidates.add(new TargetSelector.Candidate(id, state == null ? 0 : state.pages, lit.test(id), this.isolation.isIsolated(id)));
+            }
+            this.target = alone.or(() -> TargetSelector.pick(candidates, rnd)).orElse(null);
+            this.targetSince = tick;
+        }
+        return find(players, this.target).orElse(null);
     }
 
-    private Player pickTarget(List<Player> var1, Function<UUID, SurvivorState> var2, Predicate<UUID> var3, long var4, Random var6) {
-        if (this.lureTarget != null) {
-            for (Player p : var1) {
-                if (p.getUniqueId().equals(this.lureTarget)) {
-                    this.target = this.lureTarget;
-                    this.targetSince = var4;
-                    return p;
-                }
-            }
-        }
-        Optional var7 = this.isolation.priorityTarget();
-        boolean var8 = this.target != null && var1.stream().anyMatch((var1x) -> {
-            return var1x.getUniqueId().equals(this.target);
-        });
-        if (TargetSelector.shouldRetarget(this.target, var8, (double)(var4 - this.targetSince) / 20.0, var7)) {
-            ArrayList var9 = new ArrayList();
-            Iterator var10 = var1.iterator();
-
-            while(var10.hasNext()) {
-                Player var11 = (Player)var10.next();
-                SurvivorState var12 = (SurvivorState)var2.apply(var11.getUniqueId());
-                var9.add(new TargetSelector.Candidate(var11.getUniqueId(), var12 == null ? 0 : var12.pages, var3.test(var11.getUniqueId()), this.isolation.isIsolated(var11.getUniqueId())));
-            }
-
-            this.target = (UUID)var7.orElseGet(() -> {
-                return (UUID)TargetSelector.pick(var9, var6).orElse(null);
-            });
-            this.targetSince = var4;
-        }
-
-        Iterator var14 = var1.iterator();
-
-        Player var13;
-        do {
-            if (!var14.hasNext()) {
-                return null;
-            }
-
-            var13 = (Player)var14.next();
-        } while(!var13.getUniqueId().equals(this.target));
-
-        return var13;
+    private static Optional<Player> find(List<Player> players, UUID id) {
+        return players.stream().filter(p -> p.getUniqueId().equals(id)).findFirst();
     }
 
     private DirectorMath.Bounds bounds() {
-        Zone var1 = this.map.roamArea();
-        return new DirectorMath.Bounds((double)var1.min().x(), (double)var1.min().z(), (double)var1.max().x(), (double)var1.max().z());
+        Zone roam = this.map.roamArea();
+        return new DirectorMath.Bounds(roam.min().x(), roam.min().z(), roam.max().x(), roam.max().z());
     }
 
-    private Location hiddenSpot(Player var1, List<Player> var2, double var3, Random var5) {
-        World var6 = var1.getWorld();
-        Vec3 var7 = SightService.dir(var1.getEyeLocation());
-        double var8 = this.body.alive() ? this.body.height() : 2.6;
-        int var10 = var1.getLocation().getBlockY();
-        Location var11 = null;
-        Iterator var12 = DirectorMath.teleportCandidates(SightService.vec(var1.getLocation()), var7, var3, 24, 100.0, var5, this.bounds()).iterator();
+    private boolean allows(Location at) {
+        return SpotRules.allows(this.map.id(), at.getBlockX(), at.getBlockY(), at.getBlockZ());
+    }
 
-        while(true) {
-            Location var14;
-            int var15;
-            do {
-                do {
-                    do {
-                        if (!var12.hasNext()) {
-                            return var11;
-                        }
+    /** Un sitio a esa distancia, a su espalda y sin que nadie lo vea llegar; mejor a su misma altura. */
+    private Location hiddenSpot(Player prey, List<Player> players, double distance, Random rnd) {
+        Location at = prey.getLocation();
+        Vec3 view = SightService.dir(prey.getEyeLocation());
+        Location otherLevel = null;
+        for (Vec3 c : DirectorMath.teleportCandidates(SightService.vec(at), view, distance, 24, BEHIND, rnd, this.bounds())) {
+            // fuera del suelo al que llegan los jugadores (tras un derrumbe, dentro de roca) no sirve de nada
+            Location ground = SlenderBody.ground(new Location(prey.getWorld(), c.x(), c.y(), c.z()), 6, 8);
+            if (ground == null || !this.allows(ground)) {
+                continue;
+            }
+            int rank = DirectorMath.levelRank(at.getBlockY(), ground.getBlockY());
+            if (rank < 0 || rank == 1 && otherLevel != null || this.seenAt(players, ground)) {
+                continue;
+            }
+            if (rank == 0) {
+                return ground;
+            }
+            otherLevel = ground;
+        }
+        return otherLevel != null ? otherLevel : this.walkableSpot(prey, players, distance, view, rnd);
+    }
 
-                        Vec3 var13 = (Vec3)var12.next();
-                        var14 = SlenderBody.ground(new Location(var6, var13.x(), var13.y(), var13.z()), 6, 8);
-                        // fuera del suelo al que llegan los jugadores (tras un derrumbe, dentro de roca) no sirve de nada
-                    } while(var14 == null || !SpotRules.allows(this.map.id(), var14.getBlockX(), var14.getBlockY(), var14.getBlockZ()));
-
-                    var15 = DirectorMath.levelRank(var10, var14.getBlockY());
-                } while(var15 < 0);
-            } while(var15 == 1 && var11 != null);
-
-            if (!this.sight.observedByAny(var2, var14.clone().add(0.0, var8 * 0.55, 0.0), var14.clone().add(0.0, var8 * 0.9, 0.0))) {
-                if (var15 == 0) {
-                    return var14;
-                }
-
-                var11 = var14;
+    /** Entre pasillos casi nada cae justo a esa distancia: entonces, uno de los sitios por los que se anda (1.22). */
+    private Location walkableSpot(Player prey, List<Player> players, double distance, Vec3 view, Random rnd) {
+        WayOut way = this.ways.get();
+        if (way == null) {
+            return null;
+        }
+        Location at = prey.getLocation();
+        List<double[]> ring = DirectorMath.ring(way.around(at.getX(), at.getY(), at.getZ(), distance + SLACK), SightService.vec(at), view,
+                distance - SLACK, BEHIND, this.bounds(), rnd);
+        for (double[] c : ring.subList(0, Math.min(TRIES, ring.size()))) {
+            Location spot = new Location(prey.getWorld(), c[0], c[1], c[2]);
+            if (this.allows(spot) && !this.seenAt(players, spot)) {
+                return spot;
             }
         }
+        return null;
     }
 
-    private boolean appear(Player var1, List<Player> var2, double var3, Random var5) {
-        Location var6 = this.hiddenSpot(var1, var2, this.distance(var3), var5);
-        if (var6 == null) {
-            var6 = this.hiddenSpot(var1, var2, 30.0, var5);
-        }
+    private boolean seenAt(List<Player> players, Location feet) {
+        double height = this.body.alive() ? this.body.height() : 2.6;
+        return this.sight.observedByAny(players, feet.clone().add(0, height * 0.55, 0), feet.clone().add(0, height * 0.9, 0));
+    }
 
-        if (var6 == null) {
+    private boolean appear(Player prey, List<Player> players, double aggression, Random rnd) {
+        Location spot = this.hiddenSpot(prey, players, this.distance(aggression), rnd);
+        if (spot == null) {
+            spot = this.hiddenSpot(prey, players, 30.0, rnd);
+        }
+        if (spot == null) {
             return false;
-        } else {
-            this.body.spawn(var6, true);
-            this.body.moveTo(var6, var1.getLocation());
+        }
+        this.body.spawn(spot, true);
+        this.body.moveTo(spot, prey.getLocation());
+        this.lureUsed();
+        return true;
+    }
+
+    private void teleport(Player prey, List<Player> players, double aggression, Random rnd) {
+        if (rnd.nextDouble() < DirectorMath.frontAppearChance(aggression, this.rules.get()) && this.inFront(prey, rnd)) {
+            return;
+        }
+        Location spot = this.hiddenSpot(prey, players, this.distance(aggression), rnd);
+        if (spot != null) {
+            this.body.moveTo(spot, prey.getLocation());
             this.lureUsed();
-            return true;
         }
     }
 
-    private void teleport(Player var1, List<Player> var2, double var3, Random var5) {
-        if (var5.nextDouble() < DirectorMath.frontAppearChance(var3, this.rules)) {
-            Vec3 var6 = DirectorMath.frontPosition(SightService.vec(var1.getLocation()), SightService.dir(var1.getEyeLocation()), 4.0 + var5.nextDouble() * 2.0);
-            Location var7 = SlenderBody.ground(new Location(var1.getWorld(), var6.x(), var6.y(), var6.z()), 3, 4);
-            boolean var8 = var7 != null && DirectorMath.levelRank(var1.getLocation().getBlockY(), var7.getBlockY()) == 0;
-            if (var8 && this.map.inBounds(var7.getX(), var7.getZ()) && this.sight.lineOfSight(var1.getEyeLocation(), var7.clone().add(0.0, 1.5, 0.0))) {
-                this.body.moveTo(var7, var1.getLocation());
-                this.voices.hush(var1);
-                if (!this.voices.with(var1, SoundCategory.HOSTILE, "golpe.1", Voices.FULL)) {
-                    var1.playSound(var1.getLocation(), Sound.ENTITY_ELDER_GUARDIAN_CURSE, SoundCategory.HOSTILE, 1F, 0.6F);
-                    var1.playSound(var1.getLocation(), Sound.BLOCK_END_PORTAL_SPAWN, SoundCategory.HOSTILE, 0.5F, 1.3F);
-                }
-                return;
-            }
+    /** De golpe, a cuatro o seis bloques de su cara. */
+    private boolean inFront(Player prey, Random rnd) {
+        Location at = prey.getLocation();
+        Vec3 ahead = DirectorMath.frontPosition(SightService.vec(at), SightService.dir(prey.getEyeLocation()), 4.0 + rnd.nextDouble() * 2.0);
+        Location spot = SlenderBody.ground(new Location(prey.getWorld(), ahead.x(), ahead.y(), ahead.z()), 3, 4);
+        if (spot == null || DirectorMath.levelRank(at.getBlockY(), spot.getBlockY()) != 0 || !this.map.inBounds(spot.getX(), spot.getZ())
+                || !this.sight.lineOfSight(prey.getEyeLocation(), spot.clone().add(0, 1.5, 0))) {
+            return false;
         }
-
-        Location var9 = this.hiddenSpot(var1, var2, this.distance(var3), var5);
-        if (var9 != null) {
-            this.body.moveTo(var9, var1.getLocation());
-            this.lureUsed();
+        this.body.moveTo(spot, at);
+        this.voices.hush(prey);
+        if (!this.voices.with(prey, SoundCategory.HOSTILE, "golpe.1", Voices.FULL)) {
+            prey.playSound(at, Sound.ENTITY_ELDER_GUARDIAN_CURSE, SoundCategory.HOSTILE, 1F, 0.6F);
+            prey.playSound(at, Sound.BLOCK_END_PORTAL_SPAWN, SoundCategory.HOSTILE, 0.5F, 1.3F);
         }
-
+        return true;
     }
 
-    private void creep(Player var1, double var2) {
-        World var4 = var1.getWorld();
-        Location var5 = this.body.location();
-        Location var6 = null;
+    /** Se acerca esos bloques: por el camino, doblando las esquinas (1.22), y si no lo hay, en línea recta hasta donde pueda. */
+    public void approach(Player prey, double blocks) {
+        Location from = this.body.location();
+        Location to = this.alongTheWay(from, prey.getLocation(), blocks).orElseGet(() -> this.straight(from, prey.getLocation(), blocks));
+        if (to != null) {
+            this.passing.moved(from, to);
+            this.body.moveTo(to, prey.getLocation());
+        }
+    }
 
-        Location var10;
-        for(Iterator var7 = DirectorMath.subSteps(SightService.vec(var5), SightService.vec(var1.getLocation()), DirectorMath.creepSpeedPerTick(var2) * 10.0, 0.5).iterator(); var7.hasNext(); var6 = var10) {
-            Vec3 var8 = (Vec3)var7.next();
-            Location var9 = SlenderBody.ground(new Location(var4, var8.x(), var5.getY(), var8.z()), 1, 2);
-            if (var9 == null) {
+    private Optional<Location> alongTheWay(Location from, Location goal, double blocks) {
+        WayOut way = this.cfg.roundCorners ? this.ways.get() : null;
+        if (way == null) {
+            return Optional.empty();
+        }
+        if (way != this.known) {
+            this.known = way;
+            this.hunt = way.hunt();
+        }
+        return this.hunt.step(from.getX(), from.getY(), from.getZ(), goal.getX(), goal.getY(), goal.getZ(), blocks, FARTHEST_WALK)
+                .map(s -> new Location(from.getWorld(), s.x(), s.y(), s.z()));
+    }
+
+    private Location straight(Location from, Location goal, double blocks) {
+        World world = from.getWorld();
+        Location last = null;
+        Location at = from;
+        for (Vec3 v : DirectorMath.subSteps(SightService.vec(from), SightService.vec(goal), blocks, 0.5)) {
+            Location ground = SlenderBody.ground(new Location(world, v.x(), at.getY(), v.z()), 1, 2);
+            if (ground == null) {
                 break;
             }
-
-            var10 = new Location(var4, var8.x(), var9.getY(), var8.z());
-            if (!this.sight.lineOfSight(var5.clone().add(0.0, 1.0, 0.0), var10.clone().add(0.0, 1.0, 0.0))) {
+            Location step = new Location(world, v.x(), ground.getY(), v.z());
+            if (!this.sight.lineOfSight(at.clone().add(0, 1, 0), step.clone().add(0, 1, 0))) {
                 break;
             }
-
-            var5 = var10;
+            at = step;
+            last = step;
         }
-
-        if (var6 != null) {
-            this.body.moveTo(var6, var1.getLocation());
-        }
-
+        return last;
     }
 
     public void clear() {

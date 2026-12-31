@@ -12,7 +12,6 @@ import dev.two.slender.map.gen.PageWall;
 import dev.two.slender.map.gen.Place;
 import dev.two.slender.map.gen.Post;
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 
 public final class AsylumLayout {
@@ -43,61 +42,53 @@ public final class AsylumLayout {
     private AsylumLayout() {
     }
 
-    public static Place place(String var0) {
-        Iterator var1 = PLACES.iterator();
-
-        Place var2;
-        do {
-            if (!var1.hasNext()) {
-                throw new IllegalArgumentException("Lugar desconocido: " + var0);
+    public static Place place(String name) {
+        for (Place out : PLACES) {
+            if (out.id().equals(name)) {
+                return out;
             }
-
-            var2 = (Place)var1.next();
-        } while(!var2.id().equals(var0));
-
-        return var2;
-    }
-
-    public static Heightmap terrain(long var0) {
-        Heightmap var2 = new Heightmap(88, -10);
-        var2.hills(new Noise(var0), 44.0, 3, 2.0, 5.0, -2, 9);
-        var2.flattenRect(GROUNDS[0], GROUNDS[1], GROUNDS[2], GROUNDS[3], 8, 10);
-        var2.flattenRect(-9, 60, 9, 88, 0, 6);
-        var2.road(ROAD, 1);
-        var2.road(PATH, 1);
-        var2.road(BACK_PATH, 1);
-        var2.clampSlope();
-        return var2;
-    }
-
-    public static Ambience ambience(Heightmap var0) {
-        byte var1 = 4;
-        ArrayList var2 = new ArrayList();
-        var2.add(zone(var0, 0, -14, 40, "BLOCK_IRON_DOOR_CLOSE", 0.5F, 0.6F, 0.03));
-        var2.add(zone(var0, 23, 0, 14, "ENTITY_ZOMBIE_VILLAGER_AMBIENT", 0.4F, 0.5F, 0.05));
-        var2.add(new SoundZone(new BlockPos(0, var1, -28), 9, "BLOCK_POINTED_DRIPSTONE_DRIP_WATER", 0.7F, 1.0F, 0.5));
-        var2.add(new SoundZone(new BlockPos(-32, var1, 0), 8, "ENTITY_GHAST_AMBIENT", 0.15F, 0.5F, 0.02));
-        var2.add(zone(var0, 0, 5, 8, "AMBIENT_SOUL_SAND_VALLEY_ADDITIONS", 0.6F, 0.8F, 0.15));
-        var2.add(zone(var0, 0, 0, 22, "BLOCK_BELL_RESONATE", 0.3F, 0.5F, 0.01));
-        var2.add(zone(var0, 0, 52, 30, "ITEM_ELYTRA_FLYING", 0.15F, 0.5F, 0.05));
-        var2.add(zone(var0, 0, -40, 12, "ENTITY_VEX_AMBIENT", 0.3F, 0.5F, 0.03));
-        var2.add(zone(var0, -26, 18, 8, "BLOCK_IRON_TRAPDOOR_CLOSE", 0.3F, 0.7F, 0.03));
-        ArrayList var3 = new ArrayList();
-        var3.add(new MapLight(new BlockPos(0, 30, 0), "blink"));
-        Iterator var4 = PLAN.cells('L').iterator();
-
-        while(var4.hasNext()) {
-            FloorPlan.Cell var5 = (FloorPlan.Cell)var4.next();
-            var3.add(new MapLight(new BlockPos(var5.x(), 8 + PLAN.lampDy(var5.floor()), var5.z()), "flicker"));
         }
 
-        Place var6 = place("ambulancia");
-        var3.add(new MapLight(new BlockPos(var6.x() + AMBULANCE_LAMP[0], 8 + AMBULANCE_LAMP[1], var6.z() + AMBULANCE_LAMP[2]), "flicker"));
-        return new Ambience(var2, var3, PHRASES);
+        throw new IllegalArgumentException("Lugar desconocido: " + name);
     }
 
-    private static SoundZone zone(Heightmap var0, int var1, int var2, int var3, String var4, float var5, float var6, double var7) {
-        return new SoundZone(new BlockPos(var1, var0.at(var1, var2) + 1, var2), var3, var4, var5, var6, var7);
+    public static Heightmap terrain(long seed) {
+        Heightmap out = new Heightmap(88, -10);
+        out.hills(new Noise(seed), 44.0, 3, 2.0, 5.0, -2, 9);
+        out.flattenRect(GROUNDS[0], GROUNDS[1], GROUNDS[2], GROUNDS[3], 8, 10);
+        out.flattenRect(-9, 60, 9, 88, 0, 6);
+        out.road(ROAD, 1);
+        out.road(PATH, 1);
+        out.road(BACK_PATH, 1);
+        out.clampSlope();
+        return out;
+    }
+
+    public static Ambience ambience(Heightmap heights) {
+        byte y = 4;
+        ArrayList<SoundZone> sounds = new ArrayList<>();
+        sounds.add(zone(heights, 0, -14, 40, "BLOCK_IRON_DOOR_CLOSE", 0.5F, 0.6F, 0.03));
+        sounds.add(zone(heights, 23, 0, 14, "ENTITY_ZOMBIE_VILLAGER_AMBIENT", 0.4F, 0.5F, 0.05));
+        sounds.add(new SoundZone(new BlockPos(0, y, -28), 9, "BLOCK_POINTED_DRIPSTONE_DRIP_WATER", 0.7F, 1.0F, 0.5));
+        sounds.add(new SoundZone(new BlockPos(-32, y, 0), 8, "ENTITY_GHAST_AMBIENT", 0.15F, 0.5F, 0.02));
+        sounds.add(zone(heights, 0, 5, 8, "AMBIENT_SOUL_SAND_VALLEY_ADDITIONS", 0.6F, 0.8F, 0.15));
+        sounds.add(zone(heights, 0, 0, 22, "BLOCK_BELL_RESONATE", 0.3F, 0.5F, 0.01));
+        sounds.add(zone(heights, 0, 52, 30, "ITEM_ELYTRA_FLYING", 0.15F, 0.5F, 0.05));
+        sounds.add(zone(heights, 0, -40, 12, "ENTITY_VEX_AMBIENT", 0.3F, 0.5F, 0.03));
+        sounds.add(zone(heights, -26, 18, 8, "BLOCK_IRON_TRAPDOOR_CLOSE", 0.3F, 0.7F, 0.03));
+        ArrayList<MapLight> lights = new ArrayList<>();
+        lights.add(new MapLight(new BlockPos(0, 30, 0), "blink"));
+        for (FloorPlan.Cell cell : PLAN.cells('L')) {
+            lights.add(new MapLight(new BlockPos(cell.x(), 8 + PLAN.lampDy(cell.floor()), cell.z()), "flicker"));
+        }
+
+        Place place = place("ambulancia");
+        lights.add(new MapLight(new BlockPos(place.x() + AMBULANCE_LAMP[0], 8 + AMBULANCE_LAMP[1], place.z() + AMBULANCE_LAMP[2]), "flicker"));
+        return new Ambience(sounds, lights, PHRASES);
+    }
+
+    private static SoundZone zone(Heightmap heights, int x, int z, int radius, String sound, float volume, float pitch, double chance) {
+        return new SoundZone(new BlockPos(x, heights.at(x, z) + 1, z), radius, sound, volume, pitch, chance);
     }
 
     static {

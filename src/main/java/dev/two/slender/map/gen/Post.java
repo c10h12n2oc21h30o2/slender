@@ -12,18 +12,18 @@ public record Post(int x, int z, String facing, List<String> targets) {
         this.targets = targets;
     }
 
-    public int base(Heightmap var1) {
-        byte var2 = 0;
-        byte var3 = 0;
+    public int base(Heightmap heights) {
+        byte x = 0;
+        byte z = 0;
         switch (this.facing) {
-            case "NORTH" -> var3 = -1;
-            case "SOUTH" -> var3 = 1;
-            case "EAST" -> var2 = 1;
-            default -> var2 = -1;
+            case "NORTH" -> z = -1;
+            case "SOUTH" -> z = 1;
+            case "EAST" -> x = 1;
+            default -> x = -1;
         }
 
-        int var6 = Math.max(var1.at(this.x + var2, this.z + var3), var1.at(this.x + 2 * var2, this.z + 2 * var3));
-        return Math.max(var1.at(this.x, this.z), var6 - 1);
+        int at = Math.max(heights.at(this.x + x, this.z + z), heights.at(this.x + 2 * x, this.z + 2 * z));
+        return Math.max(heights.at(this.x, this.z), at - 1);
     }
 
     public int x() {

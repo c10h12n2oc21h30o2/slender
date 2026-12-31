@@ -41,8 +41,8 @@
    "Muro del patio del reloj"
   ],
   [
-   -178,
-   123,
+   -179,
+   124,
    505,
    "SOUTH",
    "Aula de Aritmancia"
@@ -55,31 +55,31 @@
    "Cocinas"
   ],
   [
-   -153,
-   120,
-   456,
-   "EAST",
+   -152,
+   121,
+   464,
+   "NORTH",
    "Baños del ala norte"
   ],
   [
-   -161,
-   107,
-   527,
-   "WEST",
+   -173,
+   106,
+   528,
+   "NORTH",
    "Pasillo norte"
   ],
   [
-   -180,
+   -184,
    68,
-   480,
-   "NORTH",
+   477,
+   "SOUTH",
    "Dormitorios del servicio"
   ],
   [
-   -212,
+   -206,
    86,
-   503,
-   "EAST",
+   506,
+   "NORTH",
    "Tablón de anuncios"
   ],
   [
@@ -90,16 +90,16 @@
    "Almacén de yesqueros"
   ],
   [
-   -132,
-   96,
-   485,
+   -134,
+   93,
+   492,
    "WEST",
    "Galería de cuadros"
   ],
   [
-   -171,
-   116,
-   483,
+   -175,
+   120,
+   486,
    "NORTH",
    "Almacén de heno"
   ],
@@ -111,14 +111,14 @@
    "Sala de reuniones"
   ],
   [
-   -188,
+   -185,
    120,
-   528,
+   527,
    "NORTH",
    "Pasillo de la lechucería"
   ],
   [
-   -154,
+   -155,
    98,
    452,
    "SOUTH",

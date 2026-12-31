@@ -1,8 +1,11 @@
 package dev.two.slender.game;
 
 import dev.two.slender.logic.DoorSlam;
+import dev.two.slender.logic.Knock;
+import dev.two.slender.logic.WayOut;
 import dev.two.slender.map.BlockPos;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,6 +16,7 @@ import org.bukkit.SoundCategory;
 import org.bukkit.World;
 import org.bukkit.block.data.type.Door;
 import org.bukkit.entity.Player;
+import org.bukkit.util.Vector;
 
 /**
  * Las puertas del mapa (1.19): alguna se cierra a tu espalda o se mueve sola. Cambian de verdad (si no, chocarías con lo que
@@ -62,6 +66,46 @@ final class MapDoors {
         }
         BlockPos d = near.get(this.rnd.nextInt(near.size()));
         return this.door(d) instanceof Door data && this.turn(d, !data.isOpen());
+    }
+
+    /** Las que tiene cerca y en su piso, de más a menos cerca, sin nadie en el hueco. */
+    List<BlockPos> around(Player p, double from, double to) {
+        Location at = p.getLocation();
+        return this.near(at, from, to).stream().filter(d -> Math.abs(d.y() - at.getY()) < 2 && this.clear(d, p.getWorld().getPlayers()))
+                .sorted(Comparator.comparingDouble(d -> this.center(d).distanceSquared(at))).toList();
+    }
+
+    /** El suelo de delante de esa puerta, por el lado de quien está ahí. */
+    Location front(BlockPos d, Location from) {
+        Location at = this.center(d);
+        Door data = this.door(d);
+        if (data == null) {
+            return at;
+        }
+        Vector out = data.getFacing().getDirection();
+        return at.add(out.dot(from.toVector().subtract(at.toVector())) < 0 ? out.multiply(-1) : out);
+    }
+
+    /** Si desde ahí se ve de frente, no de canto. */
+    boolean faces(BlockPos d, Location from) {
+        Vector to = from.toVector().subtract(this.center(d).toVector());
+        return this.door(d) instanceof Door data
+                && Knock.faces(data.getFacing().getModX(), data.getFacing().getModZ(), to.getX(), to.getZ());
+    }
+
+    /** Se abre o se cierra; false si ya estaba así o hay alguien en el hueco. */
+    boolean swing(BlockPos d, boolean open, Collection<Player> players) {
+        return this.door(d) instanceof Door data && data.isOpen() != open && this.clear(d, players) && this.turn(d, open);
+    }
+
+    /** Las cerradas que hay en ese paso se abren, como si alguien las empujara. */
+    void open(Location from, Location to) {
+        for (BlockPos d : this.near(to, 0, from.distance(to) + 1)) {
+            if (WayOut.off(d.x() + 0.5, d.z() + 0.5, from.getX(), from.getZ(), to.getX(), to.getZ()) < 0.8
+                    && Math.abs(d.y() - to.getY()) < 1.5 && this.door(d) instanceof Door data && !data.isOpen()) {
+                this.turn(d, true);
+            }
+        }
     }
 
     /** Como estaban al empezar. */

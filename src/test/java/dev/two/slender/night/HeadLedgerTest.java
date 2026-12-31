@@ -76,4 +76,20 @@ class HeadLedgerTest {
         assertTrue(h.onGround().contains(this.b));
         assertTrue(h.lostAtEnd().contains(this.b), "sin recoger al acabar, perdido");
     }
+
+    /** Solo hay cinco huecos para cabezas: la sexta se queda en el suelo, y la puede coger otro. */
+    @Test
+    void sixthHeadStaysOnTheGround() {
+        List<UUID> all = java.util.stream.Stream.generate(UUID::randomUUID).limit(8).toList();
+        HeadLedger h = new HeadLedger(all);
+        all.subList(2, 8).forEach(h::died);
+        for (UUID owner : all.subList(2, 7)) {
+            assertFalse(h.full(all.get(0)));
+            assertTrue(h.pickUp(owner, all.get(0)));
+        }
+        assertTrue(h.full(all.get(0)));
+        assertFalse(h.pickUp(all.get(7), all.get(0)));
+        assertTrue(h.onGround().contains(all.get(7)));
+        assertTrue(h.pickUp(all.get(7), all.get(1)));
+    }
 }

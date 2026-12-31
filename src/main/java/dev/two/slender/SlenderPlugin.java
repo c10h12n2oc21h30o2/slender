@@ -25,7 +25,6 @@ import dev.two.slender.ui.MenuGui;
 import dev.two.slender.world.VoidGenerator;
 import dev.two.slender.world.WorldSetup;
 import java.io.File;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -43,7 +42,7 @@ public final class SlenderPlugin extends JavaPlugin {
     private Items items;
     private SnapshotStore snapshots;
     private MapStore mapStore;
-    private final Map<String, ArenaMap> maps = new LinkedHashMap();
+    private final Map<String, ArenaMap> maps = new LinkedHashMap<>();
     private BuildManager builds;
     private Packs packs;
     private GameManager games;
@@ -67,10 +66,10 @@ public final class SlenderPlugin extends JavaPlugin {
         this.getServer().getPluginManager().registerEvents(this.packs, this);
         this.getServer().getPluginManager().registerEvents(new GameListener(this), this);
         this.getServer().getPluginManager().registerEvents(new ProtectionListener(this), this);
-        SlenderCommand var1 = new SlenderCommand(this);
-        PluginCommand var2 = (PluginCommand)Objects.requireNonNull(this.getCommand("slender"));
-        var2.setExecutor(var1);
-        var2.setTabCompleter(var1);
+        SlenderCommand slenderCommand = new SlenderCommand(this);
+        PluginCommand slender = Objects.requireNonNull(this.getCommand("slender"));
+        slender.setExecutor(slenderCommand);
+        slender.setTabCompleter(slenderCommand);
         this.getServer().getScheduler().runTask(this, (Runnable)(() -> {
             WorldSetup.ensure(this, this.cfg.world);
             for (Player online : this.getServer().getOnlinePlayers()) {
@@ -232,7 +231,7 @@ public final class SlenderPlugin extends JavaPlugin {
                 .map(r -> dev.two.slender.api.MatchMaps.of(r, id)).toList());
     }
 
-    public ChunkGenerator getDefaultWorldGenerator(String var1, String var2) {
+    public ChunkGenerator getDefaultWorldGenerator(String world, String id) {
         return new VoidGenerator();
     }
 

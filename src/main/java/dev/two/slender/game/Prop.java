@@ -1,6 +1,7 @@
 package dev.two.slender.game;
 
 import dev.two.slender.logic.LightDiff;
+import dev.two.slender.logic.Loudness;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -14,6 +15,7 @@ import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Pose;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.EulerAngle;
@@ -31,7 +33,7 @@ abstract class Prop {
     /** ¿Cabe con los pies en esa casilla? */
     abstract boolean fits(World w, double[] c);
 
-    /** Ahí, mirándole. */
+    /** Ahí, mirando hacia donde mira ese sitio. */
     abstract void put(Location at);
 
     abstract void remove();
@@ -103,6 +105,46 @@ abstract class Prop {
         }
     }
 
+    /** Uno de un grupo (1.22): espera bajo el suelo hasta que se le pone en su sitio. */
+    static final class Person extends Prop {
+        private static final double LEVEL = -27;
+
+        private final ImpostorAct.Guise guise;
+        private final Doll doll;
+
+        /** @param i qué cara le toca; menos de 0, ninguno: solo para mirar si cabe */
+        Person(ScareKit kit, Player p, ImpostorAct.Guise guise, int i) {
+            super(kit, p);
+            this.guise = guise;
+            this.doll = i < 0 ? null : new Doll(kit.plugin, p, guise.profile(i), guise.scale, Pose.STANDING, guise::dress);
+        }
+
+        @Override
+        boolean fits(World w, double[] c) {
+            return ScareKit.fits(w, c);
+        }
+
+        @Override
+        void put(Location at) {
+            this.doll.put(at);
+        }
+
+        @Override
+        void remove() {
+            this.doll.remove();
+        }
+
+        @Override
+        String line() {
+            return this.guise.line;
+        }
+
+        @Override
+        void rustle(Location at) {
+            this.kit.play(this.p, at, this.guise.voice, Loudness.volume(this.guise.source, LEVEL, at.distance(this.p.getEyeLocation())), this.guise.pitch);
+        }
+    }
+
     /** Bloques que no están: el espantapájaros del maizal y un árbol seco con las ramas como brazos. */
     static final class Blocks extends Prop {
         enum Shape { SCARECROW, TREE }
@@ -126,17 +168,15 @@ abstract class Prop {
                 return false;
             }
             Set<Long> taken = this.kit.reserved();
-            return this.build(new Location(w, c[0], c[1], c[2])).keySet().stream().allMatch(at -> {
+            return this.build(new Location(w, c[0], c[1], c[2]), this.p.getX() - c[0], this.p.getZ() - c[2]).keySet().stream().allMatch(at -> {
                 Block b = at.getBlock();
                 return b.isPassable() && !b.isLiquid() && !taken.contains(LightDiff.pack(b.getX(), b.getY(), b.getZ()));
             });
         }
 
-        /** Los bloques con los pies ahí: los brazos, de lado para él. */
-        private Map<Location, BlockData> build(Location feet) {
+        /** Los bloques con los pies ahí y de cara a ese lado: los brazos, de lado para quien esté enfrente. */
+        private Map<Location, BlockData> build(Location feet, double dx, double dz) {
             Location base = new Location(feet.getWorld(), Math.floor(feet.getX()), Math.ceil(feet.getY() - 0.1), Math.floor(feet.getZ()));
-            double dx = this.p.getX() - feet.getX();
-            double dz = this.p.getZ() - feet.getZ();
             boolean alongX = Math.abs(dz) >= Math.abs(dx);
             int ax = alongX ? 1 : 0;
             int az = alongX ? 0 : 1;
@@ -174,7 +214,7 @@ abstract class Prop {
         @Override
         void put(Location at) {
             this.remove();
-            this.now.putAll(this.build(at));
+            this.now.putAll(this.build(at, at.getDirection().getX(), at.getDirection().getZ()));
             this.now.keySet().forEach(l -> this.cells.add(LightDiff.pack(l.getBlockX(), l.getBlockY(), l.getBlockZ())));
             this.kit.paint(this.cells);
             this.p.sendMultiBlockChange(this.now);

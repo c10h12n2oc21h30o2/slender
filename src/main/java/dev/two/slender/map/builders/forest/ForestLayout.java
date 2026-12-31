@@ -11,7 +11,6 @@ import dev.two.slender.map.gen.PageWall;
 import dev.two.slender.map.gen.Place;
 import dev.two.slender.map.gen.Post;
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 
 public final class ForestLayout {
@@ -36,101 +35,85 @@ public final class ForestLayout {
     private ForestLayout() {
     }
 
-    public static Place place(String var0) {
-        Iterator var1 = PLACES.iterator();
-
-        Place var2;
-        do {
-            if (!var1.hasNext()) {
-                throw new IllegalArgumentException("Lugar desconocido: " + var0);
+    public static Place place(String name) {
+        for (Place out : PLACES) {
+            if (out.id().equals(name)) {
+                return out;
             }
-
-            var2 = (Place)var1.next();
-        } while(!var2.id().equals(var0));
-
-        return var2;
-    }
-
-    public static Heightmap terrain(long var0) {
-        Heightmap var2 = new Heightmap(92, -1);
-        var2.hills(new Noise(var0), 52.0, 3, 3.0, 9.0, -2, 12);
-        var2.channel(STREAM, 1, 2);
-        var2.lake(LAKE[0], LAKE[1], LAKE[2], LAKE[3], 3);
-        Iterator var3 = PLACES.iterator();
-
-        while(var3.hasNext()) {
-            Place var4 = (Place)var3.next();
-            var2.flatten(var4.x(), var4.z(), var4.pad(), var4.y() == Integer.MIN_VALUE ? var2.at(var4.x(), var4.z()) : var4.y(), 4);
         }
 
-        var2.flattenRect(-9, 60, 9, 92, 0, 6);
-        var2.road(LOOP, 2);
-        int[][][] var7 = SPURS;
-        int var8 = var7.length;
-
-        for(int var5 = 0; var5 < var8; ++var5) {
-            int[][] var6 = var7[var5];
-            var2.road(var6, 1);
-        }
-
-        var2.clampSlope();
-        return var2;
+        throw new IllegalArgumentException("Lugar desconocido: " + name);
     }
 
-    public static Biome biome(int var0, int var1, Noise var2) {
-        double var3 = var2.value((double)var0, (double)var1, 18.0) * 10.0;
-        if (Math.hypot((double)(var0 - LAKE[0]), (double)(var1 - LAKE[1])) < 24.0 + var3) {
+    public static Heightmap terrain(long seed) {
+        Heightmap out = new Heightmap(92, -1);
+        out.hills(new Noise(seed), 52.0, 3, 3.0, 9.0, -2, 12);
+        out.channel(STREAM, 1, 2);
+        out.lake(LAKE[0], LAKE[1], LAKE[2], LAKE[3], 3);
+        for (Place place : PLACES) {
+            out.flatten(place.x(), place.z(), place.pad(), place.y() == Integer.MIN_VALUE ? out.at(place.x(), place.z()) : place.y(), 4);
+        }
+
+        out.flattenRect(-9, 60, 9, 92, 0, 6);
+        out.road(LOOP, 2);
+        for (int[][] points : SPURS) {
+            out.road(points, 1);
+        }
+
+        out.clampSlope();
+        return out;
+    }
+
+    public static Biome biome(int x, int z, Noise noise) {
+        double value = noise.value((double)x, (double)z, 18.0) * 10.0;
+        if (Math.hypot((double)(x - LAKE[0]), (double)(z - LAKE[1])) < 24.0 + value) {
             return ForestLayout.Biome.SWAMP;
-        } else if ((double)var1 < -32.0 + var3) {
+        } else if (z < -32.0 + value) {
             return ForestLayout.Biome.PINE;
-        } else if ((double)var0 < -36.0 + var3) {
+        } else if (x < -36.0 + value) {
             return ForestLayout.Biome.BURNT;
         } else {
-            return (double)var0 > 34.0 + var3 && var1 < 30 ? ForestLayout.Biome.DEAD : ForestLayout.Biome.MIXED;
+            return x > 34.0 + value && z < 30 ? ForestLayout.Biome.DEAD : ForestLayout.Biome.MIXED;
         }
     }
 
-    public static Ambience ambience(Heightmap var0) {
-        ArrayList var1 = new ArrayList();
-        int[][] var2 = STREAM;
-        int var3 = var2.length;
-
-        for(int var4 = 0; var4 < var3; ++var4) {
-            int[] var5 = var2[var4];
-            if (Math.abs(var5[1]) <= 80) {
-                var1.add(zone(var0, var5[0], var5[1], 7, "BLOCK_WATER_AMBIENT", 0.7F, 1.0F, 0.6));
+    public static Ambience ambience(Heightmap name) {
+        ArrayList<SoundZone> sounds = new ArrayList<>();
+        for (int[] c : STREAM) {
+            if (Math.abs(c[1]) <= 80) {
+                sounds.add(zone(name, c[0], c[1], 7, "BLOCK_WATER_AMBIENT", 0.7F, 1.0F, 0.6));
             }
         }
 
-        var1.add(zone(var0, LAKE[0], LAKE[1], 18, "BLOCK_WATER_AMBIENT", 0.6F, 0.9F, 0.4));
-        var1.add(zone(var0, LAKE[0], LAKE[1], 26, "ENTITY_FROG_AMBIENT", 0.5F, 0.8F, 0.15));
-        var1.add(zoneAt(var0, "torre", 14, "BLOCK_BEACON_AMBIENT", 0.8F, 0.6F, 0.5));
-        var1.add(zoneAt(var0, "torre", 14, "BLOCK_SCULK_SENSOR_CLICKING", 0.6F, 0.5F, 0.15));
-        var1.add(zoneAt(var0, "cabana", 10, "BLOCK_WOOD_STEP", 0.6F, 0.6F, 0.2));
-        var1.add(zoneAt(var0, "cabana", 10, "BLOCK_WOODEN_DOOR_OPEN", 0.5F, 0.7F, 0.04));
-        var1.add(zoneAt(var0, "capilla", 14, "BLOCK_BELL_RESONATE", 0.5F, 0.5F, 0.04));
-        var1.add(zoneAt(var0, "campamento", 9, "BLOCK_CAMPFIRE_CRACKLE", 0.7F, 0.8F, 0.35));
-        var1.add(zoneAt(var0, "tunel", 12, "ENTITY_MINECART_RIDING", 0.5F, 0.5F, 0.05));
-        var1.add(zoneAt(var0, "caravana", 9, "BLOCK_IRON_TRAPDOOR_CLOSE", 0.4F, 0.6F, 0.04));
-        var1.add(zone(var0, 0, -62, 34, "ENTITY_WOLF_GROWL", 0.35F, 0.6F, 0.03));
-        var1.add(zone(var0, 0, -62, 34, "ENTITY_LIGHTNING_BOLT_THUNDER", 0.2F, 0.6F, 0.01));
-        var1.add(zone(var0, -62, -5, 30, "BLOCK_FIRE_AMBIENT", 0.4F, 0.6F, 0.1));
-        var1.add(zone(var0, 60, -30, 30, "ENTITY_FOX_SCREECH", 0.4F, 0.6F, 0.03));
-        var1.add(zone(var0, 60, -30, 30, "BLOCK_PALE_HANGING_MOSS_IDLE", 0.5F, 1.0F, 0.1));
-        Place var6 = place("torre");
-        Place var7 = place("cabana");
-        Place var8 = place("coche");
-        List var9 = List.of(new MapLight(new BlockPos(var6.x(), var0.at(var6.x(), var6.z()) + 31, var6.z()), "blink"), new MapLight(new BlockPos(var7.x() + CABIN_LAMP[0], var0.at(var7.x(), var7.z()) + CABIN_LAMP[1], var7.z() + CABIN_LAMP[2]), "flicker"), new MapLight(new BlockPos(var8.x() + CAR_LAMP[0], var0.at(var8.x(), var8.z()) + CAR_LAMP[1], var8.z() + CAR_LAMP[2]), "flicker"));
-        return new Ambience(var1, var9, PHRASES);
+        sounds.add(zone(name, LAKE[0], LAKE[1], 18, "BLOCK_WATER_AMBIENT", 0.6F, 0.9F, 0.4));
+        sounds.add(zone(name, LAKE[0], LAKE[1], 26, "ENTITY_FROG_AMBIENT", 0.5F, 0.8F, 0.15));
+        sounds.add(zoneAt(name, "torre", 14, "BLOCK_BEACON_AMBIENT", 0.8F, 0.6F, 0.5));
+        sounds.add(zoneAt(name, "torre", 14, "BLOCK_SCULK_SENSOR_CLICKING", 0.6F, 0.5F, 0.15));
+        sounds.add(zoneAt(name, "cabana", 10, "BLOCK_WOOD_STEP", 0.6F, 0.6F, 0.2));
+        sounds.add(zoneAt(name, "cabana", 10, "BLOCK_WOODEN_DOOR_OPEN", 0.5F, 0.7F, 0.04));
+        sounds.add(zoneAt(name, "capilla", 14, "BLOCK_BELL_RESONATE", 0.5F, 0.5F, 0.04));
+        sounds.add(zoneAt(name, "campamento", 9, "BLOCK_CAMPFIRE_CRACKLE", 0.7F, 0.8F, 0.35));
+        sounds.add(zoneAt(name, "tunel", 12, "ENTITY_MINECART_RIDING", 0.5F, 0.5F, 0.05));
+        sounds.add(zoneAt(name, "caravana", 9, "BLOCK_IRON_TRAPDOOR_CLOSE", 0.4F, 0.6F, 0.04));
+        sounds.add(zone(name, 0, -62, 34, "ENTITY_WOLF_GROWL", 0.35F, 0.6F, 0.03));
+        sounds.add(zone(name, 0, -62, 34, "ENTITY_LIGHTNING_BOLT_THUNDER", 0.2F, 0.6F, 0.01));
+        sounds.add(zone(name, -62, -5, 30, "BLOCK_FIRE_AMBIENT", 0.4F, 0.6F, 0.1));
+        sounds.add(zone(name, 60, -30, 30, "ENTITY_FOX_SCREECH", 0.4F, 0.6F, 0.03));
+        sounds.add(zone(name, 60, -30, 30, "BLOCK_PALE_HANGING_MOSS_IDLE", 0.5F, 1.0F, 0.1));
+        Place place = place("torre");
+        Place place2 = place("cabana");
+        Place place3 = place("coche");
+        List<MapLight> lights = List.of(new MapLight(new BlockPos(place.x(), name.at(place.x(), place.z()) + 31, place.z()), "blink"), new MapLight(new BlockPos(place2.x() + CABIN_LAMP[0], name.at(place2.x(), place2.z()) + CABIN_LAMP[1], place2.z() + CABIN_LAMP[2]), "flicker"), new MapLight(new BlockPos(place3.x() + CAR_LAMP[0], name.at(place3.x(), place3.z()) + CAR_LAMP[1], place3.z() + CAR_LAMP[2]), "flicker"));
+        return new Ambience(sounds, lights, PHRASES);
     }
 
-    private static SoundZone zone(Heightmap var0, int var1, int var2, int var3, String var4, float var5, float var6, double var7) {
-        return new SoundZone(new BlockPos(var1, var0.at(var1, var2) + 1, var2), var3, var4, var5, var6, var7);
+    private static SoundZone zone(Heightmap heights, int x, int z, int radius, String sound, float volume, float pitch, double chance) {
+        return new SoundZone(new BlockPos(x, heights.at(x, z) + 1, z), radius, sound, volume, pitch, chance);
     }
 
-    private static SoundZone zoneAt(Heightmap var0, String var1, int var2, String var3, float var4, float var5, double var6) {
-        Place var8 = place(var1);
-        return zone(var0, var8.x(), var8.z(), var2, var3, var4, var5, var6);
+    private static SoundZone zoneAt(Heightmap name, String text, int radius, String sound, float volume, float pitch, double chance) {
+        Place place = place(text);
+        return zone(name, place.x(), place.z(), radius, sound, volume, pitch, chance);
     }
 
     public static enum Biome {

@@ -15,49 +15,49 @@ public record Ambience(List<SoundZone> sounds, List<MapLight> lights, List<Strin
         this.phrases = phrases;
     }
 
-    public Ambience offset(int var1, int var2, int var3) {
-        return new Ambience(this.sounds.stream().map((var3x) -> {
-            return var3x.offset(var1, var2, var3);
-        }).toList(), this.lights.stream().map((var3x) -> {
-            return var3x.offset(var1, var2, var3);
+    public Ambience offset(int x, int y, int z) {
+        return new Ambience(this.sounds.stream().map((soundZone) -> {
+            return soundZone.offset(x, y, z);
+        }).toList(), this.lights.stream().map((mapLight) -> {
+            return mapLight.offset(x, y, z);
         }).toList(), this.phrases);
     }
 
-    public List<String> phrasesOr(List<String> var1) {
-        return this.phrases.isEmpty() ? var1 : this.phrases;
+    public List<String> phrasesOr(List<String> lines) {
+        return this.phrases.isEmpty() ? lines : this.phrases;
     }
 
-    public void writeTo(Map<String, Object> var1) {
+    public void writeTo(Map<String, Object> map) {
         if (!this.sounds.isEmpty()) {
-            var1.put("sounds", this.sounds.stream().map(SoundZone::serialize).toList());
+            map.put("sounds", this.sounds.stream().map(SoundZone::serialize).toList());
         }
 
         if (!this.lights.isEmpty()) {
-            var1.put("lights", this.lights.stream().map(MapLight::serialize).toList());
+            map.put("lights", this.lights.stream().map(MapLight::serialize).toList());
         }
 
         if (!this.phrases.isEmpty()) {
-            var1.put("phrases", this.phrases);
+            map.put("phrases", this.phrases);
         }
 
     }
 
-    public static Ambience readFrom(Map<String, ?> var0) {
-        List<String> var1 = strings(var0.get("sounds"));
-        List<String> var2 = strings(var0.get("lights"));
-        List<String> var3 = strings(var0.get("phrases"));
-        return var1.isEmpty() && var2.isEmpty() && var3.isEmpty() ? NONE : new Ambience(var1.stream().map(SoundZone::parse).toList(), var2.stream().map(MapLight::parse).toList(), var3);
+    public static Ambience readFrom(Map<String, ?> map) {
+        List<String> strings = strings(map.get("sounds"));
+        List<String> lines = strings(map.get("lights"));
+        List<String> phrases = strings(map.get("phrases"));
+        return strings.isEmpty() && lines.isEmpty() && phrases.isEmpty() ? NONE : new Ambience(strings.stream().map(SoundZone::parse).toList(), lines.stream().map(MapLight::parse).toList(), phrases);
     }
 
-    private static List<String> strings(Object var0) {
-        List var10000;
-        if (var0 instanceof List var1) {
-            var10000 = var1.stream().map(Object::toString).toList();
+    private static List<String> strings(Object o) {
+        List out;
+        if (o instanceof List list) {
+            out = list.stream().map(Object::toString).toList();
         } else {
-            var10000 = List.of();
+            out = List.of();
         }
 
-        return var10000;
+        return out;
     }
 
     public List<SoundZone> sounds() {

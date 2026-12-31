@@ -12,15 +12,15 @@ public record Loc(double x, double y, double z, float yaw) {
         return this.x + "," + this.y + "," + this.z + "," + this.yaw;
     }
 
-    public static Loc parse(String var0) {
-        String[] var1 = var0.split(",");
-        if (var1.length != 4) {
-            throw new IllegalArgumentException("Loc inválida: " + var0);
+    public static Loc parse(String text) {
+        String[] split = text.split(",");
+        if (split.length != 4) {
+            throw new IllegalArgumentException("Loc inválida: " + text);
         } else {
             try {
-                return new Loc(Double.parseDouble(var1[0]), Double.parseDouble(var1[1]), Double.parseDouble(var1[2]), Float.parseFloat(var1[3]));
-            } catch (NumberFormatException var3) {
-                throw new IllegalArgumentException("Loc inválida: " + var0, var3);
+                return new Loc(Double.parseDouble(split[0]), Double.parseDouble(split[1]), Double.parseDouble(split[2]), Float.parseFloat(split[3]));
+            } catch (NumberFormatException e) {
+                throw new IllegalArgumentException("Loc inválida: " + text, e);
             }
         }
     }

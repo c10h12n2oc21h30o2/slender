@@ -55,6 +55,28 @@ class StageTest {
         }
     }
 
+    /** 1.22: de cerca, a su altura: en un hueco de escalera solo asomaría la cabeza. */
+    @Test
+    void closeUpHeStandsOnTheSameLevel() {
+        List<double[]> steps = new ArrayList<>();
+        floor(20).forEach(c -> steps.add(new double[]{c[0], 62, c[2]}));
+        assertTrue(Stage.pick(steps, 0.5, 64, 0.5, 90, Stage.BLACKOUT, new Random(2)).isEmpty());
+        assertTrue(Stage.pick(steps, 0.5, 64, 0.5, 0, Stage.BEHIND, new Random(2)).isEmpty());
+        assertFalse(Stage.pick(steps, 0.5, 64, 0.5, 0, Stage.FAR, new Random(2)).isEmpty(), "de lejos, ladera arriba o abajo, sí");
+        assertFalse(Stage.pick(steps, 0.5, 63, 0.5, 90, Stage.BLACKOUT, new Random(2)).isEmpty(), "un escalón no importa");
+    }
+
+    /** Encima de una mesa, solo si no hay suelo. */
+    @Test
+    void closeUpTheFloorComesBeforeATable() {
+        List<double[]> room = new ArrayList<>();
+        floor(20).forEach(c -> room.add(new double[]{c[0], Math.floor(c[2]) % 3 == 0 ? 64 : 65, c[2]}));
+        List<double[]> p = Stage.pick(room, 0.5, 64, 0.5, 90, Stage.BLACKOUT, new Random(4));
+        long low = p.stream().filter(c -> c[1] == 64).count();
+        assertTrue(low > 0 && low < p.size());
+        assertTrue(p.subList(0, (int) low).stream().allMatch(c -> c[1] == 64));
+    }
+
     @Test
     void notOnAnotherFloorAndNotTooMany() {
         List<double[]> two = new ArrayList<>(floor(30));
@@ -90,5 +112,26 @@ class StageTest {
         List<double[]> walk = Stage.crossing(corridor, 0.5, 64, 0.5, 0, new Random(1));
         assertFalse(walk.isEmpty(), "pero sí en el cruce del fondo");
         assertTrue(walk.stream().allMatch(c -> c[2] == 12.5));
+    }
+
+    /** 1.22: un grupo de pie, juntos pero sin pisarse, y todos en el mismo suelo. */
+    @Test
+    void aGroupStandsTogether() {
+        List<double[]> cells = new java.util.ArrayList<>();
+        for (int x = 0; x < 9; x++) {
+            for (int z = 0; z < 9; z++) {
+                cells.add(new double[]{x + 0.5, z == 8 ? 66 : 64, z + 0.5});
+            }
+        }
+        double[] middle = cells.get(40);
+        List<double[]> group = Stage.group(cells, middle, 6, 3.5, 1.35, new java.util.Random(3));
+        assertEquals(6, group.size());
+        for (double[] a : group) {
+            assertTrue(Math.hypot(a[0] - middle[0], a[2] - middle[2]) <= 3.5 && a[1] == 64);
+            for (double[] b : group) {
+                assertTrue(a == b || Math.hypot(a[0] - b[0], a[2] - b[2]) >= 1.3, "pegados");
+            }
+        }
+        assertEquals(1, Stage.group(List.of(middle), middle, 6, 3.5, 1.35, new java.util.Random(3)).size(), "los que quepan");
     }
 }

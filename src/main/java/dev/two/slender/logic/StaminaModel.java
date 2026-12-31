@@ -7,21 +7,21 @@ public final class StaminaModel {
     private double value = 100.0;
     private boolean exhausted;
 
-    public StaminaModel(double var1, double var3, double var5) {
-        this.drainPerSec = var1;
-        this.regenPerSec = var3;
-        this.recoverAt = var5;
+    public StaminaModel(double drainPerSec, double regenPerSec, double recoverAt) {
+        this.drainPerSec = drainPerSec;
+        this.regenPerSec = regenPerSec;
+        this.recoverAt = recoverAt;
     }
 
-    public void update(double var1, boolean var3) {
-        if (var3 && !this.exhausted) {
-            this.value -= this.drainPerSec * var1;
+    public void update(double seconds, boolean sprinting) {
+        if (sprinting && !this.exhausted) {
+            this.value -= this.drainPerSec * seconds;
             if (this.value <= 0.0) {
                 this.value = 0.0;
                 this.exhausted = true;
             }
         } else {
-            this.value = Math.min(100.0, this.value + this.regenPerSec * var1);
+            this.value = Math.min(100.0, this.value + this.regenPerSec * seconds);
             if (this.exhausted && this.value >= this.recoverAt) {
                 this.exhausted = false;
             }

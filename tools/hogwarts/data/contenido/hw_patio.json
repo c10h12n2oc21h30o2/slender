@@ -27,10 +27,10 @@
  ],
  "pages": [
   [
-   -235,
-   93,
-   583,
-   "EAST",
+   -237,
+   94,
+   579,
+   "NORTH",
    "Aula de Filosofía"
   ],
   [
@@ -48,31 +48,31 @@
    "Baño de Myrtle"
   ],
   [
-   -189,
-   105,
-   539,
+   -197,
+   104,
+   541,
    "SOUTH",
    "Sortilegios Weasley"
   ],
   [
-   -208,
+   -206,
    75,
-   539,
-   "SOUTH",
+   550,
+   "NORTH",
    "Baños del sótano"
   ],
   [
-   -176,
-   76,
-   584,
+   -172,
+   78,
+   587,
    "NORTH",
    "Mirador"
   ],
   [
-   -151,
-   106,
-   568,
-   "NORTH",
+   -148,
+   105,
+   563,
+   "WEST",
    "Gran Escalera"
   ],
   [
@@ -83,10 +83,10 @@
    "Archivos"
   ],
   [
-   -165,
+   -160,
    75,
-   528,
-   "EAST",
+   530,
+   "SOUTH",
    "Comedor del servicio"
   ],
   [
@@ -98,9 +98,9 @@
   ],
   [
    -152,
-   99,
-   529,
-   "EAST",
+   97,
+   530,
+   "SOUTH",
    "Pasillo del tercer piso"
   ],
   [

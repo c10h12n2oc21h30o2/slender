@@ -7,15 +7,15 @@ public final class ChunkArea {
     private ChunkArea() {
     }
 
-    public static List<int[]> chunks(int var0, int var1, int var2, int var3) {
-        ArrayList var4 = new ArrayList();
+    public static List<int[]> chunks(int x1, int z1, int x2, int z2) {
+        ArrayList<int[]> out = new ArrayList<>();
 
-        for(int var5 = Math.min(var0, var2) >> 4; var5 <= Math.max(var0, var2) >> 4; ++var5) {
-            for(int var6 = Math.min(var1, var3) >> 4; var6 <= Math.max(var1, var3) >> 4; ++var6) {
-                var4.add(new int[]{var5, var6});
+        for(int i = Math.min(x1, x2) >> 4; i <= Math.max(x1, x2) >> 4; ++i) {
+            for(int j = Math.min(z1, z2) >> 4; j <= Math.max(z1, z2) >> 4; ++j) {
+                out.add(new int[]{i, j});
             }
         }
 
-        return var4;
+        return out;
     }
 }

@@ -26,7 +26,11 @@ final class ImpostorAct implements OwnAct {
     /** Quién parece: la piel (de las que trae el juego), la talla, la ropa, lo que se le oye y la luz que lleva. */
     enum Guise {
         PUPIL("voz.pupil", "entity/player/slim/noor", PlayerTextures.SkinModel.SLIM, 0.88, 0x14121B, false, Sound.ENTITY_GHAST_AMBIENT, -19.7, 1.75, 9),
-        FILCH("voz.filch", "entity/player/wide/zuri", PlayerTextures.SkinModel.CLASSIC, 1, 0x2B1D13, true, Sound.ENTITY_CAT_STRAY_AMBIENT, -28.3, 0.75, 11);
+        FILCH("voz.filch", "entity/player/wide/zuri", PlayerTextures.SkinModel.CLASSIC, 1, 0x2B1D13, true, Sound.ENTITY_CAT_STRAY_AMBIENT, -28.3, 0.75, 11),
+        PATIENT("susurro.4", "entity/player/wide/steve", PlayerTextures.SkinModel.CLASSIC, 1, 0xB9BDB4, false, Sound.ENTITY_GHAST_AMBIENT, -19.7, 0.6, 9);
+
+        /** Las pieles que trae el juego: en un grupo, cada uno con la suya. */
+        private static final String[] FACES = {"noor", "efe", "kai", "makena", "ari", "sunny", "zuri", "alex", "steve"};
 
         /** Lo que dice antes de volverse. */
         final String line;
@@ -55,7 +59,16 @@ final class ImpostorAct implements OwnAct {
         }
 
         ResolvableProfile profile() {
-            return ResolvableProfile.resolvableProfile().skinPatch(b -> b.body(Key.key(this.skin)).model(this.model)).build();
+            return this.wearing(this.skin);
+        }
+
+        /** El que hace ese número en un grupo. */
+        ResolvableProfile profile(int i) {
+            return this.wearing("entity/player/" + (this.model == PlayerTextures.SkinModel.SLIM ? "slim/" : "wide/") + FACES[i % FACES.length]);
+        }
+
+        private ResolvableProfile wearing(String skin) {
+            return ResolvableProfile.resolvableProfile().skinPatch(b -> b.body(Key.key(skin)).model(this.model)).build();
         }
 
         void dress(Mannequin m) {
@@ -195,10 +208,7 @@ final class ImpostorAct implements OwnAct {
 
     /** Si lo descubre de lejos, por mirarlo demasiado, no está allí: está delante de él. */
     private Location ahead() {
-        Location eye = this.p.getEyeLocation();
-        return Stage.pick(this.kit.floor.apply(this.p.getLocation()), eye.getX(), this.p.getLocation().getY(), eye.getZ(), eye.getYaw(), Stage.BLACKOUT, this.rnd)
-                .stream().filter(c -> ScareKit.fits(eye.getWorld(), c) && this.kit.visible(eye, c)).findFirst()
-                .map(c -> new Location(eye.getWorld(), c[0], c[1], c[2])).orElse(this.at);
+        return this.kit.ahead(this.p, this.rnd).orElse(this.at);
     }
 
     /** De espaldas a él. */

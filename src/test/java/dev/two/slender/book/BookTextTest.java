@@ -60,7 +60,7 @@ class BookTextTest {
             }
         }
         assertEquals(21, BookText.parse(res("guia")).pages().size());
-        assertEquals(92, BookText.parse(res("noche")).pages().size());
+        assertEquals(94, BookText.parse(res("noche")).pages().size());
     }
 
     /** La hoja mide 114 px de ancho: una línea más larga se parte sola y empuja el final fuera de la página. */

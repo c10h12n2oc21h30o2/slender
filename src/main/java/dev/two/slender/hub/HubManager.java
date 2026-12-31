@@ -11,9 +11,9 @@ import dev.two.slender.map.Loc;
 import dev.two.slender.map.MapStore;
 import dev.two.slender.player.RestoreMode;
 import dev.two.slender.player.SnapshotStore;
+import java.util.List;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Optional;
@@ -32,34 +32,45 @@ import org.bukkit.scheduler.BukkitTask;
 public final class HubManager implements HubAccess {
     private final SlenderPlugin plugin;
     private final MapStore store;
-    private final Set<UUID> inside = new LinkedHashSet();
+    private final Set<UUID> inside = new LinkedHashSet<>();
     private final DoorTracker doors = new DoorTracker();
-    private final Map<UUID, ItemStack[]> leaving = new HashMap();
+    private final Map<UUID, ItemStack[]> leaving = new HashMap<>();
     private Hub hub;
     private BukkitTask task;
     private final Random mistRandom = new Random();
 
-    public HubManager(SlenderPlugin var1, MapStore var2) {
-        this.plugin = var1;
-        this.store = var2;
-        this.hub = (Hub)var2.loadHub().orElse(null);
+    public HubManager(SlenderPlugin plugin, MapStore store) {
+        this.plugin = plugin;
+        this.store = store;
+        this.hub = store.loadHub().orElse(null);
     }
 
     public Optional<Hub> hub() {
         return Optional.ofNullable(this.hub);
     }
 
-    public boolean inside(UUID var1) {
-        return this.inside.contains(var1);
+    public boolean inside(UUID id) {
+        return this.inside.contains(id);
     }
 
     public int size() {
         return this.inside.size();
     }
 
-    public void setHub(Hub var1) {
-        this.hub = var1;
-        this.store.saveHub(var1);
+    public void setHub(Hub hub) {
+        this.hub = hub;
+        this.store.saveHub(hub);
+    }
+
+    /** Un mapa recién construido abre su arco de la estación, si no tenía ya su puerta (1.22). */
+    public void open(String map) {
+        if (this.hub != null) {
+            Hub open = HubBuilder.opened(this.hub, map);
+            if (!open.equals(this.hub)) {
+                this.setHub(open);
+                this.plugin.getLogger().info("Abierta la puerta de " + map + " en la estación.");
+            }
+        }
     }
 
     public void start() {
@@ -73,87 +84,87 @@ public final class HubManager implements HubAccess {
         if (this.hub == null) {
             return null;
         } else {
-            World var1 = Bukkit.getWorld(this.hub.world());
-            if (var1 == null) {
+            World world = Bukkit.getWorld(this.hub.world());
+            if (world == null) {
                 return null;
             } else {
-                Loc var2 = this.hub.spawn();
-                return new Location(var1, var2.x(), var2.y(), var2.z(), var2.yaw(), 0.0F);
+                Loc spawn = this.hub.spawn();
+                return new Location(world, spawn.x(), spawn.y(), spawn.z(), spawn.yaw(), 0.0F);
             }
         }
     }
 
-    public boolean enter(Player var1) {
-        UUID var2 = var1.getUniqueId();
-        if (this.inside.contains(var2)) {
+    public boolean enter(Player to) {
+        UUID id = to.getUniqueId();
+        if (this.inside.contains(id)) {
             return true;
         } else {
-            Location var3 = this.spawn();
-            if (var3 == null) {
-                this.plugin.msg().send(var1, "hub-missing");
+            Location spawn = this.spawn();
+            if (spawn == null) {
+                this.plugin.msg().send(to, "hub-missing");
                 return false;
             } else {
-                SnapshotStore var4 = this.plugin.snapshots();
-                boolean var5 = !var4.has(var2);
-                if (var5) {
-                    var4.save(var2, var4.capture(var1));
+                SnapshotStore snapshots = this.plugin.snapshots();
+                boolean first = !snapshots.has(id);
+                if (first) {
+                    snapshots.save(id, snapshots.capture(to));
                 }
 
-                this.inside.add(var2);
-                if (var1.teleport(var3) && var1.getWorld().equals(var3.getWorld())) {
-                    this.doors.forget(var2);
-                    this.prepare(var1);
-                    this.plugin.msg().send(var1, "hub-welcome");
-                    this.plugin.cosmetics().entered(var1);
+                this.inside.add(id);
+                if (to.teleport(spawn) && to.getWorld().equals(spawn.getWorld())) {
+                    this.doors.forget(id);
+                    this.prepare(to);
+                    this.plugin.msg().send(to, "hub-welcome");
+                    this.plugin.cosmetics().entered(to);
                     return true;
                 } else {
-                    this.inside.remove(var2);
-                    if (var5) {
-                        var4.delete(var2);
+                    this.inside.remove(id);
+                    if (first) {
+                        snapshots.delete(id);
                     }
 
-                    this.plugin.msg().send(var1, "hub-tp-failed");
+                    this.plugin.msg().send(to, "hub-tp-failed");
                     return false;
                 }
             }
         }
     }
 
-    public void join(Player var1, String var2, String var3) {
-        if (this.enter(var1)) {
-            this.plugin.games().join(var1, var2, var3);
+    public void join(Player to, String id, String usual) {
+        if (this.enter(to)) {
+            this.plugin.games().join(to, id, usual);
         }
 
     }
 
-    private void prepare(Player var1) {
-        SnapshotStore.resetForGame(var1);
-        this.plugin.snapshots().load(var1.getUniqueId()).ifPresent((var1x) -> {
-            SnapshotStore.applyView(var1, var1x);
+    private void prepare(Player p) {
+        SnapshotStore.resetForGame(p);
+        this.plugin.snapshots().load(p.getUniqueId()).ifPresent((s) -> {
+            SnapshotStore.applyView(p, s);
         });
-        int var2 = HubFog.viewDistance(var1.getViewDistance(), this.plugin.cfg().hubFog);
-        if (var1.getViewDistance() != var2) {
-            var1.setViewDistance(var2);
+        int viewDistance = HubFog.viewDistance(p.getViewDistance(), this.plugin.cfg().hubFog);
+        if (p.getViewDistance() != viewDistance) {
+            p.setViewDistance(viewDistance);
         }
 
-        if (var1.getSendViewDistance() != var2) {
-            var1.setSendViewDistance(var2);
+        if (p.getSendViewDistance() != viewDistance) {
+            p.setSendViewDistance(viewDistance);
         }
 
-        var1.getInventory().setItem(4, this.plugin.items().make("hub-menu"));
-        var1.getInventory().setItem(8, this.plugin.items().make("hub-exit"));
-        var1.getInventory().setHeldItemSlot(4);
+        p.getInventory().setItem(4, this.plugin.items().make("hub-menu"));
+        p.getInventory().setItem(8, this.plugin.items().make("hub-exit"));
+        p.getInventory().setHeldItemSlot(4);
     }
 
-    public void backToHub(Player var1) {
-        if (this.inside.contains(var1.getUniqueId())) {
-            Location var2 = this.spawn();
-            if (var2 == null) {
-                this.exit(var1);
+    public void backToHub(Player p) {
+        if (this.inside.contains(p.getUniqueId())) {
+            Location spawn = this.spawn();
+            if (spawn == null) {
+                this.exit(p);
             } else {
-                var1.teleport(var2);
-                this.doors.forget(var1.getUniqueId());
-                this.prepare(var1);
+                p.teleport(spawn);
+                this.doors.forget(p.getUniqueId());
+                this.prepare(p);
             }
         }
     }
@@ -167,59 +178,59 @@ public final class HubManager implements HubAccess {
         }
     }
 
-    public void exit(Player var1) {
-        UUID var2 = var1.getUniqueId();
-        if (this.plugin.games().gameOf(var2).isPresent()) {
-            this.plugin.games().leave(var1);
+    public void exit(Player to) {
+        UUID id = to.getUniqueId();
+        if (this.plugin.games().gameOf(id).isPresent()) {
+            this.plugin.games().leave(to);
         }
 
-        if (this.inside.remove(var2)) {
-            this.doors.forget(var2);
-            this.goHome(var1);
-            this.plugin.msg().send(var1, "hub-left");
+        if (this.inside.remove(id)) {
+            this.doors.forget(id);
+            this.goHome(to);
+            this.plugin.msg().send(to, "hub-left");
         }
     }
 
-    private void goHome(Player var1) {
-        if (!this.plugin.snapshots().restore(var1, true)) {
-            SnapshotStore.resetForGame(var1);
-            var1.teleport(((World)Bukkit.getWorlds().get(0)).getSpawnLocation());
-            var1.setGameMode(GameMode.SURVIVAL);
+    private void goHome(Player p) {
+        if (!this.plugin.snapshots().restore(p, true)) {
+            SnapshotStore.resetForGame(p);
+            p.teleport(Bukkit.getWorlds().get(0).getSpawnLocation());
+            p.setGameMode(GameMode.SURVIVAL);
         }
 
     }
 
-    public void noteLeaving(Player var1) {
-        if (this.inside.contains(var1.getUniqueId())) {
-            ItemStack[] var2 = var1.getInventory().getContents();
-            ItemStack[] var3 = new ItemStack[var2.length];
+    public void noteLeaving(Player p) {
+        if (this.inside.contains(p.getUniqueId())) {
+            ItemStack[] contents = p.getInventory().getContents();
+            ItemStack[] items = new ItemStack[contents.length];
 
-            for(int var4 = 0; var4 < var2.length; ++var4) {
-                var3[var4] = var2[var4] == null ? null : var2[var4].clone();
+            for(int i = 0; i < contents.length; ++i) {
+                items[i] = contents[i] == null ? null : contents[i].clone();
             }
 
-            this.leaving.put(var1.getUniqueId(), var3);
+            this.leaving.put(p.getUniqueId(), items);
         }
     }
 
-    public void leftWorld(Player var1) {
-        UUID var2 = var1.getUniqueId();
-        ItemStack[] var3 = (ItemStack[])this.leaving.remove(var2);
-        if (this.inside.remove(var2)) {
-            this.doors.forget(var2);
-            if (RestoreMode.after(var3, var1.getInventory().getContents()) == RestoreMode.FULL) {
-                this.plugin.snapshots().restore(var1, false);
+    public void leftWorld(Player p) {
+        UUID id = p.getUniqueId();
+        ItemStack[] items = this.leaving.remove(id);
+        if (this.inside.remove(id)) {
+            this.doors.forget(id);
+            if (RestoreMode.after(items, p.getInventory().getContents()) == RestoreMode.FULL) {
+                this.plugin.snapshots().restore(p, false);
             } else {
-                this.plugin.snapshots().restoreState(var1);
+                this.plugin.snapshots().restoreState(p);
             }
 
         }
     }
 
-    public void quit(Player var1) {
-        this.leaving.remove(var1.getUniqueId());
-        this.inside.remove(var1.getUniqueId());
-        this.doors.forget(var1.getUniqueId());
+    public void quit(Player p) {
+        this.leaving.remove(p.getUniqueId());
+        this.inside.remove(p.getUniqueId());
+        this.doors.forget(p.getUniqueId());
     }
 
     public void shutdown() {
@@ -228,91 +239,71 @@ public final class HubManager implements HubAccess {
             this.task = null;
         }
 
-        Iterator var1 = (new ArrayList(this.inside)).iterator();
-
-        while(var1.hasNext()) {
-            UUID var2 = (UUID)var1.next();
-            this.inside.remove(var2);
-            Player var3 = Bukkit.getPlayer(var2);
-            if (var3 != null) {
-                this.goHome(var3);
+        for (UUID id : new ArrayList<>(this.inside)) {
+            this.inside.remove(id);
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) {
+                this.goHome(p);
             }
         }
 
     }
 
     private void tick() {
-        if (this.hub != null && !this.inside.isEmpty()) {
-            Iterator var1 = (new ArrayList(this.inside)).iterator();
-
-            while(true) {
-                while(true) {
-                    UUID var2;
-                    Player var3;
-                    do {
-                        do {
-                            if (!var1.hasNext()) {
-                                return;
-                            }
-
-                            var2 = (UUID)var1.next();
-                            var3 = Bukkit.getPlayer(var2);
-                        } while(var3 == null);
-                    } while(!var3.getWorld().getName().equals(this.hub.world()));
-
-                    Optional var4 = this.plugin.games().gameOf(var2);
-                    if (var4.isPresent() && !((Game)var4.get()).acceptingPlayers()) {
-                        this.doors.forget(var2);
-                    } else {
-                        Location var5 = var3.getLocation();
-                        if (var5.getY() < this.hub.spawn().y() - 20.0) {
-                            this.backToHub(var3);
-                        } else if (this.hub.inExit(var5.getX(), var5.getY(), var5.getZ())) {
-                            this.exit(var3);
-                        } else {
-                            String var6 = this.doors.update(var2, (String)this.hub.doorAt(var5.getX(), var5.getY(), var5.getZ()).orElse(null));
-                            if (var6 != null) {
-                                this.door(var3, var6);
-                            }
-
-                            if (this.plugin.cfg().hubMist) {
-                                this.mist(var3, var5);
-                            }
-                        }
-                    }
+        if (this.hub == null) {
+            return;
+        }
+        for (UUID id : List.copyOf(this.inside)) {
+            Player p = Bukkit.getPlayer(id);
+            if (p == null || !p.getWorld().getName().equals(this.hub.world())) {
+                continue;
+            }
+            if (this.plugin.games().gameOf(id).filter(g -> !g.acceptingPlayers()).isPresent()) {
+                this.doors.forget(id);
+                continue;
+            }
+            Location at = p.getLocation();
+            if (at.getY() < this.hub.spawn().y() - 20) {
+                this.backToHub(p);
+            } else if (this.hub.inExit(at.getX(), at.getY(), at.getZ())) {
+                this.exit(p);
+            } else {
+                String door = this.doors.update(id, this.hub.doorAt(at.getX(), at.getY(), at.getZ()).orElse(null));
+                if (door != null) {
+                    this.door(p, door);
+                }
+                if (this.plugin.cfg().hubMist) {
+                    this.mist(p, at);
                 }
             }
         }
     }
 
-    private void mist(Player var1, Location var2) {
-        BlockPos var3 = HubBuilder.ORIGIN;
-        if (!(Math.abs(var2.getY() - (double)var3.y()) > 12.0)) {
-            Iterator var4 = HubFog.mist(var2.getX() - (double)var3.x(), var2.getZ() - (double)var3.z(), 8, 14.0, this.mistRandom).iterator();
-
-            while(var4.hasNext()) {
-                double[] var5 = (double[])var4.next();
-                var1.spawnParticle(Particle.CLOUD, (double)var3.x() + var5[0], (double)var3.y() + var5[1], (double)var3.z() + var5[2], 0, this.mistRandom.nextDouble() - 0.5, 0.05, this.mistRandom.nextDouble() - 0.5, 0.03);
+    private void mist(Player p, Location at) {
+        BlockPos origin = HubBuilder.ORIGIN;
+        if (!(Math.abs(at.getY() - origin.y()) > 12.0)) {
+            for (double[] a : HubFog.mist(at.getX() - origin.x(), at.getZ() - origin.z(), 8, 14.0, this.mistRandom)) {
+                p.spawnParticle(Particle.CLOUD, origin.x() + a[0], origin.y() + a[1], origin.z() + a[2], 0, this.mistRandom.nextDouble() - 0.5, 0.05, this.mistRandom.nextDouble() - 0.5, 0.03);
             }
 
         }
     }
 
-    private void door(Player var1, String var2) {
-        if (Anden934.NIGHT_DOOR.equals(var2)) {
-            this.plugin.night().openMenu(var1);
+    private void door(Player to, String id) {
+        if (Anden934.NIGHT_DOOR.equals(id)) {
+            this.plugin.night().openMenu(to);
             return;
         }
-        Optional var3 = this.plugin.games().gameOf(var1.getUniqueId());
-        if (!var3.isPresent() || !((Game)var3.get()).map().id().equals(var2)) {
-            if (!this.plugin.maps().containsKey(var2)) {
-                this.plugin.msg().send(var1, "map-not-built", "map", var2);
+        Optional<Game> gameOf = this.plugin.games().gameOf(to.getUniqueId());
+        if (!gameOf.isPresent() || !gameOf.get().map().id().equals(id)) {
+            if (!this.plugin.maps().containsKey(id)) {
+                this.plugin.msg().send(to, "map-not-built", "map", id);
             } else {
-                Optional var4 = this.plugin.games().game(var2);
-                if (var4.isPresent() && ((Game)var4.get()).size() > 0) {
-                    this.plugin.games().join(var1, var2, (String)null);
+                Optional<Game> game = this.plugin.games().game(id);
+                if (game.isPresent() && game.get().size() > 0) {
+                    this.plugin.games().join(to, id, (String)null);
                 } else {
-                    this.plugin.menu().openModes(var1, var2);
+                    this.plugin.menu().openModes(to, id);
                 }
 
             }

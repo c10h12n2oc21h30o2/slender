@@ -10,29 +10,29 @@ public final class TerrainPainter {
     private TerrainPainter() {
     }
 
-    public static void paint(Builder var0, Heightmap var1, Surface var2) {
-        int var3 = var1.radius();
-        int var4 = var1.waterLevel();
+    public static void paint(Builder b, Heightmap heights, Surface surface) {
+        int radius = heights.radius();
+        int waterLevel = heights.waterLevel();
 
-        for(int var5 = -var3; var5 <= var3; ++var5) {
-            for(int var6 = -var3; var6 <= var3; ++var6) {
-                int var7 = var1.at(var5, var6);
+        for(int x = -radius; x <= radius; ++x) {
+            for(int z = -radius; z <= radius; ++z) {
+                int at = heights.at(x, z);
 
-                int var8;
-                for(var8 = var7 - 3; var8 < var7; ++var8) {
-                    var0.set(var5, var8, var6, Material.DIRT);
+                int y;
+                for(y = at - 3; y < at; ++y) {
+                    b.set(x, y, z, Material.DIRT);
                 }
 
-                var0.set(var5, var7, var6, var2.top(var5, var6, var7));
-                if (var1.is(var5, var6, (byte)2)) {
-                    for(var8 = var7 + 1; var8 <= var4; ++var8) {
-                        var0.set(var5, var8, var6, Material.WATER);
+                b.set(x, at, z, surface.top(x, z, at));
+                if (heights.is(x, z, (byte)2)) {
+                    for(y = at + 1; y <= waterLevel; ++y) {
+                        b.set(x, y, z, Material.WATER);
                     }
 
-                    if (var1.is(var5, var6, (byte)1)) {
-                        var0.set(var5, var4, var6, Material.SPRUCE_PLANKS);
-                        if (bridgeSide(var1, var5, var6)) {
-                            var0.set(var5, var4 + 1, var6, "spruce_fence");
+                    if (heights.is(x, z, (byte)1)) {
+                        b.set(x, waterLevel, z, Material.SPRUCE_PLANKS);
+                        if (bridgeSide(heights, x, z)) {
+                            b.set(x, waterLevel + 1, z, "spruce_fence");
                         }
                     }
                 }
@@ -41,13 +41,9 @@ public final class TerrainPainter {
 
     }
 
-    private static boolean bridgeSide(Heightmap var0, int var1, int var2) {
-        int[][] var3 = DIRS;
-        int var4 = var3.length;
-
-        for(int var5 = 0; var5 < var4; ++var5) {
-            int[] var6 = var3[var5];
-            if (var0.is(var1 + var6[0], var2 + var6[1], (byte)2) && !var0.is(var1 + var6[0], var2 + var6[1], (byte)1)) {
+    private static boolean bridgeSide(Heightmap heights, int x, int z) {
+        for (int[] c : DIRS) {
+            if (heights.is(x + c[0], z + c[1], (byte)2) && !heights.is(x + c[0], z + c[1], (byte)1)) {
                 return true;
             }
         }
@@ -56,6 +52,6 @@ public final class TerrainPainter {
     }
 
     public interface Surface {
-        Material top(int var1, int var2, int var3);
+        Material top(int n, int n2, int n3);
     }
 }

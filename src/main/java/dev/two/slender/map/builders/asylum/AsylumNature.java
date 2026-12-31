@@ -5,7 +5,6 @@ import dev.two.slender.logic.Noise;
 import dev.two.slender.map.Builder;
 import dev.two.slender.map.gen.Place;
 import dev.two.slender.map.gen.Post;
-import java.util.Iterator;
 import org.bukkit.Material;
 import org.bukkit.TreeType;
 
@@ -13,66 +12,66 @@ final class AsylumNature {
     private AsylumNature() {
     }
 
-    static boolean inGrounds(int var0, int var1, int var2) {
-        int[] var3 = AsylumLayout.GROUNDS;
-        return var0 >= var3[0] - var2 && var0 <= var3[2] + var2 && var1 >= var3[1] - var2 && var1 <= var3[3] + var2;
+    static boolean inGrounds(int x, int z, int margin) {
+        int[] grounds = AsylumLayout.GROUNDS;
+        return x >= grounds[0] - margin && x <= grounds[2] + margin && z >= grounds[1] - margin && z <= grounds[3] + margin;
     }
 
-    static Material surface(Builder var0, Heightmap var1, Noise var2, int var3, int var4) {
-        if (var1.is(var3, var4, (byte)1)) {
-            return (Material)var0.pick(Material.GRAVEL, Material.GRAVEL, Material.GRAVEL, Material.COARSE_DIRT, Material.ANDESITE);
-        } else if (inGrounds(var3, var4, 0)) {
-            return (Material)var0.pick(Material.GRASS_BLOCK, Material.GRASS_BLOCK, Material.GRASS_BLOCK, Material.COARSE_DIRT, Material.ROOTED_DIRT);
+    static Material surface(Builder b, Heightmap heights, Noise noise, int x, int z) {
+        if (heights.is(x, z, (byte)1)) {
+            return b.pick(Material.GRAVEL, Material.GRAVEL, Material.GRAVEL, Material.COARSE_DIRT, Material.ANDESITE);
+        } else if (inGrounds(x, z, 0)) {
+            return b.pick(Material.GRASS_BLOCK, Material.GRASS_BLOCK, Material.GRASS_BLOCK, Material.COARSE_DIRT, Material.ROOTED_DIRT);
         } else {
-            return var2.value((double)var3, (double)var4, 18.0) > 0.6 ? (Material)var0.pick(Material.PODZOL, Material.COARSE_DIRT, Material.PODZOL) : (Material)var0.pick(Material.COARSE_DIRT, Material.GRASS_BLOCK, Material.GRASS_BLOCK, Material.PACKED_MUD, Material.ROOTED_DIRT);
+            return noise.value((double)x, (double)z, 18.0) > 0.6 ? b.pick(Material.PODZOL, Material.COARSE_DIRT, Material.PODZOL) : b.pick(Material.COARSE_DIRT, Material.GRASS_BLOCK, Material.GRASS_BLOCK, Material.PACKED_MUD, Material.ROOTED_DIRT);
         }
     }
 
-    static void plant(Builder var0, Heightmap var1, Noise var2) {
-        int var3 = var1.radius() - 2;
-        byte var4 = 76;
+    static void plant(Builder b, Heightmap heights, Noise noise) {
+        int radius = heights.radius() - 2;
+        byte b2 = 76;
 
-        int var5;
-        int var6;
-        int var7;
-        for(var5 = -var3; var5 <= var3; var5 += 4) {
-            for(var6 = -var3; var6 <= var3; var6 += 4) {
-                var7 = var5 + var0.range(-1, 1);
-                int var8 = var6 + var0.range(-1, 1);
-                boolean var9 = Math.abs(var7) >= var4 - 1 || Math.abs(var8) >= var4 - 1;
-                if ((Math.abs(var7) > 8 || var8 < var4 - 4) && !inGrounds(var7, var8, 3) && clear(var1, var7, var8, 3) && !nearPost(var7, var8, 3) && var0.chance(var9 ? 0.85 : 0.3)) {
-                    int var10 = var1.at(var7, var8) + 1;
-                    double var11 = var0.rnd.nextDouble();
-                    if (var11 < 0.25) {
-                        var0.tree(var7, var10, var8, TreeType.PALE_OAK);
-                    } else if (var11 < 0.6) {
-                        deadTree(var0, var7, var10, var8, "oak_log", 5, 9);
-                    } else if (var11 < 0.85) {
-                        deadTree(var0, var7, var10, var8, "spruce_log", 6, 11);
+        int x;
+        int z;
+        int y;
+        for(x = -radius; x <= radius; x += 4) {
+            for(z = -radius; z <= radius; z += 4) {
+                y = x + b.range(-1, 1);
+                int z1 = z + b.range(-1, 1);
+                boolean ok = Math.abs(y) >= b2 - 1 || Math.abs(z1) >= b2 - 1;
+                if ((Math.abs(y) > 8 || z1 < b2 - 4) && !inGrounds(y, z1, 3) && clear(heights, y, z1, 3) && !nearPost(y, z1, 3) && b.chance(ok ? 0.85 : 0.3)) {
+                    int y1 = heights.at(y, z1) + 1;
+                    double d = b.rnd.nextDouble();
+                    if (d < 0.25) {
+                        b.tree(y, y1, z1, TreeType.PALE_OAK);
+                    } else if (d < 0.6) {
+                        deadTree(b, y, y1, z1, "oak_log", 5, 9);
+                    } else if (d < 0.85) {
+                        deadTree(b, y, y1, z1, "spruce_log", 6, 11);
                     } else {
-                        deadTree(var0, var7, var10, var8, "dark_oak_log", 4, 7);
+                        deadTree(b, y, y1, z1, "dark_oak_log", 4, 7);
                     }
                 }
             }
         }
 
-        for(var5 = -var3; var5 <= var3; ++var5) {
-            for(var6 = -var3; var6 <= var3; ++var6) {
-                if (clear(var1, var5, var6, 0) && !nearPlace(var5, var6) && !nearPost(var5, var6, 1) && AsylumLayout.PLAN.at(0, var5, var6) == ' ' && AsylumLayout.PLAN.at(-1, var5, var6) == ' ' && Math.abs(var5) != AsylumLayout.GROUNDS[2] && var6 != AsylumLayout.GROUNDS[1] && var6 != AsylumLayout.GROUNDS[3]) {
-                    var7 = var1.at(var5, var6) + 1;
-                    double var13 = var0.rnd.nextDouble();
-                    if (inGrounds(var5, var6, 0)) {
-                        if (var13 < 0.05) {
-                            var0.set(var5, var7, var6, "short_grass");
-                        } else if (var13 < 0.07) {
-                            var0.set(var5, var7, var6, "dead_bush");
+        for(x = -radius; x <= radius; ++x) {
+            for(z = -radius; z <= radius; ++z) {
+                if (clear(heights, x, z, 0) && !nearPlace(x, z) && !nearPost(x, z, 1) && AsylumLayout.PLAN.at(0, x, z) == ' ' && AsylumLayout.PLAN.at(-1, x, z) == ' ' && Math.abs(x) != AsylumLayout.GROUNDS[2] && z != AsylumLayout.GROUNDS[1] && z != AsylumLayout.GROUNDS[3]) {
+                    y = heights.at(x, z) + 1;
+                    double d = b.rnd.nextDouble();
+                    if (inGrounds(x, z, 0)) {
+                        if (d < 0.05) {
+                            b.set(x, y, z, "short_grass");
+                        } else if (d < 0.07) {
+                            b.set(x, y, z, "dead_bush");
                         }
-                    } else if (var13 < 0.05) {
-                        var0.set(var5, var7, var6, "dead_bush");
-                    } else if (var13 < 0.1) {
-                        var0.set(var5, var7, var6, "short_grass");
-                    } else if (var13 < 0.105) {
-                        var0.set(var5, var7, var6, "wither_rose");
+                    } else if (d < 0.05) {
+                        b.set(x, y, z, "dead_bush");
+                    } else if (d < 0.1) {
+                        b.set(x, y, z, "short_grass");
+                    } else if (d < 0.105) {
+                        b.set(x, y, z, "wither_rose");
                     }
                 }
             }
@@ -80,64 +79,54 @@ final class AsylumNature {
 
     }
 
-    static void deadTree(Builder var0, int var1, int var2, int var3, String var4, int var5, int var6) {
-        int var7 = var0.range(var5, var6);
-        var0.fill(var1, var2, var3, var1, var2 + var7 - 1, var3, var4);
+    static void deadTree(Builder b, int x1, int y1, int z1, String block, int min, int max) {
+        int range = b.range(min, max);
+        b.fill(x1, y1, z1, x1, y1 + range - 1, z1, block);
 
-        for(int var8 = var0.range(2, 3); var8 > 0; --var8) {
-            int var9 = var2 + var0.range(2, Math.max(2, var7 - 2));
-            boolean var10 = var0.chance(0.5);
-            int var11 = var0.chance(0.5) ? 1 : -1;
-            int var12 = var10 ? var11 : 0;
-            int var13 = var10 ? 0 : var11;
-            String var14 = var4 + "[axis=" + (var10 ? "x" : "z") + "]";
-            var0.set(var1 + var12, var9, var3 + var13, var14);
-            if (var0.chance(0.5)) {
-                var0.set(var1 + 2 * var12, var9 + 1, var3 + 2 * var13, var14);
+        for(int i = b.range(2, 3); i > 0; --i) {
+            int y = y1 + b.range(2, Math.max(2, range - 2));
+            boolean chance = b.chance(0.5);
+            int n = b.chance(0.5) ? 1 : -1;
+            int x = chance ? n : 0;
+            int z = chance ? 0 : n;
+            String text = block + "[axis=" + (chance ? "x" : "z") + "]";
+            b.set(x1 + x, y, z1 + z, text);
+            if (b.chance(0.5)) {
+                b.set(x1 + 2 * x, y + 1, z1 + 2 * z, text);
             }
         }
 
     }
 
-    private static boolean clear(Heightmap var0, int var1, int var2, int var3) {
-        for(int var4 = -var3; var4 <= var3; ++var4) {
-            for(int var5 = -var3; var5 <= var3; ++var5) {
-                if (var0.is(var1 + var4, var2 + var5, (byte)3)) {
+    private static boolean clear(Heightmap heights, int x, int z, int n) {
+        for(int i = -n; i <= n; ++i) {
+            for(int j = -n; j <= n; ++j) {
+                if (heights.is(x + i, z + j, (byte)3)) {
                     return false;
                 }
             }
         }
 
-        return Math.abs(var1) > 9 || var2 < 60;
+        return Math.abs(x) > 9 || z < 60;
     }
 
-    private static boolean nearPlace(int var0, int var1) {
-        Iterator var2 = AsylumLayout.PLACES.iterator();
-
-        Place var3;
-        do {
-            if (!var2.hasNext()) {
-                return false;
+    private static boolean nearPlace(int x, int z) {
+        for (Place place : AsylumLayout.PLACES) {
+            if (Math.hypot((double)(x - place.x()), (double)(z - place.z())) <= (place.pad() + 2)) {
+                return true;
             }
+        }
 
-            var3 = (Place)var2.next();
-        } while(!(Math.hypot((double)(var0 - var3.x()), (double)(var1 - var3.z())) <= (double)(var3.pad() + 2)));
-
-        return true;
+        return false;
     }
 
-    private static boolean nearPost(int var0, int var1, int var2) {
-        Iterator var3 = AsylumLayout.POSTS.iterator();
-
-        Post var4;
-        do {
-            if (!var3.hasNext()) {
-                return false;
+    private static boolean nearPost(int x, int z, int radius) {
+        for (Post post : AsylumLayout.POSTS) {
+            if (Math.abs(x - post.x()) <= radius && Math.abs(z - post.z()) <= radius) {
+                return true;
             }
+        }
 
-            var4 = (Post)var3.next();
-        } while(Math.abs(var0 - var4.x()) > var2 || Math.abs(var1 - var4.z()) > var2);
-
-        return true;
+        return false;
     }
 }

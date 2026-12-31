@@ -100,12 +100,6 @@ public final class NightItems {
         }
     }
 
-    public static int levelOf(ItemStack it) {
-        Integer n = it == null || !it.hasItemMeta() ? null
-                : it.getItemMeta().getPersistentDataContainer().get(LEVEL, PersistentDataType.INTEGER);
-        return n == null ? 1 : n;
-    }
-
     public static String originOf(ItemStack it) {
         String s = it == null || !it.hasItemMeta() ? null
                 : it.getItemMeta().getPersistentDataContainer().get(ORIGIN, PersistentDataType.STRING);

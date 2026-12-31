@@ -8,8 +8,8 @@ public final class EscapeTime {
     private EscapeTime() {
     }
 
-    public static int seconds(int var0, double var1) {
-        return Math.max(var0, (int)Math.ceil(var1 / PACE));
+    public static int seconds(int base, double walk) {
+        return Math.max(base, (int)Math.ceil(walk / PACE));
     }
 
     /** Según lo que hay que andar (0 = no se sabe); nunca menos que con la línea recta. */

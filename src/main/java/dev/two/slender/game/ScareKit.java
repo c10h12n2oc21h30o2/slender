@@ -2,10 +2,13 @@ package dev.two.slender.game;
 
 import dev.two.slender.logic.LightDiff;
 import dev.two.slender.logic.Loudness;
+import dev.two.slender.logic.Stage;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
+import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -178,6 +181,14 @@ final class ScareKit {
         return this.visible(eye, c)
                 && this.sight.lineOfSight(eye, new Location(eye.getWorld(), c[0] - dz * side, c[1] + 1.4, c[2] + dx * side))
                 && this.sight.lineOfSight(eye, new Location(eye.getWorld(), c[0] + dz * side, c[1] + 1.4, c[2] - dx * side));
+    }
+
+    /** Justo delante de él, donde quepa y se le vea la cara. */
+    Optional<Location> ahead(Player p, Random rnd) {
+        Location eye = p.getEyeLocation();
+        return Stage.pick(this.floor.apply(p.getLocation()), eye.getX(), p.getLocation().getY(), eye.getZ(), eye.getYaw(), Stage.BLACKOUT, rnd).stream()
+                .filter(c -> fits(eye.getWorld(), c) && this.visible(eye, c)).findFirst()
+                .map(c -> new Location(eye.getWorld(), c[0], c[1], c[2]));
     }
 
     /** Una luz tenue que solo ve él; dónde ha quedado, o null si ahí no se puede. */

@@ -18,31 +18,31 @@ public final class Builder {
     public final int oy;
     public final int oz;
     public final Random rnd;
-    private final Map<String, BlockData> byString = new HashMap();
-    private final Map<Material, BlockData> byMaterial = new EnumMap(Material.class);
+    private final Map<String, BlockData> byString = new HashMap<>();
+    private final Map<Material, BlockData> byMaterial = new EnumMap<>(Material.class);
 
-    public Builder(BlockQueue var1, int var2, int var3, int var4, Random var5) {
-        this.q = var1;
-        this.ox = var2;
-        this.oy = var3;
-        this.oz = var4;
-        this.rnd = var5;
+    public Builder(BlockQueue q, int ox, int oy, int oz, Random random) {
+        this.q = q;
+        this.ox = ox;
+        this.oy = oy;
+        this.oz = oz;
+        this.rnd = random;
     }
 
-    public Builder shifted(int var1, int var2, int var3) {
-        return new Builder(this.q, this.ox + var1, this.oy + var2, this.oz + var3, this.rnd);
+    public Builder shifted(int dx, int dy, int dz) {
+        return new Builder(this.q, this.ox + dx, this.oy + dy, this.oz + dz, this.rnd);
     }
 
-    public void paste(Schematic var1, int var2, int var3, int var4) {
-        BlockData[] var5 = new BlockData[var1.palette().size()];
+    public void paste(Schematic schematic, int x, int y, int z) {
+        BlockData[] palette = new BlockData[schematic.palette().size()];
 
-        for(int var6 = 0; var6 < var5.length; ++var6) {
-            if (!var1.paletteIsAir(var6)) {
-                var5[var6] = this.data((String)var1.palette().get(var6));
+        for(int i = 0; i < palette.length; ++i) {
+            if (!schematic.paletteIsAir(i)) {
+                palette[i] = this.data(schematic.palette().get(i));
             }
         }
 
-        this.q.add(BlockQueue.schematicJob(var1, var5, this.ox + var2, this.oy + var3, this.oz + var4), (long)var1.solidCount());
+        this.q.add(BlockQueue.schematicJob(schematic, palette, this.ox + x, this.oy + y, this.oz + z), (long)schematic.solidCount());
     }
 
     /** Aplica los extras de un schematic pegado en (dx, dy, dz) relativo a este builder. Un fallo se avisa y se sigue. */
@@ -86,112 +86,112 @@ public final class Builder {
         }
     }
 
-    public BlockData data(String var1) {
-        String var2 = var1.contains(":") ? var1 : "minecraft:" + var1;
-        return (BlockData)this.byString.computeIfAbsent(var2, s -> SafeBlockData.resolve(s, Bukkit::createBlockData,
+    public BlockData data(String state) {
+        String text = state.contains(":") ? state : "minecraft:" + state;
+        return this.byString.computeIfAbsent(text, s -> SafeBlockData.resolve(s, Bukkit::createBlockData,
                 Material.STONE.createBlockData(), WARNED, msg -> LOG.warning(msg)));
     }
 
     private static final java.util.Set<String> WARNED = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private static final java.util.logging.Logger LOG = java.util.logging.Logger.getLogger("Slender");
 
-    public BlockData data(Material var1) {
-        return (BlockData)this.byMaterial.computeIfAbsent(var1, Material::createBlockData);
+    public BlockData data(Material state) {
+        return this.byMaterial.computeIfAbsent(state, Material::createBlockData);
     }
 
-    public void set(int var1, int var2, int var3, BlockData var4) {
-        this.q.set(this.ox + var1, this.oy + var2, this.oz + var3, var4);
+    public void set(int x, int y, int z, BlockData block) {
+        this.q.set(this.ox + x, this.oy + y, this.oz + z, block);
     }
 
-    public void set(int var1, int var2, int var3, Material var4) {
-        this.set(var1, var2, var3, this.data(var4));
+    public void set(int x, int y, int z, Material block) {
+        this.set(x, y, z, this.data(block));
     }
 
-    public void set(int var1, int var2, int var3, String var4) {
-        this.set(var1, var2, var3, this.data(var4));
+    public void set(int x, int y, int z, String block) {
+        this.set(x, y, z, this.data(block));
     }
 
-    public void fill(int var1, int var2, int var3, int var4, int var5, int var6, BlockData var7) {
-        for(int var8 = Math.min(var1, var4); var8 <= Math.max(var1, var4); ++var8) {
-            for(int var9 = Math.min(var2, var5); var9 <= Math.max(var2, var5); ++var9) {
-                for(int var10 = Math.min(var3, var6); var10 <= Math.max(var3, var6); ++var10) {
-                    this.set(var8, var9, var10, var7);
+    public void fill(int x1, int y1, int z1, int x2, int y2, int z2, BlockData block) {
+        for(int x = Math.min(x1, x2); x <= Math.max(x1, x2); ++x) {
+            for(int y = Math.min(y1, y2); y <= Math.max(y1, y2); ++y) {
+                for(int z = Math.min(z1, z2); z <= Math.max(z1, z2); ++z) {
+                    this.set(x, y, z, block);
                 }
             }
         }
 
     }
 
-    public void fill(int var1, int var2, int var3, int var4, int var5, int var6, Material var7) {
-        this.fill(var1, var2, var3, var4, var5, var6, this.data(var7));
+    public void fill(int x1, int y1, int z1, int x2, int y2, int z2, Material block) {
+        this.fill(x1, y1, z1, x2, y2, z2, this.data(block));
     }
 
-    public void fill(int var1, int var2, int var3, int var4, int var5, int var6, String var7) {
-        this.fill(var1, var2, var3, var4, var5, var6, this.data(var7));
+    public void fill(int x1, int y1, int z1, int x2, int y2, int z2, String block) {
+        this.fill(x1, y1, z1, x2, y2, z2, this.data(block));
     }
 
-    public void air(int var1, int var2, int var3, int var4, int var5, int var6) {
-        this.fill(var1, var2, var3, var4, var5, var6, Material.AIR);
+    public void air(int x1, int y1, int z1, int x2, int y2, int z2) {
+        this.fill(x1, y1, z1, x2, y2, z2, Material.AIR);
     }
 
-    public void walls(int var1, int var2, int var3, int var4, int var5, int var6, Material var7) {
-        int var8 = Math.min(var1, var4);
-        int var9 = Math.max(var1, var4);
-        int var10 = Math.min(var3, var6);
-        int var11 = Math.max(var3, var6);
+    public void walls(int x1, int y1, int z1, int x2, int y2, int z2, Material block) {
+        int x = Math.min(x1, x2);
+        int n = Math.max(x1, x2);
+        int z = Math.min(z1, z2);
+        int z3 = Math.max(z1, z2);
 
-        for(int var12 = Math.min(var2, var5); var12 <= Math.max(var2, var5); ++var12) {
-            int var13;
-            for(var13 = var8; var13 <= var9; ++var13) {
-                this.set(var13, var12, var10, var7);
-                this.set(var13, var12, var11, var7);
+        for(int y = Math.min(y1, y2); y <= Math.max(y1, y2); ++y) {
+            int x3;
+            for(x3 = x; x3 <= n; ++x3) {
+                this.set(x3, y, z, block);
+                this.set(x3, y, z3, block);
             }
 
-            for(var13 = var10; var13 <= var11; ++var13) {
-                this.set(var8, var12, var13, var7);
-                this.set(var9, var12, var13, var7);
-            }
-        }
-
-    }
-
-    public void wallsMixed(int var1, int var2, int var3, int var4, int var5, int var6, Material... var7) {
-        int var8 = Math.min(var1, var4);
-        int var9 = Math.max(var1, var4);
-        int var10 = Math.min(var3, var6);
-        int var11 = Math.max(var3, var6);
-
-        for(int var12 = Math.min(var2, var5); var12 <= Math.max(var2, var5); ++var12) {
-            int var13;
-            for(var13 = var8; var13 <= var9; ++var13) {
-                this.set(var13, var12, var10, (Material)this.pick(var7));
-                this.set(var13, var12, var11, (Material)this.pick(var7));
-            }
-
-            for(var13 = var10; var13 <= var11; ++var13) {
-                this.set(var8, var12, var13, (Material)this.pick(var7));
-                this.set(var9, var12, var13, (Material)this.pick(var7));
+            for(x3 = z; x3 <= z3; ++x3) {
+                this.set(x, y, x3, block);
+                this.set(n, y, x3, block);
             }
         }
 
     }
 
-    public void room(int var1, int var2, int var3, int var4, int var5, int var6, Material var7, Material var8, Material var9) {
-        this.fill(var1, var2, var3, var4, var2, var6, var8);
-        this.fill(var1, var5, var3, var4, var5, var6, var9);
-        this.walls(var1, var2 + 1, var3, var4, var5 - 1, var6, var7);
-        this.air(Math.min(var1, var4) + 1, var2 + 1, Math.min(var3, var6) + 1, Math.max(var1, var4) - 1, var5 - 1, Math.max(var3, var6) - 1);
+    public void wallsMixed(int x1, int y1, int z1, int x2, int y2, int z2, Material... blocks) {
+        int x = Math.min(x1, x2);
+        int n = Math.max(x1, x2);
+        int z = Math.min(z1, z2);
+        int z3 = Math.max(z1, z2);
+
+        for(int y = Math.min(y1, y2); y <= Math.max(y1, y2); ++y) {
+            int x3;
+            for(x3 = x; x3 <= n; ++x3) {
+                this.set(x3, y, z, this.pick(blocks));
+                this.set(x3, y, z3, this.pick(blocks));
+            }
+
+            for(x3 = z; x3 <= z3; ++x3) {
+                this.set(x, y, x3, this.pick(blocks));
+                this.set(n, y, x3, this.pick(blocks));
+            }
+        }
+
     }
 
-    public void cylinder(int var1, int var2, int var3, double var4, int var6, Material var7, boolean var8) {
-        int var9 = (int)Math.ceil(var4);
+    public void room(int x1, int y1, int z1, int x2, int y2, int z2, Material floor, Material wall, Material ceiling) {
+        this.fill(x1, y1, z1, x2, y1, z2, wall);
+        this.fill(x1, y2, z1, x2, y2, z2, ceiling);
+        this.walls(x1, y1 + 1, z1, x2, y2 - 1, z2, floor);
+        this.air(Math.min(x1, x2) + 1, y1 + 1, Math.min(z1, z2) + 1, Math.max(x1, x2) - 1, y2 - 1, Math.max(z1, z2) - 1);
+    }
 
-        for(int var10 = -var9; var10 <= var9; ++var10) {
-            for(int var11 = -var9; var11 <= var9; ++var11) {
-                double var12 = Math.sqrt((double)(var10 * var10 + var11 * var11));
-                if (!(var12 > var4 + 0.3) && (!var8 || !(var12 < var4 - 0.7))) {
-                    for(int var14 = 0; var14 < var6; ++var14) {
-                        this.set(var1 + var10, var2 + var14, var3 + var11, var7);
+    public void cylinder(int x, int y, int z, double radius, int height, Material block, boolean hollow) {
+        int n = (int)Math.ceil(radius);
+
+        for(int i = -n; i <= n; ++i) {
+            for(int j = -n; j <= n; ++j) {
+                double d = Math.sqrt((double)(i * i + j * j));
+                if (!(d > radius + 0.3) && (!hollow || !(d < radius - 0.7))) {
+                    for(int k = 0; k < height; ++k) {
+                        this.set(x + i, y + k, z + j, block);
                     }
                 }
             }
@@ -199,121 +199,91 @@ public final class Builder {
 
     }
 
-    public void disc(int var1, int var2, int var3, double var4, Material var6) {
-        this.cylinder(var1, var2, var3, var4, 1, var6, false);
-    }
+    public void path(int x1, int z1, int x2, int z2, int y, Material... blocks) {
+        double length = (double)(x2 - x1);
+        double d = (double)(z2 - z1);
+        int n = (int)Math.max(Math.abs(length), Math.abs(d));
+        double d2 = 0.0;
 
-    public void blob(int var1, int var2, int var3, double var4, Material... var6) {
-        int var7 = (int)Math.ceil(var4) + 1;
+        for(int i = 0; i <= n; ++i) {
+            double d3 = n == 0 ? 0.0 : (double)i / (double)n;
+            d2 = Math.max(-2.5, Math.min(2.5, d2 + (this.rnd.nextDouble() - 0.5) * 0.6));
+            int x = (int)Math.round(x1 + length * d3 + (Math.abs(d) > Math.abs(length) ? d2 : 0.0));
+            int z = (int)Math.round(z1 + d * d3 + (Math.abs(length) >= Math.abs(d) ? d2 : 0.0));
 
-        for(int var8 = -var7; var8 <= var7; ++var8) {
-            for(int var9 = -var7; var9 <= var7; ++var9) {
-                for(int var10 = -var7; var10 <= var7; ++var10) {
-                    double var11 = Math.sqrt((double)(var8 * var8) + (double)(var9 * var9) * 1.6 + (double)(var10 * var10)) + this.rnd.nextDouble() * 0.9;
-                    if (var11 <= var4 && var2 + var9 >= 1) {
-                        this.set(var1 + var8, var2 + var9, var3 + var10, (Material)this.pick(var6));
-                    }
+            for(int j = -y / 2; j <= y / 2; ++j) {
+                for(int k = -y / 2; k <= y / 2; ++k) {
+                    this.set(x + j, 0, z + k, (Material)(this.pick(blocks)));
                 }
             }
         }
 
     }
 
-    public void path(int var1, int var2, int var3, int var4, int var5, Material... var6) {
-        double var7 = (double)(var3 - var1);
-        double var9 = (double)(var4 - var2);
-        int var11 = (int)Math.max(Math.abs(var7), Math.abs(var9));
-        double var12 = 0.0;
+    public void tree(int x, int y, int z, TreeType type) {
+        this.q.add(BlockQueue.treeJob(this.ox + x, this.oy + y, this.oz + z, type, this.rnd.nextLong()), 60L);
+    }
 
-        for(int var14 = 0; var14 <= var11; ++var14) {
-            double var15 = var11 == 0 ? 0.0 : (double)var14 / (double)var11;
-            var12 = Math.max(-2.5, Math.min(2.5, var12 + (this.rnd.nextDouble() - 0.5) * 0.6));
-            int var17 = (int)Math.round((double)var1 + var7 * var15 + (Math.abs(var9) > Math.abs(var7) ? var12 : 0.0));
-            int var18 = (int)Math.round((double)var2 + var9 * var15 + (Math.abs(var7) >= Math.abs(var9) ? var12 : 0.0));
+    public void clear(int x1, int y1, int z1, int x2, int y2, int z2) {
+        long n = (long)(Math.abs(x2 - x1) + 1) * (long)(Math.abs(y2 - y1) + 1) * (long)(Math.abs(z2 - z1) + 1);
+        this.q.add(BlockQueue.clearJob(this.ox + Math.min(x1, x2), this.oy + Math.min(y1, y2), this.oz + Math.min(z1, z2), this.ox + Math.max(x1, x2), this.oy + Math.max(y1, y2), this.oz + Math.max(z1, z2)), n / 64L);
+    }
 
-            for(int var19 = -var5 / 2; var19 <= var5 / 2; ++var19) {
-                for(int var20 = -var5 / 2; var20 <= var5 / 2; ++var20) {
-                    this.set(var17 + var19, 0, var18 + var20, (Material)((Material)this.pick(var6)));
-                }
-            }
+    public void door(int x, int y, int z, String type, String facing) {
+        this.set(x, y, z, type + "[facing=" + facing + ",half=lower,hinge=left,open=false]");
+        this.set(x, y + 1, z, type + "[facing=" + facing + ",half=upper,hinge=left,open=false]");
+    }
+
+    public void stairs(int x, int y, int z, String type, String facing) {
+        this.set(x, y, z, type + "[facing=" + facing + ",half=bottom,shape=straight]");
+    }
+
+    public void sign(int x, int y, int z, String block, DyeColor color, String... lines) {
+        this.q.add(BlockQueue.signJob(this.ox + x, this.oy + y, this.oz + z, this.data("dark_oak_wall_sign[facing=" + block + "]"), List.of(lines), color), 1L);
+    }
+
+    /** Un cartel de cualquier madera, con su estado completo. */
+    public void sign(int x, int y, int z, String state, DyeColor color, List<String> lines) {
+        this.q.add(BlockQueue.signJob(this.ox + x, this.oy + y, this.oz + z, this.data(state), lines, color), 1L);
+    }
+
+    public BlockPos abs(int x, int y, int z) {
+        return new BlockPos(this.ox + x, this.oy + y, this.oz + z);
+    }
+
+    public Loc loc(double x, double y, double z, float yaw) {
+        return new Loc(this.ox + x + 0.5, this.oy + y, this.oz + z + 0.5, yaw);
+    }
+
+    public PageSpot page(int x, int y, int z, String face, String hint) {
+        return new PageSpot(this.abs(x, y, z), face, hint);
+    }
+
+    public PageSpot pageOnWall(int x, int y, int z, String face, String hint) {
+        byte b = 0;
+        byte z2 = 0;
+        switch (face) {
+            case "NORTH" -> z2 = -1;
+            case "SOUTH" -> z2 = 1;
+            case "EAST" -> b = 1;
+            case "WEST" -> b = -1;
+            default -> throw new IllegalArgumentException("facing no válido: " + face);
         }
 
+        this.set(x + b, y, z + z2, Material.AIR);
+        return this.page(x + b, y, z + z2, face, hint);
     }
 
-    public void tree(int var1, int var2, int var3, TreeType var4) {
-        this.q.add(BlockQueue.treeJob(this.ox + var1, this.oy + var2, this.oz + var3, var4, this.rnd.nextLong()), 60L);
+    public boolean chance(double chance) {
+        return this.rnd.nextDouble() < chance;
     }
 
-    public void clear(int var1, int var2, int var3, int var4, int var5, int var6) {
-        long var7 = (long)(Math.abs(var4 - var1) + 1) * (long)(Math.abs(var5 - var2) + 1) * (long)(Math.abs(var6 - var3) + 1);
-        this.q.add(BlockQueue.clearJob(this.ox + Math.min(var1, var4), this.oy + Math.min(var2, var5), this.oz + Math.min(var3, var6), this.ox + Math.max(var1, var4), this.oy + Math.max(var2, var5), this.oz + Math.max(var3, var6)), var7 / 64L);
-    }
-
-    public void door(int var1, int var2, int var3, String var4, String var5) {
-        this.set(var1, var2, var3, var4 + "[facing=" + var5 + ",half=lower,hinge=left,open=false]");
-        this.set(var1, var2 + 1, var3, var4 + "[facing=" + var5 + ",half=upper,hinge=left,open=false]");
-    }
-
-    public void stairs(int var1, int var2, int var3, String var4, String var5) {
-        this.set(var1, var2, var3, var4 + "[facing=" + var5 + ",half=bottom,shape=straight]");
-    }
-
-    public Loc lobbyRoom(int var1, int var2, int var3) {
-        this.room(var1 - 4, var2, var3 - 4, var1 + 4, var2 + 5, var3 + 4, Material.DARK_OAK_PLANKS, Material.SPRUCE_PLANKS, Material.DARK_OAK_PLANKS);
-        int[][] var4 = new int[][]{{-3, -3}, {3, -3}, {-3, 3}, {3, 3}};
-        int var5 = var4.length;
-
-        for(int var6 = 0; var6 < var5; ++var6) {
-            int[] var7 = var4[var6];
-            this.set(var1 + var7[0], var2 + 1, var3 + var7[1], "lantern[hanging=false]");
-        }
-
-        this.set(var1, var2 + 4, var3, "lantern[hanging=true]");
-        this.fill(var1 - 1, var2 + 1, var3 + 3, var1 + 1, var2 + 1, var3 + 3, Material.SPRUCE_SLAB);
-        return this.loc((double)var1, (double)(var2 + 1), (double)var3, 180.0F);
-    }
-
-    public void sign(int var1, int var2, int var3, String var4, DyeColor var5, String... var6) {
-        this.q.add(BlockQueue.signJob(this.ox + var1, this.oy + var2, this.oz + var3, this.data("dark_oak_wall_sign[facing=" + var4 + "]"), List.of(var6), var5), 1L);
-    }
-
-    public BlockPos abs(int var1, int var2, int var3) {
-        return new BlockPos(this.ox + var1, this.oy + var2, this.oz + var3);
-    }
-
-    public Loc loc(double var1, double var3, double var5, float var7) {
-        return new Loc((double)this.ox + var1 + 0.5, (double)this.oy + var3, (double)this.oz + var5 + 0.5, var7);
-    }
-
-    public PageSpot page(int var1, int var2, int var3, String var4, String var5) {
-        return new PageSpot(this.abs(var1, var2, var3), var4, var5);
-    }
-
-    public PageSpot pageOnWall(int var1, int var2, int var3, String var4, String var5) {
-        byte var6 = 0;
-        byte var7 = 0;
-        switch (var4) {
-            case "NORTH" -> var7 = -1;
-            case "SOUTH" -> var7 = 1;
-            case "EAST" -> var6 = 1;
-            case "WEST" -> var6 = -1;
-            default -> throw new IllegalArgumentException("facing no válido: " + var4);
-        }
-
-        this.set(var1 + var6, var2, var3 + var7, Material.AIR);
-        return this.page(var1 + var6, var2, var3 + var7, var4, var5);
-    }
-
-    public boolean chance(double var1) {
-        return this.rnd.nextDouble() < var1;
-    }
-
-    public int range(int var1, int var2) {
-        return var1 + this.rnd.nextInt(var2 - var1 + 1);
+    public int range(int min, int max) {
+        return min + this.rnd.nextInt(max - min + 1);
     }
 
     @SafeVarargs
-    public final <T> T pick(T... var1) {
-        return var1[this.rnd.nextInt(var1.length)];
+    public final <T> T pick(T... options) {
+        return options[this.rnd.nextInt(options.length)];
     }
 }

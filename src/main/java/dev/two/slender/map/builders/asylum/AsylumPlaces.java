@@ -10,202 +10,186 @@ final class AsylumPlaces {
     private AsylumPlaces() {
     }
 
-    static void grounds(Builder var0) {
-        wall(var0);
-        garden(var0);
-        fountain(var0, AsylumLayout.place("fuente"));
-        greenhouse(var0, AsylumLayout.place("invernadero"));
-        ambulance(var0, AsylumLayout.place("ambulancia"));
-        gatehouse(var0, AsylumLayout.place("porteria"));
-        cemetery(var0, AsylumLayout.place("cementerio"));
+    static void grounds(Builder b) {
+        wall(b);
+        garden(b);
+        fountain(b, AsylumLayout.place("fuente"));
+        greenhouse(b, AsylumLayout.place("invernadero"));
+        ambulance(b, AsylumLayout.place("ambulancia"));
+        gatehouse(b, AsylumLayout.place("porteria"));
+        cemetery(b, AsylumLayout.place("cementerio"));
     }
 
-    static void tower(Builder var0) {
-        byte var1 = 18;
-        byte var2 = 30;
+    static void tower(Builder b) {
+        byte y = 18;
+        byte y2 = 30;
 
-        for(int var3 = var1 + 1; var3 <= var1 + 9; ++var3) {
-            for(int var4 = -2; var4 <= 2; ++var4) {
-                for(int var5 = -2; var5 <= 2; ++var5) {
-                    boolean var6 = Math.abs(var4) == 2 || Math.abs(var5) == 2;
-                    boolean var7 = var3 >= var1 + 6 && var3 <= var1 + 7 && (Math.abs(var4) <= 1 || Math.abs(var5) <= 1);
-                    if (var6 && !var7) {
-                        var0.set(var4, var3, var5, (String)var0.pick("stone_bricks", "stone_bricks", "cracked_stone_bricks"));
-                    } else if (!var6) {
-                        var0.set(var4, var3, var5, "air");
+        for(int i = y + 1; i <= y + 9; ++i) {
+            for(int x = -2; x <= 2; ++x) {
+                for(int z = -2; z <= 2; ++z) {
+                    boolean ok = Math.abs(x) == 2 || Math.abs(z) == 2;
+                    boolean ok2 = i >= y + 6 && i <= y + 7 && (Math.abs(x) <= 1 || Math.abs(z) <= 1);
+                    if (ok && !ok2) {
+                        b.set(x, i, z, b.pick("stone_bricks", "stone_bricks", "cracked_stone_bricks"));
+                    } else if (!ok) {
+                        b.set(x, i, z, "air");
                     }
                 }
             }
         }
 
-        var0.set(0, var1 + 9, 0, (String)"stone_bricks");
-        var0.set(0, var1 + 8, 0, (String)"bell[attachment=ceiling,facing=north]");
-        var0.fill(-2, var1 + 10, -2, 2, var1 + 10, 2, (String)"deepslate_tiles");
-        var0.fill(-1, var1 + 11, -1, 1, var1 + 11, 1, (String)"deepslate_tile_slab[type=bottom]");
-        var0.set(0, var1 + 11, 0, (String)"deepslate_tile_wall");
-        var0.set(0, var2, 0, (String)"redstone_lamp[lit=true]");
-        var0.set(0, var2 + 1, 0, (String)"end_rod[facing=up]");
+        b.set(0, y + 9, 0, "stone_bricks");
+        b.set(0, y + 8, 0, "bell[attachment=ceiling,facing=north]");
+        b.fill(-2, y + 10, -2, 2, y + 10, 2, "deepslate_tiles");
+        b.fill(-1, y + 11, -1, 1, y + 11, 1, "deepslate_tile_slab[type=bottom]");
+        b.set(0, y + 11, 0, "deepslate_tile_wall");
+        b.set(0, y2, 0, "redstone_lamp[lit=true]");
+        b.set(0, y2 + 1, 0, "end_rod[facing=up]");
     }
 
-    private static void wall(Builder var0) {
-        int[] var1 = AsylumLayout.GROUNDS;
+    private static void wall(Builder b) {
+        int[] grounds = AsylumLayout.GROUNDS;
 
-        int var2;
-        for(var2 = var1[0]; var2 <= var1[2]; ++var2) {
-            wallColumn(var0, var2, var1[1]);
-            if (Math.abs(var2) > 3) {
-                wallColumn(var0, var2, var1[3]);
+        int x;
+        for(x = grounds[0]; x <= grounds[2]; ++x) {
+            wallColumn(b, x, grounds[1]);
+            if (Math.abs(x) > 3) {
+                wallColumn(b, x, grounds[3]);
             }
         }
 
-        for(var2 = var1[1]; var2 <= var1[3]; ++var2) {
-            wallColumn(var0, var1[0], var2);
-            wallColumn(var0, var1[2], var2);
+        for(x = grounds[1]; x <= grounds[3]; ++x) {
+            wallColumn(b, grounds[0], x);
+            wallColumn(b, grounds[2], x);
         }
 
-        int[] var6 = new int[]{-4, 4};
-        int var3 = var6.length;
-
-        for(int var4 = 0; var4 < var3; ++var4) {
-            int var5 = var6[var4];
-            var0.fill(var5, 9, var1[3], var5, 12, var1[3], (String)"stone_bricks");
-            var0.set(var5, 13, var1[3], (String)"lantern[hanging=false]");
+        for (int x1 : new int[]{-4, 4}) {
+            b.fill(x1, 9, grounds[3], x1, 12, grounds[3], "stone_bricks");
+            b.set(x1, 13, grounds[3], "lantern[hanging=false]");
         }
 
-        var0.fill(-3, 9, var1[3], -3, 10, var1[3], (String)"iron_bars[east=true]");
-        var0.fill(3, 9, var1[3], 3, 10, var1[3], (String)"iron_bars[west=true]");
+        b.fill(-3, 9, grounds[3], -3, 10, grounds[3], "iron_bars[east=true]");
+        b.fill(3, 9, grounds[3], 3, 10, grounds[3], "iron_bars[west=true]");
     }
 
-    private static void wallColumn(Builder var0, int var1, int var2) {
-        int[][] var3 = BREACHES;
-        int var4 = var3.length;
-
-        for(int var5 = 0; var5 < var4; ++var5) {
-            int[] var6 = var3[var5];
-            if (var1 >= var6[0] && var1 <= var6[2] && var2 >= var6[1] && var2 <= var6[3]) {
-                if (var0.chance(0.6)) {
-                    var0.set(var1, 9, var2, (String)((String)var0.pick("cobblestone", "mossy_cobblestone", "stone_brick_slab[type=bottom]")));
+    private static void wallColumn(Builder b, int x, int z) {
+        for (int[] c : BREACHES) {
+            if (x >= c[0] && x <= c[2] && z >= c[1] && z <= c[3]) {
+                if (b.chance(0.6)) {
+                    b.set(x, 9, z, (String)(b.pick("cobblestone", "mossy_cobblestone", "stone_brick_slab[type=bottom]")));
                 }
 
                 return;
             }
         }
 
-        for(int var7 = 9; var7 <= 11; ++var7) {
-            var0.set(var1, var7, var2, (String)var0.pick("stone_bricks", "stone_bricks", "mossy_stone_bricks", "cracked_stone_bricks", "cobblestone"));
+        for(int y = 9; y <= 11; ++y) {
+            b.set(x, y, z, b.pick("stone_bricks", "stone_bricks", "mossy_stone_bricks", "cracked_stone_bricks", "cobblestone"));
         }
 
-        if (var0.chance(0.3)) {
-            var0.set(var1, 11, var2, (String)"air");
+        if (b.chance(0.3)) {
+            b.set(x, 11, z, "air");
         }
 
     }
 
-    private static void garden(Builder var0) {
-        int[] var1 = new int[]{-1, 1};
-        int var2 = var1.length;
+    private static void garden(Builder b) {
+        for (int x1 : new int[]{-1, 1}) {
 
-        for(int var3 = 0; var3 < var2; ++var3) {
-            int var4 = var1[var3];
-
-            for(int var5 = 7; var5 <= 13; ++var5) {
-                for(int var6 = 13; var6 <= 22; ++var6) {
-                    int var7 = var4 * var5;
-                    boolean var8 = var5 == 7 || var5 == 13 || var6 == 13 || var6 == 22;
-                    if (var8) {
-                        var0.set(var7, 9, var6, (String)"stone_brick_slab[type=bottom]");
+            for(int j = 7; j <= 13; ++j) {
+                for(int z = 13; z <= 22; ++z) {
+                    int x = x1 * j;
+                    boolean ok = j == 7 || j == 13 || z == 13 || z == 22;
+                    if (ok) {
+                        b.set(x, 9, z, "stone_brick_slab[type=bottom]");
                     } else {
-                        var0.set(var7, 8, var6, (String)((String)var0.pick("coarse_dirt", "rooted_dirt", "podzol")));
-                        double var9 = var0.rnd.nextDouble();
-                        if (var9 < 0.2) {
-                            var0.set(var7, 9, var6, (String)"dead_bush");
-                        } else if (var9 < 0.23) {
-                            var0.set(var7, 9, var6, (String)"wither_rose");
+                        b.set(x, 8, z, (String)(b.pick("coarse_dirt", "rooted_dirt", "podzol")));
+                        double d = b.rnd.nextDouble();
+                        if (d < 0.2) {
+                            b.set(x, 9, z, "dead_bush");
+                        } else if (d < 0.23) {
+                            b.set(x, 9, z, "wither_rose");
                         }
                     }
                 }
             }
 
-            AsylumNature.deadTree(var0, var4 * 10, 9, 17, "oak_log", 4, 6);
+            AsylumNature.deadTree(b, x1 * 10, 9, 17, "oak_log", 4, 6);
         }
 
     }
 
-    private static void fountain(Builder var0, Place var1) {
-        int var2 = var1.x();
-        int var3 = var1.z();
-        byte var4 = 8;
+    private static void fountain(Builder b, Place place) {
+        int x = place.x();
+        int z = place.z();
+        byte y = 8;
 
-        for(int var5 = -5; var5 <= 5; ++var5) {
-            for(int var6 = -5; var6 <= 5; ++var6) {
-                double var7 = Math.hypot((double)var5, (double)var6);
-                if (var7 <= 5.5) {
-                    var0.set(var2 + var5, var4, var3 + var6, (String)((String)var0.pick("gravel", "cobblestone", "gravel", "andesite")));
+        for(int i = -5; i <= 5; ++i) {
+            for(int j = -5; j <= 5; ++j) {
+                double distance = Math.hypot((double)i, (double)j);
+                if (distance <= 5.5) {
+                    b.set(x + i, y, z + j, (String)(b.pick("gravel", "cobblestone", "gravel", "andesite")));
                 }
 
-                if (var7 > 2.5 && var7 <= 3.5) {
-                    var0.set(var2 + var5, var4 + 1, var3 + var6, (String)var0.pick("stone_bricks", "stone_bricks", "cracked_stone_bricks"));
-                } else if (var7 <= 2.5) {
-                    var0.set(var2 + var5, var4, var3 + var6, (String)"cobblestone");
-                    if (var0.chance(0.15)) {
-                        var0.set(var2 + var5, var4 + 1, var3 + var6, "dead_bush");
+                if (distance > 2.5 && distance <= 3.5) {
+                    b.set(x + i, y + 1, z + j, b.pick("stone_bricks", "stone_bricks", "cracked_stone_bricks"));
+                } else if (distance <= 2.5) {
+                    b.set(x + i, y, z + j, "cobblestone");
+                    if (b.chance(0.15)) {
+                        b.set(x + i, y + 1, z + j, "dead_bush");
                     }
                 }
             }
         }
 
-        var0.set(var2, var4 + 1, var3, "stone_brick_wall");
-        var0.set(var2, var4 + 2, var3, "stone_bricks");
-        var0.set(var2, var4 + 3, var3, "stone_brick_wall");
-        var0.set(var2, var4 + 4, var3, "chiseled_stone_bricks");
+        b.set(x, y + 1, z, "stone_brick_wall");
+        b.set(x, y + 2, z, "stone_bricks");
+        b.set(x, y + 3, z, "stone_brick_wall");
+        b.set(x, y + 4, z, "chiseled_stone_bricks");
     }
 
-    private static void greenhouse(Builder var0, Place var1) {
-        int var2 = var1.x() - 6;
-        int var3 = var1.x() + 6;
-        int var4 = var1.z() - 3;
-        int var5 = var1.z() + 3;
-        byte var6 = 8;
+    private static void greenhouse(Builder b, Place place) {
+        int n = place.x() - 6;
+        int x2 = place.x() + 6;
+        int z = place.z() - 3;
+        int z1 = place.z() + 3;
+        byte y = 8;
 
-        int var7;
-        for(var7 = var2; var7 <= var3; ++var7) {
-            for(int var8 = var4; var8 <= var5; ++var8) {
-                boolean var9 = var8 == var4 || var8 == var5;
-                boolean var10 = var7 == var2 || var7 == var3;
-                var0.set(var7, var6, var8, (String)((String)var0.pick("coarse_dirt", "mud_bricks", "coarse_dirt")));
-                if (!var9 && !var10) {
-                    if (var0.chance(0.8)) {
-                        var0.set(var7, var6 + 5, var8, "glass");
+        int x;
+        for(x = n; x <= x2; ++x) {
+            for(int z2 = z; z2 <= z1; ++z2) {
+                boolean ok = z2 == z || z2 == z1;
+                boolean ok2 = x == n || x == x2;
+                b.set(x, y, z2, (String)(b.pick("coarse_dirt", "mud_bricks", "coarse_dirt")));
+                if (!ok && !ok2) {
+                    if (b.chance(0.8)) {
+                        b.set(x, y + 5, z2, "glass");
                     }
-                } else if (var9 && var10) {
-                    var0.fill(var7, var6 + 1, var8, var7, var6 + 5, var8, "iron_bars");
+                } else if (ok && ok2) {
+                    b.fill(x, y + 1, z2, x, y + 5, z2, "iron_bars");
                 } else {
-                    var0.set(var7, var6 + 1, var8, "bricks");
-                    String var11 = var9 ? "glass_pane[east=true,west=true]" : "glass_pane[north=true,south=true]";
+                    b.set(x, y + 1, z2, "bricks");
+                    String block = ok ? "glass_pane[east=true,west=true]" : "glass_pane[north=true,south=true]";
 
-                    for(int var12 = 2; var12 <= 4; ++var12) {
-                        if (var0.chance(0.55)) {
-                            var0.set(var7, var6 + var12, var8, var11);
+                    for(int k = 2; k <= 4; ++k) {
+                        if (b.chance(0.55)) {
+                            b.set(x, y + k, z2, block);
                         }
                     }
 
-                    var0.set(var7, var6 + 5, var8, "bricks");
+                    b.set(x, y + 5, z2, "bricks");
                 }
             }
         }
 
-        var0.air(var1.x() + 2, var6 + 1, var5, var1.x() + 2, var6 + 3, var5);
+        b.air(place.x() + 2, y + 1, z1, place.x() + 2, y + 3, z1);
 
-        for(var7 = var2 + 2; var7 <= var3 - 2; ++var7) {
-            int[] var13 = new int[]{var4 + 2, var5 - 2};
-            int var14 = var13.length;
-
-            for(int var15 = 0; var15 < var14; ++var15) {
-                int var16 = var13[var15];
-                if (var7 != var1.x() + 2) {
-                    var0.set(var7, var6 + 1, var16, "spruce_slab[type=top]");
-                    if (var0.chance(0.5)) {
-                        var0.set(var7, var6 + 2, var16, (String)var0.pick("potted_dead_bush", "flower_pot", "potted_wither_rose"));
+        for(x = n + 2; x <= x2 - 2; ++x) {
+            for (int z2 : new int[]{z + 2, z1 - 2}) {
+                if (x != place.x() + 2) {
+                    b.set(x, y + 1, z2, "spruce_slab[type=top]");
+                    if (b.chance(0.5)) {
+                        b.set(x, y + 2, z2, b.pick("potted_dead_bush", "flower_pot", "potted_wither_rose"));
                     }
                 }
             }
@@ -213,82 +197,74 @@ final class AsylumPlaces {
 
     }
 
-    private static void ambulance(Builder var0, Place var1) {
-        int var2 = var1.x();
-        int var3 = var1.z();
-        byte var4 = 8;
-        var0.fill(var2 - 3, var4 + 1, var3 - 1, var2 + 3, var4 + 2, var3 + 1, "white_concrete");
-        var0.fill(var2 - 1, var4 + 1, var3 - 1, var2 + 1, var4 + 1, var3 - 1, "red_concrete");
-        var0.fill(var2 - 1, var4 + 1, var3 + 1, var2 + 1, var4 + 1, var3 + 1, "red_concrete");
-        var0.fill(var2 - 3, var4 + 2, var3 - 1, var2 - 3, var4 + 2, var3 + 1, "black_stained_glass");
-        int[][] var5 = new int[][]{{-2, -1}, {2, -1}, {-2, 1}, {2, 1}};
-        int var6 = var5.length;
-
-        for(int var7 = 0; var7 < var6; ++var7) {
-            int[] var8 = var5[var7];
-            var0.set(var2 + var8[0], var4 + 1, var3 + var8[1], "coal_block");
+    private static void ambulance(Builder b, Place place) {
+        int x = place.x();
+        int z = place.z();
+        byte y1 = 8;
+        b.fill(x - 3, y1 + 1, z - 1, x + 3, y1 + 2, z + 1, "white_concrete");
+        b.fill(x - 1, y1 + 1, z - 1, x + 1, y1 + 1, z - 1, "red_concrete");
+        b.fill(x - 1, y1 + 1, z + 1, x + 1, y1 + 1, z + 1, "red_concrete");
+        b.fill(x - 3, y1 + 2, z - 1, x - 3, y1 + 2, z + 1, "black_stained_glass");
+        for (int[] c : new int[][]{{-2, -1}, {2, -1}, {-2, 1}, {2, 1}}) {
+            b.set(x + c[0], y1 + 1, z + c[1], "coal_block");
         }
 
-        var0.fill(var2 - 2, var4 + 3, var3 - 1, var2 + 3, var4 + 3, var3 + 1, "smooth_quartz_slab[type=bottom]");
-        int[] var9 = AsylumLayout.AMBULANCE_LAMP;
-        var0.set(var2 + var9[0], var4 + var9[1], var3 + var9[2], "redstone_lamp[lit=true]");
-        var0.set(var2 + 3, var4 + 1, var3, "iron_trapdoor[facing=east,half=bottom,open=true]");
-        var0.set(var2 + 4, var4 + 1, var3, "white_carpet");
+        b.fill(x - 2, y1 + 3, z - 1, x + 3, y1 + 3, z + 1, "smooth_quartz_slab[type=bottom]");
+        int[] ambulancelamp = AsylumLayout.AMBULANCE_LAMP;
+        b.set(x + ambulancelamp[0], y1 + ambulancelamp[1], z + ambulancelamp[2], "redstone_lamp[lit=true]");
+        b.set(x + 3, y1 + 1, z, "iron_trapdoor[facing=east,half=bottom,open=true]");
+        b.set(x + 4, y1 + 1, z, "white_carpet");
     }
 
-    private static void gatehouse(Builder var0, Place var1) {
-        int var2 = var1.x();
-        int var3 = var1.z();
-        byte var4 = 8;
-        var0.fill(var2 - 2, var4, var3 - 2, var2 + 2, var4, var3 + 2, (String)"stone");
-        var0.wallsMixed(var2 - 2, var4 + 1, var3 - 2, var2 + 2, var4 + 3, var3 + 2, Material.STONE_BRICKS, Material.STONE_BRICKS, Material.CRACKED_STONE_BRICKS);
-        var0.air(var2 - 1, var4 + 1, var3 - 1, var2 + 1, var4 + 3, var3 + 1);
-        var0.fill(var2 - 2, var4 + 4, var3 - 2, var2 + 2, var4 + 4, var3 + 2, "spruce_slab[type=bottom]");
-        var0.air(var2 - 2, var4 + 1, var3, var2 - 2, var4 + 2, var3);
-        var0.set(var2, var4 + 2, var3 - 2, "glass_pane[east=true,west=true]");
-        var0.set(var2, var4 + 2, var3 + 2, "air");
-        var0.set(var2 + 1, var4 + 1, var3 - 1, "spruce_stairs[facing=south,half=bottom,shape=straight]");
-        var0.set(var2 + 1, var4 + 1, var3 + 1, "spruce_slab[type=top]");
-        var0.set(var2 + 1, var4 + 2, var3 + 1, "lantern[hanging=false]");
+    private static void gatehouse(Builder b, Place place) {
+        int x = place.x();
+        int z = place.z();
+        byte y1 = 8;
+        b.fill(x - 2, y1, z - 2, x + 2, y1, z + 2, "stone");
+        b.wallsMixed(x - 2, y1 + 1, z - 2, x + 2, y1 + 3, z + 2, Material.STONE_BRICKS, Material.STONE_BRICKS, Material.CRACKED_STONE_BRICKS);
+        b.air(x - 1, y1 + 1, z - 1, x + 1, y1 + 3, z + 1);
+        b.fill(x - 2, y1 + 4, z - 2, x + 2, y1 + 4, z + 2, "spruce_slab[type=bottom]");
+        b.air(x - 2, y1 + 1, z, x - 2, y1 + 2, z);
+        b.set(x, y1 + 2, z - 2, "glass_pane[east=true,west=true]");
+        b.set(x, y1 + 2, z + 2, "air");
+        b.set(x + 1, y1 + 1, z - 1, "spruce_stairs[facing=south,half=bottom,shape=straight]");
+        b.set(x + 1, y1 + 1, z + 1, "spruce_slab[type=top]");
+        b.set(x + 1, y1 + 2, z + 1, "lantern[hanging=false]");
     }
 
-    private static void cemetery(Builder var0, Place var1) {
-        int var2 = var1.x();
-        int var3 = var1.z();
-        byte var4 = 8;
-        var0.fill(var2 - 2, var4, var3 - 2, var2 + 2, var4, var3 + 2, (String)"polished_andesite");
-        var0.walls(var2 - 2, var4 + 1, var3 - 2, var2 + 2, var4 + 4, var3 + 2, Material.POLISHED_ANDESITE);
-        var0.air(var2 - 1, var4 + 1, var3 - 1, var2 + 1, var4 + 4, var3 + 1);
-        var0.fill(var2 - 2, var4 + 5, var3 - 2, var2 + 2, var4 + 5, var3 + 2, "polished_andesite_slab[type=bottom]");
-        var0.set(var2, var4 + 5, var3, "chiseled_stone_bricks");
-        var0.air(var2, var4 + 1, var3 + 2, var2, var4 + 2, var3 + 2);
-        var0.fill(var2 - 1, var4 + 1, var3 - 1, var2 + 1, var4 + 1, var3 - 1, "smooth_stone_slab[type=top]");
-        var0.set(var2, var4 + 2, var3 - 1, "candle[candles=2,lit=false]");
-        int[] var5 = new int[]{-12, -9, -6, 6, 9, 12};
-        int var6 = var5.length;
+    private static void cemetery(Builder b, Place place) {
+        int x = place.x();
+        int z = place.z();
+        byte y = 8;
+        b.fill(x - 2, y, z - 2, x + 2, y, z + 2, "polished_andesite");
+        b.walls(x - 2, y + 1, z - 2, x + 2, y + 4, z + 2, Material.POLISHED_ANDESITE);
+        b.air(x - 1, y + 1, z - 1, x + 1, y + 4, z + 1);
+        b.fill(x - 2, y + 5, z - 2, x + 2, y + 5, z + 2, "polished_andesite_slab[type=bottom]");
+        b.set(x, y + 5, z, "chiseled_stone_bricks");
+        b.air(x, y + 1, z + 2, x, y + 2, z + 2);
+        b.fill(x - 1, y + 1, z - 1, x + 1, y + 1, z - 1, "smooth_stone_slab[type=top]");
+        b.set(x, y + 2, z - 1, "candle[candles=2,lit=false]");
+        int[] a = new int[]{-12, -9, -6, 6, 9, 12};
+        int length = a.length;
 
-        for(int var7 = 0; var7 < var6; ++var7) {
-            int var8 = var5[var7];
-            int[] var9 = new int[]{-3, 0, 3};
-            int var10 = var9.length;
-
-            for(int var11 = 0; var11 < var10; ++var11) {
-                int var12 = var9[var11];
-                var0.set(var2 + var8, var4 + 1, var3 + var12, (String)var0.pick("andesite_wall", "stone_brick_wall", "mossy_stone_brick_wall", "cobblestone_wall"));
-                var0.set(var2 + var8, var4, var3 + var12 + 1, (String)"coarse_dirt");
+        for(int i = 0; i < length; ++i) {
+            int n = a[i];
+            for (int z2 : new int[]{-3, 0, 3}) {
+                b.set(x + n, y + 1, z + z2, b.pick("andesite_wall", "stone_brick_wall", "mossy_stone_brick_wall", "cobblestone_wall"));
+                b.set(x + n, y, z + z2 + 1, "coarse_dirt");
             }
         }
 
-        int var13;
-        for(var13 = -14; var13 <= 14; ++var13) {
-            if (Math.abs(var13) > 1) {
-                var0.set(var2 + var13, var4 + 1, var3 + 5, "iron_bars[east=true,west=true]");
+        int n;
+        for(n = -14; n <= 14; ++n) {
+            if (Math.abs(n) > 1) {
+                b.set(x + n, y + 1, z + 5, "iron_bars[east=true,west=true]");
             }
         }
 
-        for(var13 = -3; var13 <= 5; ++var13) {
-            var0.set(var2 - 14, var4 + 1, var3 + var13, "iron_bars[north=true,south=true]");
-            var0.set(var2 + 14, var4 + 1, var3 + var13, "iron_bars[north=true,south=true]");
+        for(n = -3; n <= 5; ++n) {
+            b.set(x - 14, y + 1, z + n, "iron_bars[north=true,south=true]");
+            b.set(x + 14, y + 1, z + n, "iron_bars[north=true,south=true]");
         }
 
     }

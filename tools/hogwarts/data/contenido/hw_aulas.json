@@ -27,10 +27,10 @@
  ],
  "pages": [
   [
-   -167,
-   119,
-   567,
-   "SOUTH",
+   -163,
+   121,
+   573,
+   "WEST",
    "Objetos confiscados"
   ],
   [
@@ -48,24 +48,24 @@
    "Sala de duelos"
   ],
   [
-   -178,
-   122,
-   629,
-   "EAST",
+   -170,
+   121,
+   628,
+   "WEST",
    "Sala de las almohadas"
   ],
   [
-   -234,
-   130,
-   579,
-   "WEST",
+   -233,
+   124,
+   585,
+   "EAST",
    "Enfermería"
   ],
   [
-   -156,
-   130,
-   528,
-   "EAST",
+   -157,
+   129,
+   532,
+   "NORTH",
    "Aula 16C"
   ],
   [
@@ -104,23 +104,23 @@
    "Club de cromos"
   ],
   [
-   -205,
+   -200,
    122,
-   613,
+   615,
    "EAST",
    "Almacén de cálices"
   ],
   [
-   -150,
+   -154,
    112,
-   540,
-   "WEST",
+   541,
+   "NORTH",
    "Aseos"
   ],
   [
-   -243,
+   -238,
    111,
-   575,
+   574,
    "NORTH",
    "Aula de castigo 5C"
   ]

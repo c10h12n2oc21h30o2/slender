@@ -4,7 +4,6 @@ import dev.two.slender.config.SlenderConfig;
 import dev.two.slender.logic.SightMath;
 import dev.two.slender.logic.Vec3;
 import java.util.Collection;
-import java.util.Iterator;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -13,42 +12,42 @@ import org.bukkit.util.Vector;
 public final class SightService {
     private final SlenderConfig cfg;
 
-    public SightService(SlenderConfig var1) {
-        this.cfg = var1;
+    public SightService(SlenderConfig cfg) {
+        this.cfg = cfg;
     }
 
-    public static Vec3 vec(Location var0) {
-        return new Vec3(var0.getX(), var0.getY(), var0.getZ());
+    public static Vec3 vec(Location at) {
+        return new Vec3(at.getX(), at.getY(), at.getZ());
     }
 
-    public static Vec3 dir(Location var0) {
-        return Vec3.fromYawPitch(var0.getYaw(), var0.getPitch());
+    public static Vec3 dir(Location at) {
+        return Vec3.fromYawPitch(at.getYaw(), at.getPitch());
     }
 
-    public boolean lineOfSight(Location var1, Location var2) {
-        if (var1.getWorld() != var2.getWorld()) {
+    public boolean lineOfSight(Location at, Location at2) {
+        if (at.getWorld() != at2.getWorld()) {
             return false;
         } else {
-            Vector var3 = var2.toVector().subtract(var1.toVector());
-            double var4 = var3.length();
-            if (var4 < 0.05) {
+            Vector vector = at2.toVector().subtract(at.toVector());
+            double length = vector.length();
+            if (length < 0.05) {
                 return true;
             } else {
-                return var1.getWorld().rayTraceBlocks(var1, var3.normalize(), var4, FluidCollisionMode.NEVER, true) == null;
+                return at.getWorld().rayTraceBlocks(at, vector.normalize(), length, FluidCollisionMode.NEVER, true) == null;
             }
         }
     }
 
-    public boolean looksAt(Player var1, double var2, double var4, Location... var6) {
-        Location var7 = var1.getEyeLocation();
-        Vec3 var8 = vec(var7);
-        Vec3 var9 = dir(var7);
-        Location[] var10 = var6;
-        int var11 = var6.length;
+    public boolean looksAt(Player p, double degrees, double at, Location... ats) {
+        Location eyeLocation = p.getEyeLocation();
+        Vec3 vec = vec(eyeLocation);
+        Vec3 dir = dir(eyeLocation);
+        Location[] ats2 = ats;
+        int length = ats.length;
 
-        for(int var12 = 0; var12 < var11; ++var12) {
-            Location var13 = var10[var12];
-            if (var13 != null && var13.getWorld() == var7.getWorld() && SightMath.inCone(var8, var9, vec(var13), var2, var4) && this.lineOfSight(var7, var13)) {
+        for(int i = 0; i < length; ++i) {
+            Location at2 = ats2[i];
+            if (at2 != null && at2.getWorld() == eyeLocation.getWorld() && SightMath.inCone(vec, dir, vec(at2), degrees, at) && this.lineOfSight(eyeLocation, at2)) {
                 return true;
             }
         }
@@ -56,22 +55,17 @@ public final class SightService {
         return false;
     }
 
-    public boolean observedByAny(Collection<Player> var1, Location... var2) {
-        Iterator var3 = var1.iterator();
-
-        Player var4;
-        do {
-            if (!var3.hasNext()) {
-                return false;
+    public boolean observedByAny(Collection<Player> players, Location... ats) {
+        for (Player p : players) {
+            if (this.looksAt(p, this.cfg.observeHalfAngle, this.cfg.observeMaxDistance, ats)) {
+                return true;
             }
+        }
 
-            var4 = (Player)var3.next();
-        } while(!this.looksAt(var4, this.cfg.observeHalfAngle, this.cfg.observeMaxDistance, var2));
-
-        return true;
+        return false;
     }
 
-    public boolean staticLook(Player var1, Location... var2) {
-        return this.looksAt(var1, this.cfg.staticLookHalfAngle, this.cfg.staticLookMaxDistance, var2);
+    public boolean staticLook(Player p, Location... ats) {
+        return this.looksAt(p, this.cfg.staticLookHalfAngle, this.cfg.staticLookMaxDistance, ats);
     }
 }

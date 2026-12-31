@@ -8,9 +8,9 @@ public final class MenuHolder implements InventoryHolder {
     private final String mapId;
     private Inventory inventory;
 
-    public MenuHolder(Type var1, String var2) {
-        this.type = var1;
-        this.mapId = var2;
+    public MenuHolder(Type type, String mapId) {
+        this.type = type;
+        this.mapId = mapId;
     }
 
     public Type type() {
@@ -21,8 +21,8 @@ public final class MenuHolder implements InventoryHolder {
         return this.mapId;
     }
 
-    public void setInventory(Inventory var1) {
-        this.inventory = var1;
+    public void setInventory(Inventory inventory) {
+        this.inventory = inventory;
     }
 
     public Inventory getInventory() {

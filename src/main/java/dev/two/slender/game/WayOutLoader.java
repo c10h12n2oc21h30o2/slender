@@ -77,7 +77,7 @@ final class WayOutLoader {
                 return;
             }
             task[0].cancel();
-            Cells cells = new Cells(shots, opened(world, map.gate()), world.getMinHeight(), world.getMaxHeight());
+            Cells cells = new Cells(shots, opened(world, map.gate()), bounds, world.getMinHeight(), world.getMaxHeight());
             plugin.getServer().getScheduler().runTaskAsynchronously(plugin, () -> {
                 long t0 = System.nanoTime();
                 WayOut way = WayOut.compute(cells, starts, bounds, exit, allowed);
@@ -124,40 +124,75 @@ final class WayOutLoader {
         return (long) cx << 32 | cz & 0xFFFFFFFFL;
     }
 
-    /** Las formas sacadas de las fotos; solo lo usa el hilo que calcula. */
+    /** Las formas sacadas de las fotos, por trozos de 16×16×16 en una lista plana; solo lo usa el hilo que calcula. */
     private static final class Cells implements WayOut.Cells {
-        private record Section(int x, int y, int z) {
-        }
+        /** Un trozo del que no hay nada que leer. */
+        private static final int[] NOTHING = new int[0];
 
         private final Map<Long, ChunkSnapshot> shots;
         private final Map<BlockPos, Integer> open;
         private final int minY;
         private final int maxY;
+        /** El primer trozo y cuántos hay a lo largo de x y de z: uno más por cada lado que los del mapa. */
+        private final int firstX;
+        private final int firstZ;
+        private final int alongX;
+        private final int alongZ;
+        private final int[][] read;
         private final Map<BlockData, Integer> known = new HashMap<>();
-        private final Map<Section, int[]> read = new HashMap<>();
 
-        Cells(Map<Long, ChunkSnapshot> shots, Map<BlockPos, Integer> open, int minY, int maxY) {
+        Cells(Map<Long, ChunkSnapshot> shots, Map<BlockPos, Integer> open, Zone bounds, int minY, int maxY) {
             this.shots = shots;
             this.open = open;
             this.minY = minY;
             this.maxY = maxY;
+            this.firstX = (bounds.min().x() >> 4) - 1;
+            this.firstZ = (bounds.min().z() >> 4) - 1;
+            this.alongX = (bounds.max().x() >> 4) + 2 - this.firstX;
+            this.alongZ = (bounds.max().z() >> 4) + 2 - this.firstZ;
+            this.read = new int[this.alongX * this.alongZ * (maxY - minY >> 4)][];
         }
 
         @Override
         public int shape(int x, int y, int z) {
-            if (y < this.minY || y >= this.maxY) {
+            int cx = (x >> 4) - this.firstX;
+            int cz = (z >> 4) - this.firstZ;
+            if (y < this.minY || y >= this.maxY || cx < 0 || cx >= this.alongX || cz < 0 || cz >= this.alongZ) {
                 return BlockShape.EMPTY;
             }
-            int[] section = this.read.computeIfAbsent(new Section(x >> 4, y >> 4, z >> 4), k -> {
-                int[] empty = new int[4096];
-                Arrays.fill(empty, -1);
-                return empty;
-            });
+            int at = ((y - this.minY >> 4) * this.alongZ + cz) * this.alongX + cx;
+            int[] section = this.read[at];
+            if (section == null) {
+                section = this.section(x >> 4, y, z >> 4);
+                this.read[at] = section;
+            }
+            if (section == NOTHING) {
+                return BlockShape.EMPTY;
+            }
             int i = (y & 15) << 8 | (z & 15) << 4 | x & 15;
             if (section[i] < 0) {
                 section[i] = this.look(x, y, z);
             }
             return section[i];
+        }
+
+        /** Todo aire: nada que mirar. Donde va la verja se mira siempre, que puede dejar agua. */
+        private int[] section(int cx, int y, int cz) {
+            ChunkSnapshot shot = this.shots.get(chunk(cx, cz));
+            if (shot == null || shot.isSectionEmpty(y - this.minY >> 4)) {
+                boolean gate = this.open.keySet().stream().anyMatch(g -> g.x() >> 4 == cx && g.y() >> 4 == y >> 4 && g.z() >> 4 == cz);
+                if (!gate) {
+                    return NOTHING;
+                }
+            }
+            int[] unread = new int[4096];
+            Arrays.fill(unread, -1);
+            this.open.forEach((g, shape) -> {
+                if (g.x() >> 4 == cx && g.y() >> 4 == y >> 4 && g.z() >> 4 == cz) {
+                    unread[(g.y() & 15) << 8 | (g.z() & 15) << 4 | g.x() & 15] = shape;
+                }
+            });
+            return unread;
         }
 
         /** Las lámparas y las puertas de por donde se anda. */
@@ -173,9 +208,13 @@ final class WayOutLoader {
                     continue;
                 }
                 for (int i = 0; i < 4096; i++) {
-                    BlockPos at = new BlockPos(s.x() << 4 | i & 15, s.y() << 4 | i >> 8, s.z() << 4 | i >> 4 & 15);
-                    Material type = shot.getBlockType(i & 15, at.y(), i >> 4 & 15);
-                    if (type == Material.AIR || !wanted.computeIfAbsent(type, m -> interesting(m.getKey().getKey())) || skip.contains(at)) {
+                    int y = s.y() << 4 | i >> 8;
+                    Material type = shot.getBlockType(i & 15, y, i >> 4 & 15);
+                    if (type == Material.AIR || !wanted.computeIfAbsent(type, m -> interesting(m.getKey().getKey()))) {
+                        continue;
+                    }
+                    BlockPos at = new BlockPos(s.x() << 4 | i & 15, y, s.z() << 4 | i >> 4 & 15);
+                    if (skip.contains(at)) {
                         continue;
                     }
                     String state = shot.getBlockData(i & 15, at.y(), i >> 4 & 15).getAsString();
@@ -196,10 +235,6 @@ final class WayOutLoader {
         }
 
         private int look(int x, int y, int z) {
-            Integer gate = this.open.get(new BlockPos(x, y, z));
-            if (gate != null) {
-                return gate;
-            }
             ChunkSnapshot shot = this.shots.get(chunk(x >> 4, z >> 4));
             if (shot == null || shot.getBlockType(x & 15, y, z & 15) == Material.AIR) {
                 return BlockShape.EMPTY;

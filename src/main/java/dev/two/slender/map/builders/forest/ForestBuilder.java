@@ -1,5 +1,7 @@
 package dev.two.slender.map.builders.forest;
 
+import dev.two.slender.map.BlockPos;
+import dev.two.slender.map.PageSpot;
 import dev.two.slender.logic.Heightmap;
 import dev.two.slender.logic.Noise;
 import dev.two.slender.map.Ambience;
@@ -32,40 +34,40 @@ public final class ForestBuilder implements MapBuilder {
         return 96;
     }
 
-    public ArenaMap build(Builder var1, String var2, long var3) {
-        Heightmap var5 = ForestLayout.terrain(var3);
-        Noise var6 = new Noise(var3 ^ 24301L);
-        TerrainPainter.paint(var1, var5, (var3x, var4, var5x) -> {
-            return ForestNature.surface(var1, var5, var6, var3x, var4);
+    public ArenaMap build(Builder b, String world, long seed) {
+        Heightmap heights = ForestLayout.terrain(seed);
+        Noise noise = new Noise(seed ^ 24301L);
+        TerrainPainter.paint(b, heights, (x, z, n) -> {
+            return ForestNature.surface(b, heights, noise, x, z);
         });
-        ForestNature.plant(var1, var5, var6);
-        List var7 = Decor.border(var1, var5, 80);
-        Decor.exitRoad(var1, 80);
-        ForestPlaces.build(var1, var5);
-        Decor.posts(var1, var5, ForestLayout.POSTS, ForestLayout::place, 80);
-        Decor.board(var1, ForestLayout.PLACES, "BOSQUE DE", "VALDEMORA");
-        Decor.notes(var1, var5, ForestLayout.NOTES, ForestLayout::place);
-        List var8 = Decor.pages(var1, var5, ForestLayout.PAGES, ForestLayout::place);
-        ArrayList var9 = new ArrayList();
-        int[][] var10 = ForestLayout.BATTERIES;
-        int var11 = var10.length;
+        ForestNature.plant(b, heights, noise);
+        List<BlockPos> gate = Decor.border(b, heights, 80);
+        Decor.exitRoad(b, 80);
+        ForestPlaces.build(b, heights);
+        Decor.posts(b, heights, ForestLayout.POSTS, ForestLayout::place, 80);
+        Decor.board(b, ForestLayout.PLACES, "BOSQUE DE", "VALDEMORA");
+        Decor.notes(b, heights, ForestLayout.NOTES, ForestLayout::place);
+        List<PageSpot> pageSpots = Decor.pages(b, heights, ForestLayout.PAGES, ForestLayout::place);
+        ArrayList<BlockPos> batterySpots = new ArrayList<>();
+        int[][] batteries = ForestLayout.BATTERIES;
+        int length = batteries.length;
 
-        int var12;
-        for(var12 = 0; var12 < var11; ++var12) {
-            int[] var13 = var10[var12];
-            var9.add(var1.abs(var13[0], var5.at(var13[0], var13[1]) + 1, var13[1]));
+        int n;
+        for(n = 0; n < length; ++n) {
+            int[] c = batteries[n];
+            batterySpots.add(b.abs(c[0], heights.at(c[0], c[1]) + 1, c[1]));
         }
 
-        ArrayList var15 = new ArrayList();
-        int[][] var16 = ForestLayout.SPAWNS;
-        var12 = var16.length;
+        ArrayList<Loc> spawns = new ArrayList<>();
+        int[][] ints = ForestLayout.SPAWNS;
+        n = ints.length;
 
-        for(int var18 = 0; var18 < var12; ++var18) {
-            int[] var14 = var16[var18];
-            var15.add(var1.loc((double)var14[0], (double)(var5.at(var14[0], var14[1]) + 1), (double)var14[1], 180.0F));
+        for(int i = 0; i < n; ++i) {
+            int[] c = ints[i];
+            spawns.add(b.loc((double)c[0], (double)(heights.at(c[0], c[1]) + 1), (double)c[1], 180.0F));
         }
 
-        Ambience var17 = ForestLayout.ambience(var5).offset(var1.ox, var1.oy, var1.oz);
-        return new ArenaMap(this.id(), this.displayName(), var2, var1.abs(0, 0, 0), var1.abs(-80, -8, -80), var1.abs(80, 45, 90), (Loc)var15.get(0), var15, var8, var9, var7, "minecraft:iron_bars[east=true,west=true]", var1.abs(-3, 1, 83), var1.abs(3, 4, 89), var3, var17);
+        Ambience ambience = ForestLayout.ambience(heights).offset(b.ox, b.oy, b.oz);
+        return new ArenaMap(this.id(), this.displayName(), world, b.abs(0, 0, 0), b.abs(-80, -8, -80), b.abs(80, 45, 90), spawns.get(0), spawns, pageSpots, batterySpots, gate, "minecraft:iron_bars[east=true,west=true]", b.abs(-3, 1, 83), b.abs(3, 4, 89), seed, ambience);
     }
 }
