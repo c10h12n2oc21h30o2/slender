@@ -43,6 +43,21 @@ salir. No pierdes
 nada.
 
 ----- Página 4 -----
+LAS VOCES
+
+Slender habla.
+Las voces y la
+estática se bajan
+solas al entrar al
+servidor: 6 MB,
+una vez.
+
+Si el juego te
+pregunta, di que sí.
+¿No se oyen?
+/slender paquete
+
+----- Página 5 -----
 LA ESTACIÓN
 
 Apareces en la
@@ -58,7 +73,7 @@ O sal por el
 pasillo de SALIDA
 o /slender leave
 
------ Página 5 -----
+----- Página 6 -----
 LOS MAPAS (1)
 
 Cruza las vías y
@@ -72,7 +87,7 @@ SANATORIO: tres
 pabellones, sótano
 y morgue.
 
------ Página 6 -----
+----- Página 7 -----
 LOS MAPAS (2)
 
 MAIZAL: laberinto
@@ -84,7 +99,7 @@ Lagoa de Antela,
 amueblado por
 dentro.
 
------ Página 7 -----
+----- Página 8 -----
 LOS MAPAS (3)
 
 HOGWARTS: entra
@@ -97,7 +112,7 @@ Expreso es una
 parte del castillo:
 7 secciones.
 
------ Página 8 -----
+----- Página 9 -----
 LOS MODOS
 
 COOP (1-8)
@@ -113,7 +128,7 @@ ES Slender.
 El primero que
 entra elige.
 
------ Página 9 -----
+----- Página 10 -----
 EL OBJETIVO
 
 Busca las páginas
@@ -125,7 +140,7 @@ Hay 8 por partida.
 Cuidado: alguna es
 falsa...
 
------ Página 10 -----
+----- Página 11 -----
 LINTERNA Y PILAS
 
 Clic derecho con la
@@ -140,7 +155,7 @@ por el mapa.
 Ahorra cuando no
 la necesites.
 
------ Página 11 -----
+----- Página 12 -----
 LA ESTÁTICA
 
 Si miras a Slender
@@ -154,7 +169,9 @@ todo, mueres.
 Deja de mirar y se
 va bajando sola.
 
------ Página 12 -----
+Ojo: da destellos.
+
+----- Página 13 -----
 CORRER
 
 Correr gasta
@@ -166,7 +183,7 @@ recuperarte.
 Corre para huir,
 no para buscar.
 
------ Página 13 -----
+----- Página 14 -----
 LA HUIDA
 
 Con todas las
@@ -180,7 +197,7 @@ lejos). Cruza la
 reja antes de que
 acabe.
 
------ Página 14 -----
+----- Página 15 -----
 PISTAS
 
 Si pasan 2 min sin
@@ -196,7 +213,22 @@ la salida y una
 flecha te lleva
 hasta ella.
 
------ Página 15 -----
+----- Página 16 -----
+PISTAS (2)
+
+Si un farol se
+vuelve azul o una
+luz se apaga, Él
+suele andar cerca.
+(En ASIM no avisan.)
+
+Donde ya se cogió
+una página, las
+luces no vuelven:
+así sabéis por
+dónde vais.
+
+----- Página 17 -----
 CONSEJOS
 
 · No le mires.
@@ -210,7 +242,7 @@ CONSEJOS
   límite: no se
   pasa.
 
------ Página 16 -----
+----- Página 18 -----
 SI ERES SLENDER
 (modo ASIM)
 
@@ -224,7 +256,7 @@ y apagón.
 Pégales para
 atraparlos.
 
------ Página 17 -----
+----- Página 19 -----
 LA NOCHE ENTERA
 
 El modo historia:
@@ -238,7 +270,7 @@ puerta del Expreso.
 Lee el libro
 "La Noche Entera".
 
------ Página 18 -----
+----- Página 20 -----
 TU REGISTRO
 
 /slender stats
@@ -254,7 +286,7 @@ títulos y efectos
 en la tienda del
 servidor.
 
------ Página 19 -----
+----- Página 21 -----
 Si te pierdes, si
 te caes o te sales
 del mapa, vuelves a

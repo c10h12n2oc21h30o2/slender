@@ -1,7 +1,7 @@
 LIBRO 2 · LA NOCHE ENTERA · MANUAL COMPLETO + NOTAS DEL PARCHE
 Título del libro: La Noche Entera
 Autor: Servidor
-(Cada bloque entre rayas es una página. Unos 200 caracteres por página. 77 páginas: cabe en un libro, máx. 100.)
+(Cada bloque entre rayas es una página. Unos 200 caracteres por página. 89 páginas: cabe en un libro, máx. 100.)
 
 ----- Página 1 -----
 LA NOCHE ENTERA
@@ -30,7 +30,7 @@ Manual completo
 42 Baúles y premios
 49 Misión y Snitch
 51 Consejos
-54 Notas del parche
+55 Notas del parche
 
 ----- Página 3 -----
 QUÉ ES
@@ -648,6 +648,17 @@ CONSEJOS (3)
   un sitio seguro.
 
 ----- Página 54 -----
+CONSEJOS (4)
+
+· Si un farol se
+  vuelve azul o una
+  luz se apaga, Él
+  suele andar cerca.
+· Donde ya cogisteis
+  una página, las
+  luces no vuelven.
+
+----- Página 55 -----
 NOTAS DEL PARCHE
 ━━━━━━━━━━━━━
 Todo lo que ha
@@ -656,7 +667,125 @@ Slender, de lo más
 nuevo a lo más
 viejo.
 
------ Página 55 -----
+----- Página 56 -----
+1.20.2
+· Voces de mujer
+  nuevas en las
+  páginas: al oído,
+  rotas o a dúo.
+
+1.20
+· Slender habla.
+  Una voz lee cada
+  página, y en cada
+  mapa dice una
+  frase suya.
+
+----- Página 57 -----
+· La estática es de
+  tele de verdad.
+  Con mucha, se le
+  ve dentro.
+· En el móvil se ve
+  la misma figura
+  que en Java.
+· Las voces se
+  bajan al entrar:
+  6 MB, una vez.
+
+----- Página 58 -----
+1.19
+· Anochece mientras
+  jugáis, y la huida
+  es con el cielo
+  rojo.
+· Las luces avisan:
+  si Él anda cerca,
+  los faroles se
+  ponen azules y lo
+  demás se apaga.
+
+----- Página 59 -----
+· Alguna puerta se
+  cierra sola a tu
+  espalda.
+· Cada mapa tiene
+  su sonido y su
+  propio susto.
+· Si caes donde no
+  hay salida,
+  vuelves solo a
+  los 5 segundos.
+
+----- Página 60 -----
+1.18
+· Slender tiene
+  figura propia:
+  encorvado, con
+  máscara, garras y
+  ocho tentáculos.
+  Si lo miras, se
+  abre.
+· La estática llena
+  toda la pantalla.
+
+----- Página 61 -----
+1.17
+· Morir se ve: te
+  gira la cabeza y
+  se te echa encima.
+· Cinco sustos que
+  no se repiten
+  hasta salir todos.
+  No matan.
+· Solo: perderse ya
+  no lo enfada
+  tanto.
+
+----- Página 62 -----
+1.16
+· La flecha de la
+  huida sigue los
+  pasillos y dice
+  cuánto te queda
+  andando.
+· Las rejas cierran
+  de verdad.
+· Todas las notas
+  se pueden leer.
+
+----- Página 63 -----
+1.15
+· Más tiempo: 20
+  min, y más si
+  sois pocos (solo,
+  30).
+· En Hogwarts, las
+  páginas y pilas
+  están donde se
+  llega andando.
+
+----- Página 64 -----
+· Se ve mejor: sin
+  oscuridad fija,
+  la niebla más
+  lejos y algo de
+  luz en Hogwarts.
+· La linterna ya no
+  baila y dura unos
+  11 min.
+
+----- Página 65 -----
+1.14
+· En Terrenos, la
+  salida es la
+  torre del reloj,
+  cerca del spawn.
+· El caldero está
+  junto a los
+  invernaderos.
+
+----- Página 66 -----
 1.13
 · Si juegas solo,
   Él es más suave:
@@ -670,7 +799,7 @@ viejo.
   pasos hasta la
   salida.
 
------ Página 56 -----
+----- Página 67 -----
 1.12.3
 · Con
   Multiverse-
@@ -681,7 +810,7 @@ viejo.
   brújula y la
   puerta.
 
------ Página 57 -----
+----- Página 68 -----
 1.12.2
 · La salida de la
   estación te
@@ -694,7 +823,7 @@ viejo.
   portal te lleva a
   la estación.
 
------ Página 58 -----
+----- Página 69 -----
 1.12
 · Terrenos, más
   pequeño: todo a
@@ -704,7 +833,7 @@ viejo.
 · Muro de niebla en
   el límite.
 
------ Página 59 -----
+----- Página 70 -----
 · La página que
   susurra: tras
   2 min sin
@@ -713,7 +842,7 @@ viejo.
   caes, vuelves a
   un sitio seguro.
 
------ Página 60 -----
+----- Página 71 -----
 1.11
 · Farolillos de
   alma en Terrenos:
@@ -725,7 +854,7 @@ viejo.
   salida durante
   la huida.
 
------ Página 61 -----
+----- Página 72 -----
 · Más tiempo en las
   secciones grandes
   de la noche.
@@ -735,7 +864,7 @@ viejo.
   mitad de
   velocidad.
 
------ Página 62 -----
+----- Página 73 -----
 1.10.1
 · Terrenos: el lago
   no te deja ir. Si
@@ -744,7 +873,7 @@ viejo.
   corriente te
   devuelve.
 
------ Página 63 -----
+----- Página 74 -----
 1.10
 · Casas y objetos
   en la Noche
@@ -754,12 +883,12 @@ viejo.
   baúles, cartas y
   voto del grupo.
 
------ Página 64 -----
+----- Página 75 -----
 · Slender se adapta
   a lo que lleva el
   grupo.
 
------ Página 65 -----
+----- Página 76 -----
 1.9
 · LA NOCHE ENTERA:
   7 fases por
@@ -770,7 +899,7 @@ viejo.
   la Sala de los
   Menesteres.
 
------ Página 66 -----
+----- Página 77 -----
 · Se guarda entre
   fases.
 · Spawn de Terrenos
@@ -780,7 +909,7 @@ viejo.
   Hogwarts
   parpadean.
 
------ Página 67 -----
+----- Página 78 -----
 1.8.1
 · Andén 9¾ a la
   altura del andén.
@@ -791,14 +920,14 @@ viejo.
 · Frases de página
   sin repetir.
 
------ Página 68 -----
+----- Página 79 -----
 · Arreglos: páginas
   mal colgadas,
   rejas bajo el
   agua, spawns en
   puertas.
 
------ Página 69 -----
+----- Página 80 -----
 1.8
 · HOGWARTS, de
   Gabbel, en 7
@@ -807,13 +936,13 @@ viejo.
   páginas, salida,
   notas y sonidos.
 
------ Página 70 -----
+----- Página 81 -----
 · El diario de
   Argus Filch.
 · El andén 9¾:
   cruza el muro.
 
------ Página 71 -----
+----- Página 82 -----
 1.7
 · EL INSTITUTO: el
   IES Lagoa de
@@ -822,7 +951,7 @@ viejo.
   valla, faro y
   autobús.
 
------ Página 72 -----
+----- Página 83 -----
 · Las notas de Xosé
   Lamas, el conserje.
 · Más tiempo de
@@ -830,7 +959,7 @@ viejo.
   salida está
   lejos.
 
------ Página 73 -----
+----- Página 84 -----
 1.6.1
 · Niebla y bruma en
   la estación.
@@ -841,7 +970,7 @@ viejo.
   de los Roldán,
   molino y arroyo.
 
------ Página 74 -----
+----- Página 85 -----
 1.5
 · EL SANATORIO
   nuevo: tres
@@ -852,12 +981,12 @@ viejo.
   enfermera Lucía
   Abad.
 
------ Página 75 -----
+----- Página 86 -----
 · Slender aparece
   en tu planta, no
   en el tejado.
 
------ Página 76 -----
+----- Página 87 -----
 1.4
 · EL BOSQUE nuevo:
   colinas, arroyo,
@@ -867,12 +996,12 @@ viejo.
 · Postes y tablón
   para orientarse.
 
------ Página 77 -----
+----- Página 88 -----
 · La linterna dura
   unos 11 min y cada
   pila da 40%.
 
------ Página 78 -----
+----- Página 89 -----
 Gracias por jugar.
 
 Y recuerda:
