@@ -348,7 +348,7 @@ public final class Game {
         if (var4 != null && this.observer != null && var2 != LeaveReason.RESET && this.running()) {
             this.observer.onLeave(this, var4, var2);
         }
-        if (var4 != null && this.hooks != null && var2 != LeaveReason.RESET && this.running() && var4.state != null && var4.state.active()) {
+        if (var4 != null && this.hooks != null && var2 != LeaveReason.RESET && this.running() && var4.state != null && var4.state.in()) {
             Player leaving = Bukkit.getPlayer(var1);
             var4.state.alive = false;
             this.hooks.onLeave(this, var1, leaving == null ? null : leaving.getLocation());
@@ -684,7 +684,11 @@ public final class Game {
                                     var9 = this.stateOf(var8.getUniqueId());
                                     Component line = this.effects.actionBar(var9, this.flashlights.battery(var8.getUniqueId()), this.flashlights.isOn(var8.getUniqueId()),
                                             this.tick < var9.glitchUntil, this.random);
-                                    var8.sendActionBar(var3 && this.cfg.escapeHint ? line.append(this.exitHint(var8)) : line);
+                                    Component more = this.hooks == null ? null : this.hooks.status(this);
+                                    if (more == null && var3 && this.cfg.escapeHint) {
+                                        more = this.exitHint(var8);
+                                    }
+                                    var8.sendActionBar(more == null ? line : line.append(Component.text("   ")).append(more));
                                 }
                             }
 
@@ -714,7 +718,7 @@ public final class Game {
                 }
 
                 Location var13 = var8.getLocation();
-                if (var3 && this.map.inExit(var13.getX(), var13.getY(), var13.getZ())) {
+                if (var3 && this.map.inExit(var13.getX(), var13.getY(), var13.getZ()) && this.whole(var8)) {
                     this.escape(var8);
                     if (!this.running()) {
                         return;
@@ -893,15 +897,16 @@ public final class Game {
             }
         }
 
+        int gone = this.hooks != null && this.hooks.clockStopped(this) ? 0 : 1;
         if (!var4) {
-            --this.timeLeft;
+            this.timeLeft -= gone;
             this.hud.update(this.msg.get("bossbar-playing", "pages", String.valueOf(this.pagesCollected), "total", String.valueOf(this.totalPages), "time", mmss(this.timeLeft)), (float)this.pagesCollected / (float)this.totalPages);
             if (this.timeLeft <= 0) {
                 this.broadcast("time-up");
                 this.end(this.outcome());
             }
         } else {
-            --this.escapeLeft;
+            this.escapeLeft -= gone;
             this.hud.update(this.msg.get("bossbar-escape", "seconds", String.valueOf(Math.max(0, this.escapeLeft))), (float)Math.max(0, this.escapeLeft) / (float)Math.max(1, this.escapeTotal));
             if (this.escapeLeft <= 0) {
                 this.end(this.outcome());
@@ -964,8 +969,12 @@ public final class Game {
                 }
             }
         }
-        cells.removeIf(c -> !SpotRules.allows(this.map.id(), (int) Math.floor(c[0]), (int) Math.floor(c[1]), (int) Math.floor(c[2])));
+        cells.removeIf(c -> !this.allowed(c[0], c[1], c[2]));
         return cells;
+    }
+
+    private boolean allowed(double x, double y, double z) {
+        return SpotRules.allows(this.map.id(), (int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
     }
 
     private double aggression() {
@@ -976,8 +985,12 @@ public final class Game {
                 : DirectorMath.aggression(this.pagesCollected, secs, escape, this.solo, this.cfg.angerSeconds);
     }
 
+    private boolean whole(Player p) {
+        return this.hooks == null || this.hooks.whole(this, p);
+    }
+
     public void interactFrame(Player var1, Entity var2) {
-        if (this.isAliveSurvivor(var1)) {
+        if (this.isAliveSurvivor(var1) && this.whole(var1)) {
             if (!this.scares.onFakePage(var1, var2, this.random)) {
                 if (this.pages.isPage(var2)) {
                     if (this.cfg.lampsGoOut) {
@@ -1186,12 +1199,7 @@ public final class Game {
     private Component exitHint(Player p) {
         Location at = p.getLocation();
         double[] exit = EscapeBeacon.center(this.map.exitMin(), this.map.exitMax());
-        ExitHint h = this.way(at)
-                .map(w -> ExitHint.along(at.getX(), at.getY(), at.getZ(), at.getYaw(), exit, w.x(), w.z(), w.distance()))
-                .orElseGet(() -> ExitHint.from(at.getX(), at.getY(), at.getZ(), at.getYaw(), exit));
-        Component line = Component.text("   ").append(this.msg.get("salida-flecha", "arrow", h.arrow(),
-                "distance", String.valueOf(h.distance())));
-        return h.heightKey().isEmpty() ? line : line.append(this.msg.get(h.heightKey(), "height", String.valueOf(h.height())));
+        return Hud.hint(this.msg, "salida-flecha", ExitHint.to(at.getX(), at.getY(), at.getZ(), at.getYaw(), exit, this.way(at)));
     }
 
     /** La página que queda más cerca de algún superviviente susurra; solo la oyen los que están a ≤ 18 bloques. */
@@ -1256,9 +1264,7 @@ public final class Game {
         }
         this.escapes.escaped(var1.getUniqueId());
         this.scares.forget(var1.getUniqueId());
-        this.snow.clear(var1);
-        this.bed.stop(var1);
-        this.flashlights.clear(var1.getUniqueId(), this.online(), this.world);
+        this.hush(var1);
         var1.setGameMode(GameMode.SPECTATOR);
         this.broadcast("escaped", "player", var1.getName());
         this.checkEnd();
@@ -1266,35 +1272,87 @@ public final class Game {
 
     public void kill(Player var1, String var2) {
         SurvivorState var3 = this.stateOf(var1.getUniqueId());
-        if (var3 != null && var3.active() && this.running()) {
+        // la fase puede encargarse, y esta vez no muere
+        if (var3 != null && var3.active() && this.running() && (this.hooks == null || !this.hooks.onCaught(this, var1))) {
             var3.alive = false;
             if (this.observer != null) {
                 this.observer.onDeath(this, var1.getUniqueId());
             }
-            this.flashlights.clear(var1.getUniqueId(), this.online(), this.world);
             this.scares.forget(var1.getUniqueId());
-            this.snow.clear(var1);
-            this.bed.stop(var1);
+            this.hush(var1);
             this.causes.merge("static".equals(var2) ? "estática" : "atrapado", 1, Integer::sum);
             List<Entity> hidden = new ArrayList<>();
             Entity corpse = this.spawnCorpse(var1);
             if (corpse != null) {
                 hidden.add(corpse);
             }
-            Location killer = null;
-            if (this.body != null && this.body.alive()) {
-                hidden.addAll(this.body.entities());
-                if (this.body.location().distanceSquared(var1.getLocation()) < 144) {
-                    killer = this.body.location();
-                }
-            }
             if (this.hooks != null) {
                 this.hooks.onKill(this, var1);
             }
-            this.deaths.play(var1, killer, hidden, this.body, () -> this.msg.send(var1, "spectating"));
+            this.showDeath(var1, hidden, () -> this.msg.send(var1, "spectating"));
             this.broadcast("died", "player", var1.getName());
             this.checkEnd();
         }
+    }
+
+    /** Fuera su linterna, la nieve y la música. */
+    private void hush(Player p) {
+        this.flashlights.clear(p.getUniqueId(), this.online(), this.world);
+        this.snow.clear(p);
+        this.bed.stop(p);
+    }
+
+    /** @param hidden lo que no pinta nada en el plano, además del de verdad */
+    private void showDeath(Player p, List<Entity> hidden, Runnable onEnd) {
+        Location killer = null;
+        if (this.body != null && this.body.alive()) {
+            hidden.addAll(this.body.entities());
+            if (this.body.location().distanceSquared(p.getLocation()) < 144) {
+                killer = this.body.location();
+            }
+        }
+        this.deaths.play(p, killer, hidden, this.body, onEnd);
+    }
+
+    /** Le quitan la cabeza (1.21): dónde se queda y dónde despierta. Vacío si aún no se sabe andar por ahí o no hay sitio. */
+    public java.util.Optional<LostHead> loseHead(Player p, double near, double far) {
+        if (this.wayOut == null) {
+            return java.util.Optional.empty();
+        }
+        Location at = p.getLocation();
+        return this.wayOut.to(at.getX(), at.getY(), at.getZ(), far + LostHead.BEYOND).flatMap(way -> LostHead.open(this.scares.kit(), p, way,
+                way.cells(near, far).stream().filter(c -> this.allowed(c.x(), c.y(), c.z())).toList(), this.state == GameState.ESCAPE, this.random));
+    }
+
+    /** Su doble, en ese punto del camino que ha hecho (1.21); vacío si lo vería aparecer. */
+    public java.util.Optional<TwinBody> twin(Player p, dev.two.slender.logic.Trail.Step where) {
+        return java.util.Optional.ofNullable(TwinBody.open(this.scares.kit(), p, this.cfg.flashlightRange, this.items.make("flashlight"), where));
+    }
+
+    /** ¿Le está hablando ya alguien? (1.21) */
+    public boolean spokenTo(Player p) {
+        return this.voices.speaking(p);
+    }
+
+    /** Ve su muerte, pero no muere (1.21): despierta en otro sitio, con la pila que tenía. */
+    public void knockOut(Player p, Location awake, Runnable onWake) {
+        SurvivorState st = this.stateOf(p.getUniqueId());
+        if (st == null || !st.active() || !this.running()) {
+            return;
+        }
+        double battery = this.flashlights.battery(p.getUniqueId());
+        int run = this.wayOutRun;
+        st.away = true;
+        this.causes.merge("cabeza quitada", 1, Integer::sum);
+        this.safe.forget(p.getUniqueId());
+        this.hush(p);
+        this.showDeath(p, new ArrayList<>(), () -> {
+            if (run == this.wayOutRun && this.running() && st.in()) {
+                st.away = false;
+                this.standUp(p, st, awake, battery);
+                onWake.run();
+            }
+        });
     }
 
     private Entity spawnCorpse(Player var1) {
@@ -1348,7 +1406,7 @@ public final class Game {
                 }
 
                 var2 = (Participant)var1.next();
-            } while(var2.role != Role.SURVIVOR || var2.state == null || !var2.state.active() || Bukkit.getPlayer(var2.id) == null);
+            } while(var2.role != Role.SURVIVOR || var2.state == null || !var2.state.in() || Bukkit.getPlayer(var2.id) == null);
 
         }
     }
@@ -1357,6 +1415,9 @@ public final class Game {
         if (this.running()) {
             this.state = GameState.ENDING;
             this.endLeft = this.cfg.endSeconds;
+            if (this.hooks != null) {
+                this.hooks.onEnd(this);
+            }
             Msg var10000 = this.msg;
             String var10001;
             switch (var1.ordinal()) {
@@ -1506,14 +1567,19 @@ public final class Game {
         }
         this.deaths.stop(id);
         st.alive = true;
+        this.standUp(p, st, at, battery);
+    }
+
+    /** En pie otra vez, con la linterna en la mano y sin estática. */
+    private void standUp(Player p, SurvivorState st, Location at, double battery) {
         st.stat.reset();
         p.setGameMode(GameMode.ADVENTURE);
         p.setWalkSpeed(0.2F);
         p.teleport(at);
         p.getInventory().setItem(0, this.items.make("flashlight"));
         p.getInventory().setHeldItemSlot(0);
-        this.flashlights.register(id);
-        this.flashlights.set(id, battery);
+        this.flashlights.register(p.getUniqueId());
+        this.flashlights.set(p.getUniqueId(), battery);
         this.darken(p);
         this.fog(p);
     }

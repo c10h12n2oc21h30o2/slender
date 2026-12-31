@@ -93,6 +93,8 @@ public final class ScareScheduler {
     private final MapDoors doors;
     private final OwnScares own;
     private final Map<UUID, Haunted> haunted = new HashMap<>();
+    /** A quién no se le molesta, y hasta cuándo (1.21). */
+    private final Map<UUID, Long> held = new HashMap<>();
     private final Map<Scare, int[]> count = new EnumMap<>(Scare.class);
 
     public ScareScheduler(Plugin plugin, SlenderConfig cfg, Msg msg, Voices voices, SightService sight, Flashlights flashlights, PageManager pages,
@@ -111,6 +113,10 @@ public final class ScareScheduler {
         this.kit = new ScareKit(plugin, voices, sight, flashlights, pages, states, floor);
         this.doors = doors;
         this.own = new OwnScares(this.kit, msg, mood, lamps, doors);
+    }
+
+    ScareKit kit() {
+        return this.kit;
     }
 
     /** Dónde no puede poner su luz la linterna. */
@@ -183,13 +189,15 @@ public final class ScareScheduler {
         for (Player p : players) {
             Haunted h = this.haunted(p, tick, rnd);
             h.park(p);
-            if (this.realOne(p)) {
+            boolean held = this.held(p.getUniqueId(), tick);
+            if (held || this.realOne(p)) {
                 h.pacer.real(now);
             }
+            if (held) {
+                continue;
+            }
             if (h.show != null && h.show.act != null && (escape || this.close(p))) {
-                // si el de verdad se lo corta antes de que lo note, volverá
-                h.overdue = h.show.seen < 0;
-                this.finish(h, p, tick, tension);
+                this.cut(h, p, tick, tension);
             }
             if (h.show != null || h.overdue && !escape && h.pacer.ripe(now)
                     && this.launchOwn(h, p, this.floor.apply(p.getLocation()), tick, rnd)) {
@@ -220,10 +228,29 @@ public final class ScareScheduler {
         return this.haunted.computeIfAbsent(p.getUniqueId(), id -> new Haunted(tick, rnd));
     }
 
-    /** ¿Que se calle la música? Viene un susto o lo tiene delante. */
+    /** ¿Que se calle la música? Viene un susto, lo tiene delante o le está pasando algo peor. */
     public boolean quiet(UUID id, long tick) {
         Haunted h = this.haunted.get(id);
-        return h != null && h.pacer.quiet(tick / 20.0);
+        return this.held(id, tick) || h != null && h.pacer.quiet(tick / 20.0);
+    }
+
+    /** Ni sustos, ni ruidos, ni música hasta entonces: le está pasando otra cosa. El que tuviera delante se va. */
+    public void hold(Player p, long tick, long until) {
+        this.held.put(p.getUniqueId(), until);
+        Haunted h = this.haunted.get(p.getUniqueId());
+        if (h != null && h.show != null) {
+            this.cut(h, p, tick, 0);
+        }
+    }
+
+    /** ¿Tiene alguno delante, o a punto? */
+    public boolean showing(UUID id) {
+        Haunted h = this.haunted.get(id);
+        return h != null && h.show != null;
+    }
+
+    private boolean held(UUID id, long tick) {
+        return tick < this.held.getOrDefault(id, 0L);
     }
 
     /** El de verdad cerca y sin pared por medio, o la estática subiendo: ese ya es el susto. */
@@ -479,6 +506,12 @@ public final class ScareScheduler {
         }
     }
 
+    /** Se lo cortan. El propio del mapa, si aún no lo había notado, volverá. */
+    private void cut(Haunted h, Player p, long tick, double tension) {
+        h.overdue |= h.show.act != null && h.show.seen < 0;
+        this.finish(h, p, tick, tension);
+    }
+
     private void finish(Haunted h, Player p, long tick, double tension) {
         Show s = h.show;
         this.takeAway(h, p);
@@ -512,6 +545,7 @@ public final class ScareScheduler {
 
     /** El imitador se descubre: la cara delante un instante. Sigue vivo, así que ni se le gira ni se le frena. */
     public void jumpscare(Player p, long tick, Random rnd) {
+        this.held.remove(p.getUniqueId());
         Haunted h = this.haunted(p, tick, rnd);
         this.takeAway(h, p);
         h.park(p);
@@ -635,6 +669,7 @@ public final class ScareScheduler {
 
     /** Ha muerto, ha escapado o se va: se acabó para él. */
     public void forget(UUID id) {
+        this.held.remove(id);
         Haunted h = this.haunted.remove(id);
         if (h != null) {
             this.takeAway(h, Bukkit.getPlayer(id));

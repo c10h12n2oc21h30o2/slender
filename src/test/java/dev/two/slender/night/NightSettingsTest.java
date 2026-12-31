@@ -1,8 +1,13 @@
 package dev.two.slender.night;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.two.slender.logic.TitleFit;
+import dev.two.slender.map.builders.hogwarts.HogwartsBuilder;
+import dev.two.slender.map.builders.hogwarts.HogwartsSections;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -34,6 +39,26 @@ class NightSettingsTest {
         assertEquals(3.5, d.chase().speed());
         assertEquals(1.2, d.snitch().catchDist());
         assertEquals(java.util.Map.of("hw_torres", 1.1), d.timeScale());
+        assertEquals(new NightSettings.Headless(30, 18, 32), d.headless());
+        assertEquals(new NightSettings.Lookalike(120, 0.03, 22, 4, 2, 30, 30), d.lookalike());
+    }
+
+    /** 1.21: se puede quitar, y unas distancias al revés no dejan la fase sin sitio donde despertar. */
+    @Test
+    void headlessFromConfig() {
+        YamlConfiguration y = new YamlConfiguration();
+        y.set("sin-cabeza.segundos", 0);
+        assertFalse(NightSettings.from(y).headless().on());
+        assertTrue(NightSettings.defaults().headless().on());
+        y.set("sin-cabeza.segundos", 45);
+        y.set("sin-cabeza.cerca", 40);
+        y.set("sin-cabeza.lejos", 10);
+        NightSettings.Headless h = NightSettings.from(y).headless();
+        assertTrue(NightSettings.defaults().lookalike().on());
+        y.set("doble.prob", 0);
+        assertFalse(NightSettings.from(y).lookalike().on());
+        assertEquals(45, h.seconds());
+        assertTrue(h.on() && h.near() == 10 && h.far() == 40, "" + h);
     }
 
     /** escala-tiempo del config: la lista entera; lo que no sea un número positivo se ignora. */
@@ -70,15 +95,31 @@ class NightSettingsTest {
         YamlConfiguration y = jarConfig();
         List<String> keys = List.of("noche-premisa", "noche-diario-1", "noche-diario-2", "noche-diario-3", "noche-diario-4",
                 "noche-diario-5", "noche-diario-6", "noche-diario-7", "noche-final-bueno", "noche-final-malo",
-                "noche-fase-titulo", "noche-menu-titulo", "noche-menu-nueva", "noche-menu-continuar", "noche-menu-unirse",
+                "noche-fase-numero", "noche-fase-lugar", "noche-menu-titulo", "noche-menu-nueva", "noche-menu-continuar", "noche-menu-unirse",
                 "noche-ocupada", "noche-sin-hogwarts", "noche-esperando", "noche-listos", "noche-vela-gastada",
                 "noche-velas", "noche-fase-ganada", "noche-fase-perdida", "noche-te-oigo", "noche-cabeza-robada",
                 "noche-cabeza", "noche-ritual", "noche-revivido", "noche-mision-norris", "noche-mision-cromos",
                 "noche-mision-braseros", "noche-mision-hecha", "noche-mision-fallida", "noche-snitch", "noche-perdido",
-                "noche-estado");
+                "noche-estado", "noche-sin-cabeza", "noche-sin-cabeza-rastro", "noche-sin-cabeza-no",
+                "noche-cabeza-puesta", "noche-cabeza-tarde", "noche-doble", "noche-doble-barra");
         for (String k : keys) {
             assertNotNull(y.getString("messages." + k), "falta messages." + k);
         }
+    }
+
+    /** En una sola línea, el título de la fase salía cortado por los lados (1.21). */
+    @Test
+    void thePhaseTitleFitsOnTheScreen() {
+        YamlConfiguration y = jarConfig();
+        assertTrue(TitleFit.big(shown(y, "noche-fase-numero").replace("{n}", "7")));
+        for (HogwartsSections.Section s : HogwartsSections.resource()) {
+            String where = shown(y, "noche-fase-lugar").replace("{name}", new HogwartsBuilder(s).displayName());
+            assertTrue(where.contains(s.name()) && TitleFit.small(where), where);
+        }
+    }
+
+    private static String shown(YamlConfiguration y, String key) {
+        return y.getString("messages." + key, "").replaceAll("<[^>]+>", "");
     }
 
     /** Pendiente 6: un factor-jugadores mal escrito no rompe el arranque y siempre hay factor para 1 jugador. */

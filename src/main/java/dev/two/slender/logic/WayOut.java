@@ -11,12 +11,13 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.PriorityQueue;
 import java.util.Set;
+import java.util.function.IntPredicate;
 
 /**
  * El camino andando hasta la salida (1.16): desde cada sitio al que se llega desde los spawns, cuánto queda y por
  * dónde seguir. Se anda como en tools/hogwarts/hogwarts/reach.py (alturas en 1/16 de bloque, salto de uno y cuarto) y
- * además se nada. Saltar desde más de 3 bloques solo se indica si no hay otro camino. Puro: se calcula fuera del hilo
- * principal.
+ * además se nada. Saltar desde más de 3 bloques solo se indica si no hay otro camino. También el camino a cualquier otro
+ * sitio (1.21, {@link #to}). Puro: se calcula fuera del hilo principal.
  */
 public final class WayOut {
     /** La forma de cada celda (BlockShape); lo que no se conozca, vacío. */
@@ -31,6 +32,10 @@ public final class WayOut {
 
     /** Bloques que quedan, esfuerzo (nadando cuenta más: es para el tiempo) y hacia qué punto ir ahora. */
     public record Way(double distance, double effort, double x, double y, double z) {
+    }
+
+    /** Un sitio de pie: lo que cuesta ir desde él a donde se va (nadando, más) y lo que le queda a la salida (1.21). */
+    public record Cell(double x, double y, double z, double walk, double toExit) {
     }
 
     /** Lo que se sabe de un sitio (1.19): con salida, sin ella o nada (en el aire, o encima de algo que no se pisa). */
@@ -52,18 +57,17 @@ public final class WayOut {
     private final int[] xs;
     private final int[] zs;
     private final int[] heights;
-    private final float[] distance;
-    private final float[] effort;
-    private final int[] next;
+    /** Desde dónde se puede llegar a cada sitio de un paso. */
+    private final List<List<Edge>> back;
+    private final Paths out;
     private final Map<Long, List<Integer>> columns = new HashMap<>();
 
-    private WayOut(Nodes nodes, float[] distance, float[] effort, int[] next) {
+    private WayOut(Nodes nodes, List<List<Edge>> back, Paths out) {
         this.xs = nodes.x.toArray();
         this.zs = nodes.z.toArray();
         this.heights = nodes.s.toArray();
-        this.distance = distance;
-        this.effort = effort;
-        this.next = next;
+        this.back = back;
+        this.out = out;
         for (int i = 0; i < this.xs.length; i++) {
             this.columns.computeIfAbsent(column(this.xs[i], this.zs[i]), k -> new ArrayList<>()).add(i);
         }
@@ -81,7 +85,7 @@ public final class WayOut {
             for (int cz = (int) Math.floor(z - radius); cz <= z + radius; cz++) {
                 if (Math.hypot(cx + 0.5 - x, cz + 0.5 - z) <= radius) {
                     for (int i : this.columns.getOrDefault(column(cx, cz), List.of())) {
-                        if (Float.isFinite(this.distance[i])) {
+                        if (this.out.reaches(i)) {
                             out.add(new double[]{cx + 0.5, this.heights[i] / 16.0, cz + 0.5});
                         }
                     }
@@ -99,14 +103,14 @@ public final class WayOut {
             for (int cz = (int) Math.floor(z - HALF_BODY); cz <= z + HALF_BODY; cz++) {
                 for (int n : this.columns.getOrDefault(column(cx, cz), List.of())) {
                     double dy = Math.abs(this.heights[n] / 16.0 - y);
-                    if (dy < gap - 1e-6 || dy <= gap + 1e-6 && Float.isFinite(this.distance[n])) {
+                    if (dy < gap - 1e-6 || dy <= gap + 1e-6 && this.out.reaches(n)) {
                         best = n;
                         gap = dy;
                     }
                 }
             }
         }
-        return best < 0 ? Place.UNKNOWN : Float.isFinite(this.distance[best]) ? Place.OUT : Place.TRAPPED;
+        return best < 0 ? Place.UNKNOWN : this.out.reaches(best) ? Place.OUT : Place.TRAPPED;
     }
 
     /**
@@ -116,7 +120,7 @@ public final class WayOut {
     public Set<BlockPos> sections() {
         Set<BlockPos> walked = new HashSet<>();
         for (int i = 0; i < this.xs.length; i++) {
-            if (Float.isFinite(this.distance[i])) {
+            if (this.out.reaches(i)) {
                 walked.add(new BlockPos(this.xs[i] >> 4, this.heights[i] >> 8, this.zs[i] >> 4));
             }
         }
@@ -155,7 +159,7 @@ public final class WayOut {
         return distances(nodes, steps, walk, exit);
     }
 
-    /** Dijkstra hacia atrás desde la salida: en diagonal solo si los dos lados de la esquina están libres. */
+    /** En diagonal solo si los dos lados de la esquina están libres. */
     private static WayOut distances(Nodes nodes, List<int[]> steps, Walk walk, Zone exit) {
         int size = nodes.size();
         List<List<Edge>> back = new ArrayList<>(size);
@@ -180,6 +184,22 @@ public final class WayOut {
                 }
             }
         }
+        List<Integer> goals = new ArrayList<>();
+        for (int i = 0; i < size; i++) {
+            int x = nodes.x.get(i);
+            int z = nodes.z.get(i);
+            int s = nodes.s.get(i);
+            if (x >= exit.min().x() && x <= exit.max().x() && z >= exit.min().z() && z <= exit.max().z()
+                    && s > (exit.min().y() - 1) * 16 && s <= exit.max().y() * 16 + 16) {
+                goals.add(i);
+            }
+        }
+        return new WayOut(nodes, back, search(back, goals, Float.POSITIVE_INFINITY));
+    }
+
+    /** Dijkstra hacia atrás desde donde se quiere llegar, sin pasar de limit. */
+    private static Paths search(List<List<Edge>> back, List<Integer> goals, float limit) {
+        int size = back.size();
         float[] cost = new float[size];
         float[] distance = new float[size];
         float[] effort = new float[size];
@@ -188,16 +208,10 @@ public final class WayOut {
         Arrays.fill(distance, Float.POSITIVE_INFINITY);
         Arrays.fill(next, -1);
         PriorityQueue<Visit> queue = new PriorityQueue<>((a, b) -> Float.compare(a.cost, b.cost));
-        for (int i = 0; i < size; i++) {
-            int x = nodes.x.get(i);
-            int z = nodes.z.get(i);
-            int s = nodes.s.get(i);
-            if (x >= exit.min().x() && x <= exit.max().x() && z >= exit.min().z() && z <= exit.max().z()
-                    && s > (exit.min().y() - 1) * 16 && s <= exit.max().y() * 16 + 16) {
-                cost[i] = 0;
-                distance[i] = 0;
-                queue.add(new Visit(i, 0));
-            }
+        for (int goal : goals) {
+            cost[goal] = 0;
+            distance[goal] = 0;
+            queue.add(new Visit(goal, 0));
         }
         while (!queue.isEmpty()) {
             Visit at = queue.poll();
@@ -206,7 +220,7 @@ public final class WayOut {
             }
             for (Edge from : back.get(at.node)) {
                 float through = at.cost + from.cost;
-                if (through < cost[from.node]) {
+                if (through < cost[from.node] && through <= limit) {
                     cost[from.node] = through;
                     distance[from.node] = distance[at.node] + from.distance;
                     effort[from.node] = effort[at.node] + from.effort;
@@ -215,25 +229,76 @@ public final class WayOut {
                 }
             }
         }
-        return new WayOut(nodes, distance, effort, next);
+        return new Paths(distance, effort, next);
     }
 
     /** El camino desde donde están los pies; vacío si desde ahí no se conoce ninguno. */
     public Optional<Way> from(double x, double y, double z) {
-        int start = this.near(x, y, z);
+        return this.way(this.out, x, y, z);
+    }
+
+    /**
+     * El camino a otro sitio (1.21), desde los que quedan a menos de limit; una caída larga no es camino. Vacío si ahí no se
+     * pisa.
+     */
+    public Optional<Approach> to(double x, double y, double z, double limit) {
+        int goal = this.near(x, y, z, i -> true);
+        return goal < 0 ? Optional.empty() : Optional.of(new Approach(goal, search(this.back, List.of(goal), (float) limit)));
+    }
+
+    /** Cómo se llega andando a un sitio que no es la salida. */
+    public final class Approach {
+        private final int goal;
+        private final Paths paths;
+
+        private Approach(int goal, Paths paths) {
+            this.goal = goal;
+            this.paths = paths;
+        }
+
+        /** Dónde es: {x, y, z} de los pies. */
+        public double[] place() {
+            return WayOut.this.feet(this.goal);
+        }
+
+        /** Los sitios desde los que cuesta llegar entre min y max, y desde los que también se llega a la salida. */
+        public List<Cell> cells(double min, double max) {
+            List<Cell> cells = new ArrayList<>();
+            for (int i = 0; i < WayOut.this.size(); i++) {
+                if (this.paths.reaches(i) && this.paths.effort[i] >= min && this.paths.effort[i] <= max && WayOut.this.out.reaches(i)) {
+                    double[] at = WayOut.this.feet(i);
+                    cells.add(new Cell(at[0], at[1], at[2], this.paths.effort[i], WayOut.this.out.distance[i]));
+                }
+            }
+            return cells;
+        }
+
+        /** Por dónde seguir; vacío si está más lejos de lo que se miró. */
+        public Optional<Way> from(double x, double y, double z) {
+            return WayOut.this.way(this.paths, x, y, z);
+        }
+    }
+
+    private double[] feet(int node) {
+        return new double[]{this.xs[node] + 0.5, this.heights[node] / 16.0, this.zs[node] + 0.5};
+    }
+
+    private Optional<Way> way(Paths paths, double x, double y, double z) {
+        int start = this.near(x, y, z, paths::reaches);
         if (start < 0) {
             return Optional.empty();
         }
         int[] path = new int[LOOK + 1];
         int length = 0;
-        for (int n = start; n >= 0 && length < path.length; n = this.next[n]) {
+        for (int n = start; n >= 0 && length < path.length; n = paths.next[n]) {
             path[length++] = n;
         }
-        int aim = path[this.aim(x, z, path, length)];
-        return Optional.of(new Way(this.distance[start], this.effort[start], this.xs[aim] + 0.5, this.heights[aim] / 16.0, this.zs[aim] + 0.5));
+        double[] aim = this.feet(path[this.aim(x, z, path, length)]);
+        return Optional.of(new Way(paths.distance[start], paths.effort[start], aim[0], aim[1], aim[2]));
     }
 
-    private int near(double x, double y, double z) {
+    /** El sitio de pie más cercano de los que valgan. */
+    private int near(double x, double y, double z, IntPredicate fits) {
         int cx = (int) Math.floor(x);
         int cz = (int) Math.floor(z);
         for (int r = 0; r <= 2; r++) {
@@ -247,7 +312,7 @@ public final class WayOut {
                     for (int n : this.columns.getOrDefault(column(cx + dx, cz + dz), List.of())) {
                         double dy = Math.abs(this.heights[n] / 16.0 - y);
                         double d = Math.hypot(this.xs[n] + 0.5 - x, this.zs[n] + 0.5 - z) + dy;
-                        if (dy <= 2.5 && d < score && this.distance[n] < Float.POSITIVE_INFINITY) {
+                        if (dy <= 2.5 && d < score && fits.test(n)) {
                             best = n;
                             score = d;
                         }
@@ -291,6 +356,13 @@ public final class WayOut {
     }
 
     private record Visit(int node, float cost) {
+    }
+
+    /** Lo que queda desde cada sitio hasta donde se va, en bloques y en esfuerzo, y el siguiente paso. */
+    private record Paths(float[] distance, float[] effort, int[] next) {
+        boolean reaches(int node) {
+            return Float.isFinite(this.distance[node]);
+        }
     }
 
     private static final class Ints {

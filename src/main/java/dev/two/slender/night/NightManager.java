@@ -614,6 +614,10 @@ public final class NightManager {
             if (!s.loadouts.containsKey(p.getUniqueId())) {
                 this.assignHouse(s, p);
             }
+            // ya no hay nada que elegir, y al cambiar de sitio no se cierra solo: taparía el principio de la fase
+            if (p.getOpenInventory().getTopInventory().getHolder(false) instanceof MenuHolder) {
+                p.closeInventory();
+            }
         }
         for (dev.two.slender.night.items.Loadout l : s.loadouts.values()) {
             List<dev.two.slender.night.items.RewardCard> cards = l.pendingCards();
@@ -746,9 +750,9 @@ public final class NightManager {
         if (this.current != phase) {
             return; // la fase ya ha acabado (p. ej. nadie pudo entrar)
         }
-        Component title = this.msg.get("noche-fase-titulo", "n", String.valueOf(s.phase), "name", this.plugin.menu().nameOf(section));
-        Title t = Title.title(title, Component.empty(), Title.Times.times(Duration.ofMillis(500), Duration.ofSeconds(4),
-                Duration.ofSeconds(1)));
+        Title t = Title.title(this.msg.get("noche-fase-numero", "n", String.valueOf(s.phase)),
+                this.msg.get("noche-fase-lugar", "name", this.plugin.menu().nameOf(section)),
+                Title.Times.times(Duration.ofMillis(500), Duration.ofSeconds(4), Duration.ofSeconds(1)));
         for (Player p : players) {
             p.showTitle(t);
             this.msg.send(p, "noche-diario-" + s.phase);

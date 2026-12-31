@@ -1,9 +1,9 @@
-# Instalar Slender (v1.20.2)
+# Instalar Slender (v1.21.0)
 
 1. Copia `Slender.jar` a la carpeta `plugins/` del servidor (desde tu PC):
    `scp C:\Users\kivi2\IdeaProjects\slender\Slender.jar USUARIO@IP:RUTA_DEL_SERVIDOR/plugins/`
    Y `Slender-Geyser.jar` a la carpeta `extensions/` de Geyser: con él, en el móvil se ve la figura y se oyen las voces.
-2. Reinicia el servidor (no uses /reload) y Geyser. `/version Slender` debe decir **1.20.2**.
+2. Reinicia el servidor (no uses /reload) y Geyser. `/version Slender` debe decir **1.21.0**.
 3. No hace falta importar `slender` en Multiverse: el plugin crea y carga el mundo él solo en cada arranque.
    (Si aun así lo quieres en Multiverse: `/mv import slender normal --generator Slender --skip-folder-check`,
    pero entonces Multiverse puede forzar modo supervivencia en ese mundo.)
@@ -24,6 +24,25 @@
      `slender.figura: false`).
 6. Genera el vestíbulo y los mapas (uno detrás de otro): `/slender build all`
    (solo el vestíbulo: `/slender build vestibulo`). Con las 7 secciones de Hogwarts, `all` tarda unos 25–35 min.
+
+## Novedades 1.21.0: quien juega solo ya no se salta los poderes de las fases 4 y 6
+
+Para tenerlo: cambia el jar y reinicia. No hay que reconstruir nada, el config se completa solo y el paquete es el mismo de la
+1.20.2: nadie tiene que bajárselo otra vez, y `Slender-Geyser.jar` puede quedarse como está.
+
+En La Noche Entera, esos dos poderes necesitan a otro jugador. Ahora, si la fase la empieza **una sola persona**, hay otros en
+su lugar. En grupo no cambia nada.
+
+- **Desde la fase 4, te quita la cabeza.** La primera vez que vas a morir en la fase, ves la muerte de siempre pero despiertas
+  sin cabeza a unos 20 bloques. La tuya brilla y te llama desde donde caíste: tienes 30 segundos para recogerla, con una flecha
+  que te lleva. Mientras te falta no puedes coger páginas ni salir, y el reloj de la partida se para. Si llegas, sigues sin
+  gastar vela; si no, mueres. A la segunda mueres directamente.
+- **Desde la fase 6, te sigue tu doble.** Alguien con tu nombre y tu linterna repite el camino que acabas de hacer. Se deshace
+  alumbrándolo de frente dos segundos. Si te alcanza, es él: susto y estática, pero no te mata. A los 30 segundos se va solo.
+- **Para ajustarlos o quitarlos**, en `noche:` del config: `sin-cabeza` (`segundos: 0` lo quita) y `doble` (`prob: 0` lo quita).
+- El libro de La Noche Entera lo cuenta en las páginas 25 y 28.
+- **Al empezar una fase** ya no se queda abierto el menú de las cartas si no habías elegido, y el título cabe entero en la
+  pantalla.
 
 ## Novedades 1.20.2: las voces de mujer ya no suenan a robot
 
@@ -243,8 +262,8 @@ Sale de 1.12.5 (el jar instalado) y no cambia ninguna regla de las partidas ni d
 
 ## Novedades 1.12.4: los libros
 
-- `/slender libro guia` y `/slender libro noche` te dan los libros "Slenderman" (guía, 18 páginas) y "La Noche
-  Entera" (manual completo y notas del parche, 77 páginas). Para dárselo a otro, o desde la consola o un kit:
+- `/slender libro guia` y `/slender libro noche` te dan los libros "Slenderman" (guía, 21 páginas) y "La Noche
+  Entera" (manual completo y notas del parche, 92 páginas). Para dárselo a otro, o desde la consola o un kit:
   `/slender libro guia <jugador>` (admin).
 - En un kit de EssentialsX (`kits.yml`), como comandos:
   ```

@@ -12,7 +12,7 @@ public record NightSettings(List<Integer> pagesBase, NavigableMap<Integer, Doubl
                             double staticPerPhase, int candlesStart, int candlesMax, int maxMembers, double frequencyPerPhase, Lights lights,
                             Sprint sprint, Heads heads, Flash flash, Mimic mimic, Chase chase, Altar altar, Snitch snitch,
                             dev.two.slender.night.items.ItemSettings items, java.util.Map<String, Double> timeScale,
-                            double angerSeconds) {
+                            double angerSeconds, Headless headless, Lookalike lookalike) {
 
     public record Lights(double radius, double minSec, double maxSec, double lookDrain) {
     }
@@ -31,6 +31,26 @@ public record NightSettings(List<Integer> pagesBase, NavigableMap<Integer, Doubl
     }
 
     public record Chase(double radius, double chance, double speed, double duration, double cooldown) {
+    }
+
+    /** Le quita la cabeza a quien juega solo (1.21): lo que tiene para volver a por ella, y a cuánto despierta, andando. */
+    public record Headless(double seconds, double near, double far) {
+        public Headless {
+            double least = Math.min(near, far);
+            far = Math.max(near, far);
+            near = least;
+        }
+
+        public boolean on() {
+            return this.seconds > 0;
+        }
+    }
+
+    /** El doble de quien juega solo (1.21): a cuánto sale por detrás, lo que anda, y los segundos de luz que lo deshacen. */
+    public record Lookalike(double cooldown, double chance, double behind, double speed, double light, double duration, double staticBump) {
+        public boolean on() {
+            return this.chance > 0;
+        }
     }
 
     public record Altar(double seconds, double radius, double cooldown, double battery) {
@@ -93,7 +113,10 @@ public record NightSettings(List<Integer> pagesBase, NavigableMap<Integer, Doubl
                 new Snitch(r.d("snitch.cada-min", 120), r.d("snitch.cada-max", 240), r.d("snitch.dura", 45),
                         r.d("snitch.velocidad", 5.0), r.d("snitch.huye", 6), r.d("snitch.atrapa", 1.2)),
                 dev.two.slender.night.items.ItemSettings.from(c), timeScale(c),
-                Math.max(10, r.d("enfado-cada", 125)));
+                Math.max(10, r.d("enfado-cada", 125)), new Headless(r.d("sin-cabeza.segundos", 30),
+                        r.d("sin-cabeza.cerca", 18), r.d("sin-cabeza.lejos", 32)),
+                new Lookalike(r.d("doble.enfriamiento", 120), r.d("doble.prob", 0.03), r.d("doble.detras", 22), r.d("doble.velocidad", 4.0),
+                        r.d("doble.alumbrar", 2), r.d("doble.dura", 30), r.d("doble.estatica", 30)));
     }
 
     /** La lista de escala-tiempo entera si está en el config (solo números positivos); si no, la de serie. */

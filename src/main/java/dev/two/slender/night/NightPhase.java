@@ -54,6 +54,7 @@ public final class NightPhase implements PhaseHooks {
     private HeadLedger heads;
     private Ritual ritual;
     private NightPowers powers;
+    private SoloPowers solo;
     private Location altar;
     private boolean ritualLured;
     private Cat cat;
@@ -98,6 +99,7 @@ public final class NightPhase implements PhaseHooks {
             }
         }
         this.powerSteps = dev.two.slender.night.items.GroupPower.steps(inPhase, set.items().levelsPerStep());
+        this.solo = new SoloPowers(plan, this.phase, false);
     }
 
     private dev.two.slender.night.items.ItemSettings items() {
@@ -235,6 +237,7 @@ public final class NightPhase implements PhaseHooks {
         this.powers = new NightPowers(this.plan, this.set, this.cfg, this.phase, this.heads,
                 id -> Optional.ofNullable(this.headItems.get(id)).filter(Item::isValid),
                 id -> dev.two.slender.night.items.Passives.sprintBonus(this.loadout(id), this.items()));
+        this.solo = new SoloPowers(this.plan, this.phase, alive.size() == 1);
         this.effects = new dev.two.slender.night.items.ItemEffects(this.items(), g.msg(), this.cfg);
         this.startItems(g, w);
         BlockPos a = this.section.altarWorld();
@@ -253,7 +256,10 @@ public final class NightPhase implements PhaseHooks {
 
     @Override
     public void onTick(Game g) {
-        this.powers.tick(g);
+        this.solo.tick(g);
+        if (!this.solo.busy()) {
+            this.powers.tick(g);
+        }
         this.effects.tick(g);
         if (g.tick() % 40 == 0) {
             this.sparkles(g);
@@ -266,7 +272,10 @@ public final class NightPhase implements PhaseHooks {
     @Override
     public void onSecond(Game g) {
         this.tickRitual(g);
-        this.powers.second(g);
+        this.solo.second(g);
+        if (!this.solo.busy()) {
+            this.powers.second(g);
+        }
         double now = this.now(g);
         if (this.snitch == null && now >= this.snitchNextAt) {
             this.spawnSnitch(g);
@@ -286,10 +295,36 @@ public final class NightPhase implements PhaseHooks {
     }
 
     @Override
+    public boolean onCaught(Game g, Player p) {
+        return this.solo.caught(g, p);
+    }
+
+    @Override
+    public boolean whole(Game g, Player p) {
+        return this.solo.whole(g, p);
+    }
+
+    @Override
+    public net.kyori.adventure.text.Component status(Game g) {
+        return this.solo.status(g);
+    }
+
+    @Override
+    public boolean clockStopped(Game g) {
+        return this.solo.clockStopped();
+    }
+
+    @Override
+    public void onEnd(Game g) {
+        this.solo.stop(g);
+    }
+
+    @Override
     public void onKill(Game g, Player p) {
         if (this.effects != null) {
             this.effects.forget(p.getUniqueId());
         }
+        this.solo.stop(g);
         this.dropHeads(g, p.getUniqueId(), p, p.getLocation());
     }
 
@@ -298,6 +333,7 @@ public final class NightPhase implements PhaseHooks {
         if (this.effects != null) {
             this.effects.forget(id);
         }
+        this.solo.stop(g);
         // si ha salido del mundo (/spawn, /home…), last está en otro mundo: las cabezas van al caldero
         this.dropHeads(g, id, Bukkit.getPlayer(id), Places.dropSpot(last, g.world(),
                 this.altar == null ? null : this.besideAltar()));
@@ -308,6 +344,7 @@ public final class NightPhase implements PhaseHooks {
         if (this.effects != null) {
             this.effects.forget(p.getUniqueId());
         }
+        this.solo.stop(g);
         List<UUID> saved = this.heads.escaped(p.getUniqueId());
         removeHeads(p, saved);
     }
@@ -405,6 +442,7 @@ public final class NightPhase implements PhaseHooks {
         if (this.powers != null) {
             this.powers.cleanup(g);
         }
+        this.solo.stop(g);
         if (this.effects != null) {
             this.effects.cleanup(g);
         }

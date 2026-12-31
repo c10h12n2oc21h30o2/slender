@@ -1,6 +1,8 @@
 package dev.two.slender.game;
 
+import dev.two.slender.logic.WayOut;
 import dev.two.slender.night.items.MapArrow;
+import java.util.Optional;
 
 /** Hacia dónde queda la salida para quien huye (1.13): flecha según mira, distancia y desnivel. Con el camino conocido
  * (1.16) la flecha sigue los pasillos y la distancia es la de andar. Puro. */
@@ -19,6 +21,11 @@ public record ExitHint(String arrow, int distance, int height, String heightKey)
     public static ExitHint along(double x, double y, double z, float yaw, double[] exit, double toX, double toZ,
                                  double walking) {
         return of(MapArrow.arrow(yaw, toX - x, toZ - z), walking, exit[1] - y);
+    }
+
+    /** Por el camino, si se conoce; si no, en línea recta. */
+    public static ExitHint to(double x, double y, double z, float yaw, double[] goal, Optional<WayOut.Way> way) {
+        return way.map(w -> along(x, y, z, yaw, goal, w.x(), w.z(), w.distance())).orElseGet(() -> from(x, y, z, yaw, goal));
     }
 
     private static ExitHint of(String arrow, double distance, double up) {

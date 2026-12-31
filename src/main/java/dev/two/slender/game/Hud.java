@@ -1,5 +1,6 @@
 package dev.two.slender.game;
 
+import dev.two.slender.config.Msg;
 import dev.two.slender.logic.TitleFit;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -8,6 +9,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.bossbar.BossBar.Color;
 import net.kyori.adventure.bossbar.BossBar.Overlay;
@@ -102,6 +104,13 @@ public final class Hud {
     /** Sin negrita, si con ella no cabe. */
     private static Component light(TextComponent c) {
         return TitleFit.big(c.content(), true) ? c : c.decoration(TextDecoration.BOLD, false);
+    }
+
+    /** Lo que va junto a la batería para ir a un sitio: flecha, distancia y, si lo hay, desnivel. */
+    public static Component hint(Msg msg, String key, ExitHint h, String... more) {
+        Component line = msg.get(key, Stream.concat(Stream.of("arrow", h.arrow(), "distance", String.valueOf(h.distance())), Stream.of(more))
+                .toArray(String[]::new));
+        return h.heightKey().isEmpty() ? line : line.append(msg.get(h.heightKey(), "height", String.valueOf(h.height())));
     }
 
     public static void title(Player var0, Component var1, Component var2, int var3, int var4, int var5) {

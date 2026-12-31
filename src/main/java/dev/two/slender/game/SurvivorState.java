@@ -15,6 +15,8 @@ public final class SurvivorState {
     public int pages;
     public boolean alive = true;
     public boolean escaped;
+    /** Está viendo su muerte, pero va a volver (1.21): no cuenta como vivo para nadie, y la partida lo espera. */
+    public boolean away;
     public long nextHeartbeatTick;
     /** Hasta este tick se le ve un chispazo de estática: acaba de ver a uno (1.17). */
     public long glitchUntil;
@@ -39,7 +41,12 @@ public final class SurvivorState {
         this.stamina = new StaminaModel(var2.staminaDrain, var2.staminaRegen, var2.staminaRecoverAt);
     }
 
-    public boolean active() {
+    /** Sigue en la partida, aunque ahora mismo no pueda hacer nada. */
+    public boolean in() {
         return this.alive && !this.escaped;
+    }
+
+    public boolean active() {
+        return this.in() && !this.away;
     }
 }

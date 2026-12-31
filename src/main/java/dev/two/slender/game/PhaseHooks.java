@@ -51,6 +51,30 @@ public interface PhaseHooks {
     default void onKill(Game g, Player p) {
     }
 
+    /** Lo atrapan o le puede la estática: true = esta vez no muere, se encarga la fase (1.21). */
+    default boolean onCaught(Game g, Player p) {
+        return false;
+    }
+
+    /** ¿Puede coger páginas y salir? Si no, es la fase quien se lo dice (1.21). */
+    default boolean whole(Game g, Player p) {
+        return true;
+    }
+
+    /** Lo que va junto a la batería, en vez de por dónde queda la salida; null, nada (1.21). */
+    default net.kyori.adventure.text.Component status(Game g) {
+        return null;
+    }
+
+    /** ¿Parado el reloj de la partida? (1.21) */
+    default boolean clockStopped(Game g) {
+        return false;
+    }
+
+    /** Se acabó la partida, aunque siguen en ella unos segundos (1.21). */
+    default void onEnd(Game g) {
+    }
+
     /** Un superviviente activo se va (sale del servidor o cambia de mundo) en mitad de la fase. */
     default void onLeave(Game g, UUID id, Location last) {
     }

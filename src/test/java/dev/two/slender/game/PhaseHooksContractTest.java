@@ -2,6 +2,7 @@ package dev.two.slender.game;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.two.slender.logic.SoloRules;
@@ -43,6 +44,11 @@ class PhaseHooksContractTest {
         assertFalse(h.onUseItem(null, null, null));
         // la hora (1.19): en una partida suelta, la de sus páginas
         assertEquals(0.4, h.dusk(0.4), 1e-9);
+        // los poderes en solitario (1.21): si no hay fase que diga otra cosa, se muere, se cogen páginas y no hay nada que añadir
+        assertFalse(h.onCaught(null, null));
+        assertTrue(h.whole(null, null));
+        assertNull(h.status(null));
+        assertFalse(h.clockStopped(null));
     }
 
     @Test

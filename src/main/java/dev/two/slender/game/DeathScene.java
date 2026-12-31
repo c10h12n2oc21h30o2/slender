@@ -21,7 +21,6 @@ import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.World;
-import org.bukkit.WorldBorder;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.Levelled;
 import org.bukkit.entity.Entity;
@@ -116,6 +115,7 @@ public final class DeathScene {
         final Runnable onEnd;
         final List<Runnable> later = new ArrayList<>();
         final Map<Location, BlockData> fakes = new HashMap<>();
+        final RedEdges blood;
         Location lamp;
         int level;
         /** ¿Veía al de verdad con la figura de los móviles? */
@@ -142,6 +142,7 @@ public final class DeathScene {
             this.yaw = side.yaw();
             this.start = side.start();
             this.actor = new SlenderBody(DeathScene.this.plugin, DeathScene.this.cfg, DeathScene.this.voices);
+            this.blood = new RedEdges(p);
         }
 
         void tick() {
@@ -159,7 +160,7 @@ public final class DeathScene {
             }
             if (this.t == Signal.DYING && this.bedrock && DeathScene.this.voices.has(this.p)) {
                 // en un móvil, los bordes rojos y la estática son dos brumas, y las dos a la vez no se ven
-                this.p.setWorldBorder(null);
+                this.blood.clear();
             }
             if (this.t == DeathShot.LUNGE) {
                 if (!DeathScene.this.voices.with(this.p, SoundCategory.MASTER, SCREAM, Voices.FULL)) {
@@ -170,7 +171,7 @@ public final class DeathScene {
                 this.others();
             } else if (this.t >= DeathShot.HIT && this.t < DeathShot.BLACK && (this.t - DeathShot.HIT) % 10 == 0) {
                 if (this.t == DeathShot.HIT) {
-                    this.blood();
+                    this.blood.show(1);
                 }
                 this.p.sendHurtAnimation(0F);
             } else if (this.t == DeathShot.BLACK) {
@@ -281,15 +282,6 @@ public final class DeathScene {
                     .contains(LightDiff.pack(cell.getBlockX(), cell.getBlockY(), cell.getBlockZ()));
         }
 
-        /** Bordes rojos: el aviso de un límite del mundo que solo tiene él y que no está en ninguna parte. */
-        void blood() {
-            WorldBorder b = Bukkit.createWorldBorder();
-            b.setCenter(this.at);
-            b.setSize(10_000);
-            b.setWarningDistance(Integer.MAX_VALUE / 4);
-            this.p.setWorldBorder(b);
-        }
-
         /** Portazo (con el paquete, se corta la señal) y negro: seis bloques falsos alrededor de los ojos. */
         void black() {
             this.p.stopAllSounds();
@@ -297,7 +289,7 @@ public final class DeathScene {
                 this.sound(Sound.ENTITY_ZOMBIE_BREAK_WOODEN_DOOR, 1F, 0.5F);
             }
             this.actor.remove();
-            this.p.setWorldBorder(null);
+            this.blood.clear();
             this.dark();
             Location cell = this.eye.toLocation(this.at.getWorld()).getBlock().getLocation();
             for (int[] d : new int[][]{{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}}) {
@@ -325,7 +317,7 @@ public final class DeathScene {
             this.dark();
             DeathScene.this.snow.clear(this.p);
             this.fakes.forEach(this.p::sendBlockChange);
-            this.p.setWorldBorder(null);
+            this.blood.clear();
             this.p.removePotionEffect(PotionEffectType.BLINDNESS);
             this.p.setFlySpeed(0.1F);
             this.hidden.forEach(e -> this.p.showEntity(DeathScene.this.plugin, e));

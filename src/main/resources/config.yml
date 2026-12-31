@@ -152,6 +152,9 @@ noche:
   fogonazo: {enfriamiento: 90, prob: 0.02, segundos: 3, estatica: 15}
   suplantar: {enfriamiento: 120, prob: 0.03, min: 15, max: 30, revela: 4, dura: 30, estatica: 30}
   perseguir: {radio: 20, prob: 0.35, velocidad: 3.5, dura: 8, enfriamiento: 30}
+  # Para quien empieza la fase solo, en vez de los poderes que necesitan a otro (1.21)
+  sin-cabeza: {segundos: 30, cerca: 18, lejos: 32}   # de la fase 4 a la 7, la primera muerte de la fase: segundos para volver a por tu cabeza (0 = no) y a cuántos bloques andando despiertas
+  doble: {enfriamiento: 120, prob: 0.03, detras: 22, velocidad: 4.0, alumbrar: 2, dura: 30, estatica: 30}   # en la 6 y la 7, tu doble: prob por segundo (0 = no), a cuántos bloques por detrás sale y los segundos de luz que lo deshacen
   caldero: {segundos: 8, radio: 3, enfriamiento: 60, pila: 50}
   snitch: {cada-min: 120, cada-max: 240, dura: 45, velocidad: 5.0, huye: 6, atrapa: 1.2}
   # Casas y objetos (1.10): niveles entre corchetes (objeto 1/2/3, pasiva 1/2)
@@ -342,7 +345,8 @@ messages:
   noche-diario-7: "<dark_gray>Diario de Filch:</dark_gray> <gray><italic>Subo a la torre. Si alguien lee esto, que no suba detrás de mí.</italic></gray>"
   noche-final-bueno: "<gold>Amanece.</gold> <gray>En lo alto de la torre, en un armario de escobas, encontráis a Filch temblando, abrazado a la Señora Norris. «Ha estado aquí toda la noche», susurra. «Vosotros también.»</gray>"
   noche-final-malo: "<dark_red>La última vela se apaga.</dark_red> <gray>Por la mañana, en el tablón de la estación hay carteles nuevos de DESAPARECIDOS. Llevan vuestras caras.</gray>"
-  noche-fase-titulo: "<gold>Fase {n}</gold><gray>: {name}</gray>"
+  noche-fase-numero: "<gold>Fase {n}</gold>"
+  noche-fase-lugar: "<gray>{name}</gray>"
   noche-menu-titulo: "<dark_red>LA NOCHE ENTERA</dark_red>"
   noche-menu-nueva: "<white>Nueva noche</white>"
   noche-menu-continuar: "<white>Continuar</white> <gray>(fase {phase}, {candles} velas)</gray>"
@@ -358,6 +362,13 @@ messages:
   noche-te-oigo: "<dark_gray><italic>Te he oído.</italic></dark_gray>"
   noche-cabeza-robada: "<dark_red>Slender se ha llevado la cabeza de {player}.</dark_red>"
   noche-cabeza: "<gray>Llevas la cabeza de <white>{player}</white>: al caldero o a la salida.</gray>"
+  noche-sin-cabeza: "<dark_red>Te falta la cabeza.</dark_red> <gray>Vuelve a por ella antes que él.</gray>"
+  noche-sin-cabeza-rastro: "<red>Tu cabeza <white>{seconds}</white> s <dark_gray>|</dark_gray> {arrow} <white>{distance}</white></red>"
+  noche-sin-cabeza-no: "<red>Sin cabeza, no</red>"
+  noche-cabeza-puesta: "<gray>La tienes. No habrá otra vez.</gray>"
+  noche-cabeza-tarde: "<dark_gray><italic>Ha ido a por tu cabeza y no estaba.</italic></dark_gray>"
+  noche-doble: "<dark_red>Ese eres tú.</dark_red> <gray>No dejes que te alcance: alúmbralo.</gray>"
+  noche-doble-barra: "<red>Ese eres tú: <white>alúmbralo</white></red>"
   noche-ritual: "<light_purple>Ritual: {seconds} s</light_purple>"
   noche-revivido: "<light_purple>{player} vuelve del caldero.</light_purple>"
   noche-mision-norris: "Encontrad a la Señora Norris"

@@ -1,5 +1,6 @@
 package dev.two.slender.logic;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -169,5 +170,63 @@ class WayOutTest {
     @Test
     void noWayMeansNoHint() {
         assertTrue(scene(0, 0, 2, 0, ".#.").from(0.5, 1, 0.5).isEmpty());
+    }
+
+    /** 1.21: lo que se anda hasta un sitio cualquiera, no hasta la salida. */
+    @Test
+    void theWalkToAPlaceGoesAroundWalls() {
+        WayOut.Approach head = scene(0, 0, 5, 0,
+                "..#...",
+                "..#...",
+                "..#...",
+                "......").to(3.4, 1, 0.4, 40).orElseThrow();
+        assertArrayEquals(new double[]{3.5, 1, 0.5}, head.place(), 1e-9);
+        WayOut.Way way = head.from(0.5, 1, 0.5).orElseThrow();
+        assertEquals(8.4, way.distance(), 0.1, "rodea la pared; en recta son 3");
+        assertTrue(way.z() > 0.5, "apunta al hueco: " + way);
+        assertEquals(0, head.from(3.5, 1, 0.5).orElseThrow().distance(), 1e-6);
+    }
+
+    /** Se baja lo que se baja andando; ni saltos al vacío ni paredes. */
+    @Test
+    void aPlaceDownALongFallIsNotReached() {
+        WayOut low = scene(0, 0, 4, 0, "333..");
+        assertTrue(low.to(4.5, 1, 0.5, 40).orElseThrow().from(0.5, 4, 0.5).isPresent(), "tres bloques se bajan");
+        assertTrue(low.to(0.5, 4, 0.5, 40).orElseThrow().from(4.5, 1, 0.5).isEmpty(), "pero no se suben");
+        assertTrue(scene(0, 0, 4, 0, "555..").to(4.5, 1, 0.5, 40).orElseThrow().from(0.5, 6, 0.5).isEmpty(), "cinco, ni eso");
+    }
+
+    @Test
+    void theCellsAtThatWalkKnowHowFarTheExitIs() {
+        java.util.List<WayOut.Cell> cells = scene(0, 0, 15, 0, "................").to(8.5, 1, 0.5, 40).orElseThrow().cells(4, 6);
+        assertEquals(java.util.Set.of("2.5 6 13", "3.5 5 12", "4.5 4 11", "12.5 4 3", "13.5 5 2", "14.5 6 1"),
+                cells.stream().map(c -> c.x() + " " + Math.round(c.walk()) + " " + Math.round(c.toExit()))
+                        .collect(java.util.stream.Collectors.toSet()));
+        double swim = scene(0, 0, 6, 0, "..www..").to(6.5, 1, 0.5, 40).orElseThrow().cells(0, 40).stream()
+                .filter(c -> c.x() == 0.5).findFirst().orElseThrow().walk();
+        assertTrue(swim > 8, "nadando se tarda más de los 6 bloques que hay: " + swim);
+    }
+
+    /** De un foso del que no se sale no se puede partir, aunque la cabeza esté al lado. */
+    @Test
+    void whereThereIsNoExitIsNotACell() {
+        java.util.List<WayOut.Cell> cells = scene(0, 0, 2, 0, "33300").to(4.5, 1, 0.5, 40).orElseThrow().cells(0, 40);
+        assertEquals(java.util.Set.of(4.0), cells.stream().map(WayOut.Cell::y).collect(java.util.stream.Collectors.toSet()));
+    }
+
+    @Test
+    void itLooksOnlyAsFarAsAsked() {
+        WayOut.Approach near = scene(0, 0, 15, 0, "................").to(8.5, 1, 0.5, 5).orElseThrow();
+        assertTrue(near.from(4.5, 1, 0.5).isPresent());
+        assertTrue(near.from(0.5, 1, 0.5).isEmpty());
+        assertEquals(11, near.cells(0, 100).size());
+    }
+
+    @Test
+    void thereIsNoWalkToWhereNobodyStands() {
+        WayOut way = scene(0, 0, 4, 0, ".....");
+        assertTrue(way.to(200, 1, 200, 40).isEmpty());
+        assertTrue(way.to(2.5, 9, 0.5, 40).isEmpty(), "en el aire");
+        assertTrue(way.to(2.5, 1, 0.5, 40).isPresent());
     }
 }

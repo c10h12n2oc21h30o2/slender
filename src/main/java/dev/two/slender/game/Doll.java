@@ -37,6 +37,12 @@ final class Doll {
         this.entity.teleport(at);
     }
 
+    void pose(Pose pose) {
+        if (this.entity.getPose() != pose) {
+            this.entity.setPose(pose, true);
+        }
+    }
+
     Location at() {
         return this.entity.getLocation();
     }

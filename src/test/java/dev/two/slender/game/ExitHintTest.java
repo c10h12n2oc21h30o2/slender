@@ -2,6 +2,8 @@ package dev.two.slender.game;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import dev.two.slender.logic.WayOut;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 /** 1.13: flecha y distancia a la salida durante la huida. */
@@ -32,6 +34,14 @@ class ExitHintTest {
         assertEquals("salida-arriba", above.heightKey());
         assertEquals(6, above.height());
         assertEquals("", ExitHint.from(0, 61, 4, 0F, EXIT).heightKey());
+    }
+
+    /** 1.21: lo mismo vale para ir a por la cabeza. */
+    @Test
+    void byTheWayIfKnownAndStraightIfNot() {
+        WayOut.Way way = new WayOut.Way(240.4, 240.4, 6.5, 58, 4.0);
+        assertEquals(ExitHint.along(0, 58, 4, 0F, EXIT, 6.5, 4.0, 240.4), ExitHint.to(0, 58, 4, 0F, EXIT, Optional.of(way)));
+        assertEquals(ExitHint.from(0, 58, 4, 0F, EXIT), ExitHint.to(0, 58, 4, 0F, EXIT, Optional.empty()));
     }
 
     @Test
