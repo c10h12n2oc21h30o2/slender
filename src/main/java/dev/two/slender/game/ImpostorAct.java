@@ -27,7 +27,9 @@ final class ImpostorAct implements OwnAct {
     enum Guise {
         PUPIL("voz.pupil", "entity/player/slim/noor", PlayerTextures.SkinModel.SLIM, 0.88, 0x14121B, false, Sound.ENTITY_GHAST_AMBIENT, -19.7, 1.75, 9),
         FILCH("voz.filch", "entity/player/wide/zuri", PlayerTextures.SkinModel.CLASSIC, 1, 0x2B1D13, true, Sound.ENTITY_CAT_STRAY_AMBIENT, -28.3, 0.75, 11),
-        PATIENT("susurro.4", "entity/player/wide/steve", PlayerTextures.SkinModel.CLASSIC, 1, 0xB9BDB4, false, Sound.ENTITY_GHAST_AMBIENT, -19.7, 0.6, 9);
+        PATIENT("susurro.4", "entity/player/wide/steve", PlayerTextures.SkinModel.CLASSIC, 1, 0xB9BDB4, false, Sound.ENTITY_GHAST_AMBIENT, -19.7, 0.6, 9),
+        /** Xosé, el conserje del instituto, con su linterna y la bata gris: de azul marino no se le veía detrás del agua. */
+        KEEPER("susurro.5", "entity/player/wide/sunny", PlayerTextures.SkinModel.CLASSIC, 1, 0xAEB6BA, true, Sound.ENTITY_CAT_STRAY_AMBIENT, -28.3, 0.6, 11);
 
         /** Las pieles que trae el juego: en un grupo, cada uno con la suya. */
         private static final String[] FACES = {"noor", "efe", "kai", "makena", "ari", "sunny", "zuri", "alex", "steve"};

@@ -1,5 +1,5 @@
 # Slender — configuración
-config-version: 5
+config-version: 6
 world: slender
 
 build:
@@ -186,6 +186,12 @@ noche:
     agresividad: 0.25
     estatica: 0.02
 
+# Lo propio de la Noche del instituto: lo demás (páginas, tiempo, poderes, velas) sale de «noche»
+noche-instituto:
+  # Suena unos segundos y luego escucha: quien se mueva más de esos bloques (agachado no cuenta) queda oído, y la siguiente aparición va a por él.
+  # Si nadie se mueve, pasa de largo: «calma» segundos sin aparecer. Espera si él está a la vista o persiguiendo. cada-min: 0 = sin timbre
+  timbre: {cada-min: 150, cada-max: 240, suena: 4, quietos: 8, bloques: 1.5, calma: 20}
+
 # Integración con TwoEconomy (créditos globales y cosméticos). Slender no mueve dinero: guarda lo que pasa en cada
 # partida (plugins/Slender/registro/) y pinta en la estación lo que TwoEconomy diga que llevas equipado.
 integracion:
@@ -200,7 +206,7 @@ integracion:
 
 messages:
   prefix: "<dark_gray>[<dark_red>Slender</dark_red>]</dark_gray> "
-  libro-uso: "<gray>Uso: <white>/slender libro guia|noche [jugador]</white></gray>"
+  libro-uso: "<gray>Uso: <white>/slender libro guia|noche|instituto [jugador]</white></gray>"
   libro-dado: "<gray>Te han dado el libro <white>{book}</white>.</gray>"
   libro-sin-jugador: "<red>No hay nadie conectado que se llame {player}.</red>"
   usage: "<gray>Uso: <white>/slender</white> (vestíbulo) · <white>/slender join <mapa> [coop|asim] | leave | list</white></gray>"
@@ -255,6 +261,7 @@ messages:
   build-start: "<gray>Generando <white>{map}</white>…</gray>"
   build-progress: "<gray>Generando <white>{map}</white>: {percent}%</gray>"
   build-done: "<green>Mapa <white>{map}</white> generado.</green>"
+  build-failed: "<red>No se ha podido generar <white>{map}</white>. El motivo está en la consola.</red>"
   build-busy: "<red>Ya se está generando otro mapa.</red>"
   build-game-running: "<red>No se puede regenerar {map} con una partida en curso.</red>"
   reload-done: "<green>Configuración recargada.</green>"
@@ -284,6 +291,8 @@ messages:
   state-not-built: "<dark_gray>sin generar</dark_gray>"
   mode-coop: "Cooperativo"
   mode-asim: "Asimétrico"
+  mode-noche: "<gold>Noche del instituto</gold>"
+  mode-noche-detalle: "<gray>Cinco fases seguidas: patio, B, A, C y las plantas de arriba.</gray>"
   item-flashlight: "<yellow>Linterna</yellow> <gray>(clic derecho)</gray>"
   item-teleport: "<dark_purple>Teletransporte</dark_purple>"
   item-whisper: "<dark_purple>Susurro</dark_purple>"
@@ -301,6 +310,8 @@ messages:
   hub-welcome: "<gray>Estación de Valdemora. Cruza las vías y entra en un arco para jugar, o usa la brújula. La puerta del final del inventario te devuelve a casa.</gray>"
   hub-left: "<gray>Has vuelto de la estación.</gray>"
   hub-busy: "<red>Hay jugadores en el vestíbulo; espera a que salgan para regenerarlo.</red>"
+  garita-nombre: "La garita de Xosé"
+  garita-ocupada: "<red>Hay una noche del instituto en marcha: la garita no se puede rehacer hasta que acabe.</red>"
   map-busy: "<red>Hay jugadores en <white>{map}</white>; espera a que acabe para editarlo.</red>"
   map-building: "<yellow>Están construyendo <white>{map}</white>. Prueba dentro de un par de minutos.</yellow>"
   map-incomplete: "<red>El mapa <white>{map}</white> aún está en obras (un admin puede ver qué falta con /slender map {id} check).</red>"
@@ -362,6 +373,8 @@ messages:
   noche-menu-unirse: "<white>Unirse a la noche</white>"
   noche-ocupada: "<red>Ya hay una noche en marcha: únete desde la 8.ª puerta o espera.</red>"
   noche-sin-hogwarts: "<red>Falta construir Hogwarts: /slender build hogwarts</red>"
+  noche-diario-titulo: "DIARIO"
+  instituto-noche-sin-hogwarts: "<red>Falta construir la noche del instituto: /slender build noche-instituto</red>"
   noche-esperando: "<gray>Esperando a que se libere {name}…</gray>"
   noche-listos: "<gray>Empieza la fase en <white>{seconds}</white> s…</gray>"
   noche-vela-gastada: "<gold>Una vela se consume:</gold> <white>{player}</white> <gray>vuelve con vosotros.</gray>"
@@ -459,7 +472,65 @@ messages:
   noche-ninguna: "<gray>No hay ninguna noche en marcha.</gray>"
   noche-terminada: "<gray>Noche terminada: queda guardada sin contar la fase en curso.</gray>"
   noche-fase-puesta: "<gray>La noche pasa a la fase <white>{phase}</white>.</gray>"
-  noche-uso: "<gray>Uso: <white>/slender noche estado | terminar | fase N | dar jugador objeto [nivel]</white> (fase: N de 1 a 7, con la noche esperando en la sala)</gray>"
+  noche-uso: "<gray>Uso: <white>/slender noche estado | terminar | fase N | dar jugador objeto [nivel]</white> (fase: N de 1 a 7, o de 1 a 5 en el instituto, con la noche esperando en la sala)</gray>"
+  # El timbre y los sustos del instituto
+  timbre-suena: "<red>El timbre.</red>"
+  timbre-aviso: "<gray>Quietos.</gray>"
+  timbre-oido: "<dark_red>Te ha oído moverte.</dark_red> <gray>La próxima vez que aparezca, va a por ti.</gray>"
+  timbre-calma: "<gray>Los pasos siguen de largo.</gray>"
+  lista-nombre: "<gray><italic>{nombre}.</italic></gray>"
+  lista-presente: "<dark_gray><italic>—Presente.</italic></dark_gray>"
+  lista-ultimo: "<gray><italic>Xosé Lamas.</italic></gray>"
+  pueblo-primera: "<gray>Abajo, en el agua, se ha encendido una ventana.</gray>"
+  pueblo-todas: "<gold>Todo el pueblo está encendido.</gold> <gray>Toca la campana, y arriba se abre el tejado.</gray>"
+  # --- LA NOCHE DEL INSTITUTO --- (los que no estén aquí, los de arriba)
+  instituto-noche-premisa: "<gray><italic>El último autobús os deja a las 22:40. La verja está abierta y la garita, encendida. Xosé Lamas salió a hacer la ronda y no ha fichado a la vuelta. Su linterna sigue haciendo la ronda sola.</italic></gray>"
+  instituto-noche-diario-titulo: "PARTE DE RONDA"
+  instituto-noche-diario-1: "<dark_gray>Parte de ronda, 22:45:</dark_gray> <gray><italic>El pabellón, abierto. Hay agua en la pista y no ha llovido.</italic></gray>"
+  instituto-noche-diario-2: "<dark_gray>Parte de ronda, 23:30:</dark_gray> <gray><italic>Ha sonado el timbre. A estas horas no suena. Si suena, me quedo quieto hasta que pasa.</italic></gray>"
+  instituto-noche-diario-3: "<dark_gray>Parte de ronda, 1:10:</dark_gray> <gray><italic>Alguien pasa lista. Ha dicho mi nombre, y han contestado por mí.</italic></gray>"
+  instituto-noche-diario-4: "<dark_gray>Parte de ronda, 3:00:</dark_gray> <gray><italic>Las máquinas del taller, en marcha. Por la ventana ya no se ve el patio. Se ve agua. Y alguien de pie.</italic></gray>"
+  instituto-noche-diario-5: "<dark_gray>Parte de ronda, 5:20:</dark_gray> <gray><italic>Subo, que abajo ya no hay abajo. Arriba no hay clases desde hace años. Hay luz.</italic></gray>"
+  instituto-noche-final-bueno: "<gold>Amanece.</gold> <gray>El agua baja. En el tejado solo queda una linterna encendida y, debajo, la libreta de Xosé, con la ronda terminada y firmada. En la última línea hay sitio para vuestros nombres. No firméis.</gray>"
+  instituto-noche-final-malo: "<dark_red>La última vela se apaga.</dark_red> <gray>A las ocho suena el timbre. En la lista de clase hay nombres nuevos, y todos contestan.</gray>"
+  instituto-noche-menu-titulo: "<dark_red>NOCHE DEL INSTITUTO</dark_red>"
+  instituto-noche-ocupada: "<red>Ya hay una noche en marcha en el instituto: únete desde su arco o espera.</red>"
+  instituto-noche-mision-norris: "Encontrad a Lúa, la gata de Xosé"
+  instituto-noche-mision-cromos: "Reunid 4 fotos de la orla"
+  instituto-noche-mision-braseros: "Encended las 3 velas de la romería"
+  instituto-noche-snitch: "<gold>¡{player} ha cogido la luz de la laguna! +1 vela.</gold>"
+  instituto-objeto-casa-gryffindor: "roja"
+  instituto-objeto-casa-ravenclaw: "azul"
+  instituto-objeto-casa-hufflepuff: "amarilla"
+  instituto-objeto-casa-slytherin: "verde"
+  instituto-objeto-pasiva-gryffindor: "Pulso firme: la estática te sube más despacio"
+  instituto-objeto-pasiva-ravenclaw: "Buena vista: ves chispas en las páginas cercanas"
+  instituto-objeto-pasiva-hufflepuff: "Buen compañero: ritual del caldero más corto y más pila al revivir"
+  instituto-objeto-pasiva-slytherin: "Pies ligeros: puedes correr más rato sin que te oiga"
+  instituto-objeto-varita: "Linterna de Xosé"
+  instituto-objeto-mapa: "Plano de evacuación"
+  instituto-objeto-chocolate: "Termo de café"
+  instituto-objeto-polvo: "Extintor"
+  instituto-objeto-capa: "Bata del conserje"
+  instituto-objeto-pocion: "Careta sin cara"
+  instituto-objeto-sombrero: "<{color}><bold>TAQUILLA {house}</bold></{color}>"
+  instituto-objeto-casa: "<gray>En el libro de la garita pone tu nombre: taquilla <{color}>{house}</{color}>.</gray>"
+  instituto-objeto-ficha: "<gray>Taquilla <{color}>{house}</{color}> · {item} nivel <white>{level}</white> · pasiva nivel <white>{passive}</white> · guardados: <white>{found}</white></gray>"
+  instituto-objeto-no-juega: "<gray>{player} no está en la noche o aún no tiene taquilla.</gray>"
+  instituto-objeto-sin-casa: "<gray>El libro de las taquillas está en blanco. Habrá nombres cuando empiece una noche.</gray>"
+  instituto-objeto-lumos: "<white>La luz de Xosé lo aparta.</white>"
+  instituto-objeto-lumos-lejos: "<gray>No está a tiro de la linterna.</gray>"
+  instituto-objeto-mapa-vacio: "<gray>En el plano no queda ninguna página por coger.</gray>"
+  instituto-objeto-chocolate-usado: "<yellow>Café caliente:</yellow> <gray>la estática baja.</gray>"
+  instituto-objeto-polvo-usado: "<white>El polvo del extintor lo tapa todo.</white>"
+  instituto-objeto-polvo-disperso: "<gray>Aquí ya hay polvo en el aire: más no tapa.</gray>"
+  instituto-objeto-ya-activo: "<gray>Ya llevas la bata o la careta: espera a que se pase.</gray>"
+  instituto-objeto-capa-usada: "<gray>Te pones la bata. Nadie se fija en el conserje.</gray>"
+  instituto-objeto-capa-rota: "<dark_red>Has corrido junto a él, y los conserjes no corren.</dark_red>"
+  instituto-objeto-pocion-usada: "<dark_green>Te pones la careta. Ahora pareces Él.</dark_green>"
+  instituto-objeto-pocion-acaba: "<dark_red>La careta se cae... y te ha visto la cara.</dark_red>"
+  instituto-objeto-carta-other_item: "<aqua>Objeto de otra taquilla</aqua>"
+  instituto-objeto-carta-frogs: "<green>Bocadillo de la cafetería: +1 carga de tu objeto</green>"
   cosmetico-llegada: "<dark_gray>«<red>{title}</red>»</dark_gray> <gray>{player} entra en la estación.</gray>"
   cosmetico-escape: "<dark_gray>«<red>{title}</red>»</dark_gray> <green>{player} ha vuelto a salir con vida.</green>"
   stats-no-disponible: "<red>Las estadísticas aún no están disponibles.</red>"

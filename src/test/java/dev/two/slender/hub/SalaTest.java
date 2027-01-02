@@ -8,6 +8,7 @@ import dev.two.slender.map.BlockPos;
 import dev.two.slender.map.Loc;
 import dev.two.slender.map.MapIds;
 import dev.two.slender.map.Zone;
+import dev.two.slender.night.NightStory;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -80,15 +81,26 @@ class SalaTest {
     }
 
     @Test
-    void absoluteAddsTheStationOrigin() {
-        Zone z = Sala.absolute(Sala.exitDoor());
+    void absoluteAddsTheRoomOrigin() {
+        Zone z = Sala.absolute(HubBuilder.ORIGIN, Sala.exitDoor());
         assertEquals(Sala.exitDoor().min().x() + HubBuilder.ORIGIN.x(), z.min().x());
         assertEquals(Sala.exitDoor().max().z() + HubBuilder.ORIGIN.z(), z.max().z());
+        assertEquals(Zone.of(new BlockPos(3, 70, -6), new BlockPos(17, 77, 8)), Sala.absolute(new BlockPos(10, 70, -30), Sala.box()));
+    }
+
+    /** La sala de cada noche es la suya: nadie está en dos a la vez. */
+    @Test
+    void roomsOfEachStoryAreApart() {
+        for (NightStory a : NightStory.ALL) {
+            for (NightStory b : NightStory.ALL) {
+                assertEquals(a == b, overlap(Sala.absolute(a.room(), Sala.box()), Sala.absolute(b.room(), Sala.box())));
+            }
+        }
     }
 
     @Test
     void nocheIsReserved() {
-        assertFalse(MapIds.valid("noche"));
+        assertFalse(MapIds.valid("noche") || MapIds.valid("garita"));
     }
 
     /** El atril del Sombrero (1.10): dentro de la sala, fuera de las zonas, sin pisar el tablón ni el spawn. */

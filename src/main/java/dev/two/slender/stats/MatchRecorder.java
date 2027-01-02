@@ -6,7 +6,7 @@ import dev.two.slender.game.LeaveReason;
 import dev.two.slender.game.Participant;
 import dev.two.slender.game.Role;
 import dev.two.slender.game.SurvivorState;
-import dev.two.slender.night.NightPlan;
+import dev.two.slender.night.NightStory;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -51,7 +51,7 @@ public final class MatchRecorder implements GameObserver {
             MatchTracker t = new MatchTracker(UUID.randomUUID().toString(),
                     night ? MatchRecord.NIGHT_PHASE : MatchRecord.CLASSIC, g.map().id(), g.mode().id(),
                     System.currentTimeMillis(), g.tick(), g.adminForced(),
-                    night ? NightPlan.ORDER.indexOf(g.map().id()) + 1 : 0);
+                    night ? NightStory.phaseOf(g.map().id()) : 0);
             for (Participant p : g.roster()) {
                 if (p.role == Role.SLENDER) {
                     t.add(p.id, p.name, PlayerResult.SLENDER);
@@ -119,8 +119,8 @@ public final class MatchRecorder implements GameObserver {
                 }), this.onCommitted);
     }
 
-    /** LA NOCHE ENTERA superada (fase 7): una línea aparte para los que estaban al acabar. */
-    public void nightWon(List<Player> online) {
+    /** Una noche superada (ganada su última fase): una línea aparte para los que estaban al acabar. */
+    public void nightWon(List<Player> online, NightStory story) {
         guard("noche", () -> {
             if (!this.enabled.getAsBoolean() || !this.journal.ready() || online.isEmpty()) {
                 return;
@@ -130,8 +130,8 @@ public final class MatchRecorder implements GameObserver {
             for (Player p : online) {
                 players.add(new PlayerResult(p.getUniqueId(), p.getName(), PlayerResult.SURVIVOR, PlayerResult.ALIVE, 0, 0, -1));
             }
-            this.journal.append(new MatchRecord(0, UUID.randomUUID().toString(), MatchRecord.NIGHT_WON, "hogwarts", "coop",
-                    now, now, 0, "SURVIVORS", false, false, players.size(), 0, 0, 7, players), this.onCommitted);
+            this.journal.append(new MatchRecord(0, UUID.randomUUID().toString(), MatchRecord.NIGHT_WON, story.id(), "coop",
+                    now, now, 0, "SURVIVORS", false, false, players.size(), 0, 0, story.phases(), players), this.onCommitted);
         });
     }
 

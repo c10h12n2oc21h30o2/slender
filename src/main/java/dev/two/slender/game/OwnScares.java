@@ -6,6 +6,7 @@ import dev.two.slender.logic.Mood;
 import java.util.List;
 import java.util.Optional;
 import java.util.Random;
+import java.util.function.Supplier;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -20,13 +21,16 @@ final class OwnScares {
     private final Mood mood;
     private final MapLamps lamps;
     private final MapDoors doors;
+    /** Cómo se llaman los que juegan. */
+    private final Supplier<List<String>> names;
 
-    OwnScares(ScareKit kit, Msg msg, Mood mood, MapLamps lamps, MapDoors doors) {
+    OwnScares(ScareKit kit, Msg msg, Mood mood, MapLamps lamps, MapDoors doors, Supplier<List<String>> names) {
         this.kit = kit;
         this.msg = msg;
         this.mood = mood;
         this.lamps = lamps;
         this.doors = doors;
+        this.names = names;
     }
 
     /** Uno listo para empezar. */
@@ -70,6 +74,8 @@ final class OwnScares {
             case PATIENTS -> CrowdAct.open(this.kit, p, body, cells, CrowdAct.Cast.PATIENTS, rnd);
             case ARMORS -> CrowdAct.open(this.kit, p, body, cells, CrowdAct.Cast.ARMORS, rnd);
             case SCARECROWS -> CrowdAct.open(this.kit, p, body, cells, CrowdAct.Cast.SCARECROWS, rnd);
+            case ROLL -> RollAct.open(this.kit, this.msg, this.doors, p, body, this.names.get(), rnd);
+            case GLASS -> GlassAct.open(this.kit, p);
         };
     }
 

@@ -12,31 +12,42 @@ import java.util.TreeSet;
 public final class MissionModel {
     private final MissionType type;
     private final List<Integer> phases;
+    private final int goal;
     private final Set<Integer> foundIn = new TreeSet<>();
     private boolean failed;
 
-    private MissionModel(MissionType type, List<Integer> phases) {
+    private MissionModel(MissionType type, List<Integer> phases, int goal) {
         this.type = type;
         this.phases = List.copyOf(phases);
+        this.goal = goal;
     }
 
-    public static MissionModel create(MissionType t, Random r) {
+    public static MissionModel create(NightStory story, MissionType t, Random r) {
+        NightStory.Hunt h = story.hunt(t);
         List<Integer> phases = switch (t) {
-            case NORRIS -> List.of(2 + r.nextInt(5));
-            case CROMOS -> List.of(1, 2, 3, 4, 5, 6, 7);
+            case NORRIS -> List.of(h.first() + r.nextInt(h.last() - h.first() + 1));
+            case CROMOS -> between(h.first(), h.last());
             case BRASEROS -> {
-                List<Integer> all = new ArrayList<>(List.of(2, 3, 4, 5, 6, 7));
+                List<Integer> all = between(h.first(), h.last());
                 Collections.shuffle(all, r);
-                List<Integer> four = new ArrayList<>(all.subList(0, 4));
-                Collections.sort(four);
-                yield four;
+                List<Integer> some = new ArrayList<>(all.subList(0, h.count()));
+                Collections.sort(some);
+                yield some;
             }
         };
-        return new MissionModel(t, phases);
+        return new MissionModel(t, phases, h.goal());
     }
 
-    public static MissionModel restore(MissionType t, List<Integer> phases, Set<Integer> foundIn, boolean failed) {
-        MissionModel m = new MissionModel(t, phases);
+    private static List<Integer> between(int first, int last) {
+        List<Integer> out = new ArrayList<>();
+        for (int phase = first; phase <= last; phase++) {
+            out.add(phase);
+        }
+        return out;
+    }
+
+    public static MissionModel restore(NightStory story, MissionType t, List<Integer> phases, Set<Integer> foundIn, boolean failed) {
+        MissionModel m = new MissionModel(t, phases, story.hunt(t).goal());
         m.foundIn.addAll(foundIn);
         m.failed = failed;
         return m;
@@ -55,11 +66,7 @@ public final class MissionModel {
     }
 
     public int goal() {
-        return switch (this.type) {
-            case NORRIS -> 1;
-            case CROMOS -> 5;
-            case BRASEROS -> 4;
-        };
+        return this.goal;
     }
 
     public int progress() {

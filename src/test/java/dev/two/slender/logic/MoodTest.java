@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 /** 1.19: cada mapa, con su fondo sonoro y su susto. */
 class MoodTest {
     private static final List<String> MAPS = List.of("bosque", "maizal", "sanatorio", "instituto", "hw_terrenos", "hw_comedor",
-            "hw_mazmorras", "hw_ala_este", "hw_patio", "hw_aulas", "hw_torres");
+            "hw_mazmorras", "hw_ala_este", "hw_patio", "hw_aulas", "hw_torres", "ins_patio", "ins_b", "ins_a", "ins_c", "ins_arriba");
 
     @Test
     void everyMapSoundsLikeItself() {
@@ -63,6 +63,17 @@ class MoodTest {
         assertEquals(Mood.Act.SCARECROW, Mood.of("maizal").acts.getFirst());
         for (String id : List.of("sanatorio", "instituto", "un_mapa_mio")) {
             assertEquals(Mood.Act.LIGHTS, Mood.of(id).acts.getFirst(), id);
+        }
+    }
+
+    /** Las cinco fases del instituto: las huellas mojadas, los golpes, la lista, lo que hay tras el cristal y la clase de arriba. */
+    @Test
+    void everyPageOfTheRoundToo() {
+        assertEquals(List.of(Mood.Act.PRINTS, Mood.Act.KNOCK, Mood.Act.ROLL, Mood.Act.GLASS, Mood.Act.CLASS),
+                List.of("ins_patio", "ins_b", "ins_a", "ins_c", "ins_arriba").stream().map(id -> Mood.of(id).acts.getFirst()).toList());
+        for (Mood m : Mood.values()) {
+            assertEquals(m == Mood.INS_A, m.acts.contains(Mood.Act.ROLL), m + "");
+            assertEquals(m == Mood.INS_C, m.acts.contains(Mood.Act.GLASS), m + "");
         }
     }
 

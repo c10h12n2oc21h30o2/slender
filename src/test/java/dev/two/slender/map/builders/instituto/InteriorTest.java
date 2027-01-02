@@ -7,9 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import dev.two.slender.logic.BlockShape;
 import dev.two.slender.logic.WayOut;
 import dev.two.slender.map.BlockPos;
+import dev.two.slender.map.PageSpot;
 import dev.two.slender.map.Zone;
 import dev.two.slender.map.gen.FloorPlan;
-import dev.two.slender.map.gen.PageWall;
 import dev.two.slender.map.gen.Place;
 import dev.two.slender.map.schem.Schematic;
 import dev.two.slender.map.schem.SchematicReader;
@@ -25,10 +25,22 @@ import org.junit.jupiter.api.Test;
 
 /** Los interiores nuevos del instituto (1.22), sin servidor: que se pueda jugar en ellos y que cada sala sea la suya. */
 class InteriorTest {
-    /** Un edificio ya rehecho: sus plantas de abajo arriba, su puerta de la calle y las páginas que guarda. */
-    private record Building(String name, String place, FloorPlan plan, List<FloorPlan.Stair> stairs, List<Consumer<Interior>> floors, BlockPos street, int pages) {
+    /**
+     * Un edificio ya rehecho: sus plantas de abajo arriba, por dónde se entra y las páginas que guarda.
+     *
+     * @param first la primera de sus plantas: las altas del A van aparte, que solo están en la noche
+     */
+    private record Building(String name, String place, int first, FloorPlan plan, List<FloorPlan.Stair> stairs, List<Consumer<Interior>> floors, BlockPos street, int pages) {
         Building(String name, String place, List<Consumer<Interior>> floors, BlockPos street, int pages) {
-            this(name, place, InstitutoLayout.plan(name), InstitutoLayout.plan(name).stairs(), floors, street, pages);
+            this(name, place, 0, InstitutoLayout.plan(name), InstitutoLayout.plan(name).stairs(), floors, street, pages);
+        }
+
+        boolean upper() {
+            return this.first > 0;
+        }
+
+        int last() {
+            return this.first + this.floors.size() - 1;
         }
 
         /** Las plantas, una detrás de otra como en InstitutoBuilder. */
@@ -40,14 +52,15 @@ class InteriorTest {
         List<Interior> furnish(Map<BlockPos, String> world, Map<BlockPos, List<String>> written) {
             List<Interior> out = new ArrayList<>();
             for (Consumer<Interior> rooms : this.floors) {
-                Interior in = new Interior(this.name, out.size(), (x, y, z, state, lines) -> {
+                Interior.Sink sink = (x, y, z, state, lines) -> {
                     world.put(new BlockPos(x, y, z), state);
                     if (lines == null) {
                         written.remove(new BlockPos(x, y, z));
                     } else {
                         written.put(new BlockPos(x, y, z), lines);
                     }
-                });
+                };
+                Interior in = this.upper() ? Interior.upper(this.first + out.size(), sink) : new Interior(this.name, out.size(), sink);
                 rooms.accept(in);
                 out.add(in);
             }
@@ -55,6 +68,9 @@ class InteriorTest {
         }
 
         List<InstitutoLayout.Room> rooms() {
+            if (this.upper()) {
+                return UpperA.ROOMS;
+            }
             List<InstitutoLayout.Room> out = new ArrayList<>(InstitutoLayout.ROOMS.stream().filter(r -> r.building().equals(this.name)).toList());
             if (this.name.equals("P")) {
                 out.add(new InstitutoLayout.Room("P", 0, "pista", 196, 216, 229, 252, null, 0, 0));
@@ -64,14 +80,20 @@ class InteriorTest {
 
         /** El edificio sin muebles, con su escalera, como lo deja PlanPainter. */
         boolean open(int x, int y, int z) {
-            for (FloorPlan.Stair stair : this.stairs) {
-                if (stair.contains(x, z)) {
-                    return y > feet(stair.floor()) + stair.index(x, z) && y < feet(this.floors.size()) - 1;
-                }
-            }
             int floor = Math.floorDiv(y - 1, InstitutoLayout.STOREY);
             int h = Math.floorMod(y - 1, InstitutoLayout.STOREY);
+            if (floor < this.first || floor > this.last()) {
+                return false;
+            }
+            for (FloorPlan.Stair stair : this.stairs) {
+                if (stair.floor() == floor && stair.contains(x, z)) {
+                    return h > 1 + stair.index(x, z);
+                }
+            }
             char c = this.plan.at(floor, x, z);
+            if (c == 'o') {
+                return true;
+            }
             return h > 0 && (c == '.' || c == 'L' && h < 4 || (c == 'd' || c == 'D' || c == 'E') && h <= 2);
         }
 
@@ -80,13 +102,25 @@ class InteriorTest {
             return s == null ? !this.open(x, y, z) : solid(s);
         }
 
+        /** Las páginas de sus plantas, delante de su pared y a la altura del mundo. */
+        List<PageSpot> hung() {
+            if (this.upper()) {
+                return InstitutoSections.DATA.get(4).pages();
+            }
+            return InstitutoLayout.PAGES.stream().filter(p -> p.place().equals(this.place)).map(p -> {
+                Interior.Side face = Interior.Side.valueOf(p.facing());
+                Place at = InstitutoLayout.place(p.place());
+                return new PageSpot(new BlockPos(at.x() + p.dx() + face.dx, 1 + p.dy(), at.z() + p.dz() + face.dz), p.facing(), p.label());
+            }).toList();
+        }
+
         /** El edificio con sus muebles, tal como lo mira el juego al calcular los caminos: arriba se llega por la escalera. */
         WayOut way(Map<BlockPos, String> world) {
             WayOut.Cells cells = (x, y, z) -> {
                 String s = world.get(new BlockPos(x, y, z));
                 return s != null ? BlockShape.of(s) : this.open(x, y, z) ? BlockShape.EMPTY : BlockShape.of("stone");
             };
-            Zone all = new Zone(new BlockPos(this.plan.minX() - 2, -6, this.plan.minZ() - 2), new BlockPos(this.plan.maxX() + 2, 14, this.plan.maxZ() + 2));
+            Zone all = new Zone(new BlockPos(this.plan.minX() - 2, -6, this.plan.minZ() - 2), new BlockPos(this.plan.maxX() + 2, 24, this.plan.maxZ() + 2));
             return WayOut.compute(cells, List.of(this.street), all, new Zone(this.street, this.street.offset(1, 2, 0)), (x, z) -> true);
         }
     }
@@ -95,8 +129,10 @@ class InteriorTest {
             new Building("A", "a", List.of(RoomsA0::furnish, RoomsA1::furnish), new BlockPos(116, 2, 190), 6),
             new Building("B", "b", List.of(RoomsB0::furnish, RoomsB1::furnish), new BlockPos(182, 2, 184), 2),
             new Building("C", "c", List.of(RoomsC0::furnish, RoomsC1::furnish), new BlockPos(74, 2, 91), 3),
-            new Building("P", "poli", List.of(RoomsP0::furnish), new BlockPos(199, 2, 216), 1));
+            new Building("P", "poli", List.of(RoomsP0::furnish), new BlockPos(199, 2, 216), 1),
+            new Building("A", "a", 2, UpperA.plan(), UpperA.plan().stairs(), List.of(RoomsA2::furnish, RoomsA3::furnish), new BlockPos(99, 12, 237), 17));
     private static final Building HALL = DONE.get(3);
+    private static final Building UPPER = DONE.get(4);
 
     /** Los pies de quien está de pie en esa planta. */
     private static int feet(int floor) {
@@ -133,8 +169,8 @@ class InteriorTest {
             }
             for (int floor = 0; floor < floors.size(); floor++) {
                 for (int[] c : floors.get(floor).wanted()) {
-                    if (way.place(c[0] + 0.5, feet(floor), c[1] + 0.5) != WayOut.Place.OUT) {
-                        bad.add("no se llega a " + c[0] + "," + c[1] + " en la planta " + floor + " del " + b.name());
+                    if (way.place(c[0] + 0.5, feet(b.first() + floor), c[1] + 0.5) != WayOut.Place.OUT) {
+                        bad.add("no se llega a " + c[0] + "," + c[1] + " en la planta " + (b.first() + floor) + " del " + b.name());
                     }
                 }
             }
@@ -183,23 +219,17 @@ class InteriorTest {
         for (Building b : DONE) {
             Map<BlockPos, String> world = new HashMap<>();
             b.furnish(world);
-            int seen = 0;
-            for (PageWall p : InstitutoLayout.PAGES) {
-                if (!p.place().equals(b.place())) {
-                    continue;
-                }
-                seen++;
+            for (PageSpot p : b.hung()) {
                 Interior.Side face = Interior.Side.valueOf(p.facing());
-                Place at = InstitutoLayout.place(p.place());
-                assertEquals(2, Math.floorMod(p.dy(), InstitutoLayout.STOREY), p.label() + ": a la altura de los ojos");
-                for (int k = 1; k <= 5; k++) {
-                    BlockPos cell = new BlockPos(at.x() + p.dx() + face.dx * k, 1 + p.dy(), at.z() + p.dz() + face.dz * k);
+                assertEquals(3, Math.floorMod(p.pos().y(), InstitutoLayout.STOREY), p.label() + ": a la altura de los ojos");
+                for (int k = 0; k < 5; k++) {
+                    BlockPos cell = p.pos().offset(face.dx * k, 0, face.dz * k);
                     if (b.blocked(world, cell.x(), cell.y(), cell.z())) {
-                        bad.add(p.label() + ": estorba " + world.get(cell) + " a " + k);
+                        bad.add(p.label() + ": estorba " + world.get(cell) + " a " + (k + 1));
                     }
                 }
             }
-            assertEquals(b.pages(), seen);
+            assertEquals(b.pages(), b.hung().size());
         }
         assertEquals(List.of(), bad);
     }
@@ -386,6 +416,75 @@ class InteriorTest {
         assertTrue(written.values().stream().anyMatch(l -> l.contains("Aforo: 24")));
     }
 
+    /** El agua ya subió hasta aquí: barro hasta la altura de la cabeza y, de ahí para arriba, limpio. */
+    @Test
+    void theMudLineIsAtHeadHeight() {
+        Map<BlockPos, String> world = new HashMap<>();
+        UPPER.furnish(world);
+        List<String> bad = new ArrayList<>();
+        for (FloorPlan.Cell c : UPPER.plan().cells('#')) {
+            if (c.floor() == 2) {
+                for (int h = 1; h <= 4; h++) {
+                    String s = world.getOrDefault(new BlockPos(c.x(), 11 + h, c.z()), "nada");
+                    if (h <= 2 != (s.contains("mud") || s.contains("brown")) || s.equals("nada")) {
+                        bad.add(c.x() + "," + c.z() + " a " + h + ": " + s);
+                    }
+                }
+            }
+        }
+        assertEquals(List.of(), bad);
+    }
+
+    /** Las dos plantas altas prometen números: quien los cuente tiene que encontrarlos. */
+    @Test
+    void whatTheUpperFloorsCountIsThere() {
+        Map<BlockPos, String> world = new HashMap<>();
+        Map<BlockPos, List<String>> written = new HashMap<>();
+        UPPER.furnish(world, written);
+        assertEquals(30, in(world, "CONSERJE", "_wall_banner"), "uniformes");
+        assertTrue(written.values().stream().anyMatch(l -> l.contains("Treinta uniformes")));
+        assertEquals(12, written.entrySet().stream().filter(e -> room("AULA 2.01").contains(e.getKey().x(), e.getKey().z()) && e.getValue().contains("Xosé Lamas")).count(), "exámenes");
+        assertEquals(6, in(world, "CAPILLA", "red_candle[candles=1,lit=true]"), "velas encendidas");
+        assertEquals(1, in(world, "CAPILLA", "red_candle[candles=1,lit=false]"), "la tuya");
+        assertEquals(8, RoomsA3.SEATS.size());
+        for (int[] c : RoomsA3.SEATS) {
+            assertEquals("heavy_weighted_pressure_plate", world.get(new BlockPos(c[0], feet(3) + 1, c[1])), "plato en " + c[0] + "," + c[1]);
+        }
+        // en el 2.02, todas las sillas miran a la ventana
+        List<String> chairs = world.entrySet().stream().filter(e -> room("AULA 2.02").contains(e.getKey().x(), e.getKey().z()) && e.getKey().y() == feet(2)
+                && e.getValue().startsWith("birch_stairs")).map(Map.Entry::getValue).toList();
+        assertTrue(chairs.size() >= 18 && chairs.stream().allMatch(s -> s.contains("facing=east")), "sillas: " + chairs);
+    }
+
+    /** Cinco orlas de diez. En cuatro falta la misma cara; en la quinta, que aún no se ha hecho, es la única que está. */
+    @Test
+    void theSameFaceIsMissingFromEveryClass() {
+        Map<BlockPos, String> world = new HashMap<>();
+        UPPER.furnish(world);
+        List<Integer> faces = new ArrayList<>();
+        for (RoomsA2.Orla o : RoomsA2.ORLAS) {
+            int seen = 0;
+            for (int i = 0; i < 10; i++) {
+                seen += world.getOrDefault(o.face(i), "").startsWith("skeleton_wall_skull") ? 1 : 0;
+            }
+            faces.add(seen);
+            assertEquals(seen == 1, world.getOrDefault(o.face(RoomsA2.MISSING), "").startsWith("skeleton_wall_skull"), "la cara que falta en " + o);
+        }
+        assertEquals(List.of(9, 9, 9, 9, 1), faces);
+        assertEquals(37, in(world, "ORLAS", "skeleton_wall_skull"));
+    }
+
+    private static InstitutoLayout.Room room(String sign) {
+        return UpperA.ROOMS.stream().filter(r -> r.sign().equals(sign)).findFirst().orElseThrow();
+    }
+
+    /** Cuántos bloques así hay en esa sala de las plantas altas. */
+    private static long in(Map<BlockPos, String> world, String sign, String what) {
+        InstitutoLayout.Room r = room(sign);
+        return world.entrySet().stream().filter(e -> r.contains(e.getKey().x(), e.getKey().z()) && Math.floorDiv(e.getKey().y() - 1, InstitutoLayout.STOREY) == r.floor()
+                && e.getValue().contains(what)).count();
+    }
+
     @Test
     void theSameSchoolEveryTime() {
         for (Building b : DONE) {
@@ -404,11 +503,12 @@ class InteriorTest {
             Set<Character> left = new TreeSet<>();
             for (int z = plan.minZ(); z <= plan.maxZ(); z++) {
                 for (int x = plan.minX(); x <= plan.maxX(); x++) {
-                    left.add(plan.at(0, x, z));
-                    left.add(plan.at(1, x, z));
+                    for (int floor = b.first(); floor <= Math.max(1, b.last()); floor++) {
+                        left.add(plan.at(floor, x, z));
+                    }
                 }
             }
-            left.removeAll(List.of(' ', '%', '#', '.', 'd', 'D', 'E', 'L', '^', 'o'));
+            left.removeAll(List.of(' ', '%', '#', '.', 'd', 'D', 'E', 'L', '^', '<', 'o'));
             assertEquals(Set.of(), left, "edificio " + b.name());
         }
     }

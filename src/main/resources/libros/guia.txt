@@ -27,7 +27,7 @@ superviviente
 9 La huida
 10 Pistas
 11 Consejos
-12 La Noche Entera
+12 Las dos noches
 
 ----- Página 3 -----
 CÓMO ENTRAR
@@ -271,6 +271,21 @@ Lee el libro
 "La Noche Entera".
 
 ----- Página 20 -----
+LA NOCHE DEL
+INSTITUTO
+
+Otra historia: 5
+fases y el agua
+subiendo.
+
+Entra por el arco
+INSTITUTO y elige
+la vela.
+
+Su libro: /slender
+libro instituto
+
+----- Página 21 -----
 TU REGISTRO
 
 /slender stats
@@ -286,7 +301,7 @@ títulos y efectos
 en la tienda del
 servidor.
 
------ Página 21 -----
+----- Página 22 -----
 Si te pierdes, si
 te caes o te sales
 del mapa, vuelves a

@@ -20,14 +20,29 @@ public final class Msg {
         }
     };
     private final ConfigurationSection messages;
+    /** Delante de cada clave, si con él hay texto (ver {@link #under}). */
+    private final String prefix;
 
     public Msg(ConfigurationSection section) {
+        this(section, "");
+    }
+
+    private Msg(ConfigurationSection section, String prefix) {
         this.messages = section;
+        this.prefix = prefix;
+    }
+
+    /** Estos mismos textos, pero con los que empiecen por {@code prefix} en el lugar de los de siempre. */
+    public Msg under(String prefix) {
+        return prefix.isEmpty() ? this : new Msg(this.messages, prefix);
     }
 
     public String raw(String key) {
         return this.raw.computeIfAbsent(key, (text) -> {
-            String string = this.messages == null ? null : this.messages.getString(text);
+            String string = this.messages == null ? null : this.messages.getString(this.prefix + text);
+            if (string == null && this.messages != null) {
+                string = this.messages.getString(text);
+            }
             return string == null ? "<red>" + text + "</red>" : string;
         });
     }

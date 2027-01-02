@@ -12,7 +12,7 @@ import org.bukkit.Material;
 import org.bukkit.TreeType;
 import org.bukkit.block.data.BlockData;
 
-public final class Builder {
+public class Builder {
     private final BlockQueue q;
     public final int ox;
     public final int oy;
@@ -227,6 +227,14 @@ public final class Builder {
     public void clear(int x1, int y1, int z1, int x2, int y2, int z2) {
         long n = (long)(Math.abs(x2 - x1) + 1) * (long)(Math.abs(y2 - y1) + 1) * (long)(Math.abs(z2 - z1) + 1);
         this.q.add(BlockQueue.clearJob(this.ox + Math.min(x1, x2), this.oy + Math.min(y1, y2), this.oz + Math.min(z1, z2), this.ox + Math.max(x1, x2), this.oy + Math.max(y1, y2), this.oz + Math.max(z1, z2)), n / 64L);
+    }
+
+    /** Llena de agua la caja desde esos sitios, sobre lo que haya construido hasta ahora (ver {@link Flood}). */
+    public void flood(Zone box, List<BlockPos> from) {
+        Zone at = new Zone(this.abs(box.min().x(), box.min().y(), box.min().z()), this.abs(box.max().x(), box.max().y(), box.max().z()));
+        List<BlockPos> start = from.stream().map(p -> this.abs(p.x(), p.y(), p.z())).toList();
+        long cells = (long) (at.max().x() - at.min().x() + 1) * (at.max().y() - at.min().y() + 1) * (at.max().z() - at.min().z() + 1);
+        this.q.add(BlockQueue.floodJob(at, start, this::data), cells);
     }
 
     public void door(int x, int y, int z, String type, String facing) {

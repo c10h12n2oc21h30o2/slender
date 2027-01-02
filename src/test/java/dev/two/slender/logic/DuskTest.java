@@ -63,11 +63,13 @@ class DuskTest {
 
     /** En LA NOCHE ENTERA solo hay una noche: cada fase sigue donde lo dejó la anterior. */
     @Test
-    void oneNightForTheSevenPhases() {
-        assertEquals(0, Dusk.night(1, 0), 1e-9);
-        assertEquals(1, Dusk.night(7, 1), 1e-9);
-        for (int phase = 1; phase < 7; phase++) {
-            assertEquals(Dusk.night(phase, 1), Dusk.night(phase + 1, 0), 1e-9);
+    void oneNightForAllThePhases() {
+        for (int phases : new int[]{5, 7}) {
+            assertEquals(0, Dusk.night(1, phases, 0), 1e-9);
+            assertEquals(1, Dusk.night(phases, phases, 1), 1e-9);
+            for (int phase = 1; phase < phases; phase++) {
+                assertEquals(Dusk.night(phase, phases, 1), Dusk.night(phase + 1, phases, 0), 1e-9);
+            }
         }
     }
 }

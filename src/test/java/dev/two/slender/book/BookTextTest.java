@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.two.slender.logic.TitleFit;
+import dev.two.slender.night.NightStory;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -49,7 +50,7 @@ class BookTextTest {
     }
 
     @Test
-    void bothBooksFitAWrittenBook() throws IOException {
+    void everyBookFitsAWrittenBook() throws IOException {
         for (String id : BookText.IDS) {
             BookText b = BookText.parse(res(id));
             assertTrue(b.pages().size() >= 10 && b.pages().size() <= 100, id + ": " + b.pages().size());
@@ -59,8 +60,49 @@ class BookTextTest {
                 assertTrue(p.split("\n", -1).length <= 14, id + " página de más de 14 líneas:\n" + p);
             }
         }
-        assertEquals(21, BookText.parse(res("guia")).pages().size());
-        assertEquals(94, BookText.parse(res("noche")).pages().size());
+        assertEquals(List.of("guia", "noche", "instituto"), BookText.IDS);
+    }
+
+    /** El número de la raya es el de la página: se escribe a mano y al meter una por medio se descuadra. */
+    @Test
+    void pageMarkersCountUp() throws IOException {
+        for (String id : BookText.IDS) {
+            List<String> marks = res(id).lines().filter(l -> l.startsWith("----- Página")).toList();
+            for (int i = 0; i < marks.size(); i++) {
+                assertEquals("----- Página " + (i + 1) + " -----", marks.get(i).strip(), id);
+            }
+        }
+    }
+
+    /** Un libro que no sale en la ayuda no lo pide nadie. */
+    @Test
+    void theHelpNamesEveryBook() throws IOException {
+        String use = file("config.yml").lines().filter(l -> l.startsWith("  libro-uso:")).findFirst().orElseThrow();
+        for (String id : BookText.IDS) {
+            assertTrue(use.contains(id), id + " no está en: " + use);
+        }
+    }
+
+    /** Lo que el libro del instituto dice de cada fase es lo que hay en la noche. */
+    @Test
+    void instituteBookTellsTheRealPages() throws IOException {
+        String all = String.join(" ", BookText.parse(res("instituto")).pages()).replaceAll("\\s+", " ");
+        int[] pages = {3, 5, 5, 7, 8};
+        assertEquals(pages.length, NightStory.INSTITUTO.phases());
+        for (int f = 1; f <= pages.length; f++) {
+            assertTrue(all.contains("F" + f + ": " + pages[f - 1]), "F" + f);
+        }
+        assertTrue(all.contains("Reunir " + NightStory.INSTITUTO.cromos().goal()), "fotos de la orla");
+        assertTrue(all.contains("las " + NightStory.INSTITUTO.braseros().goal() + " velas"), "velas de la romería");
+    }
+
+    /** Del instituto no se habla con palabras de Hogwarts, salvo para mandar a su libro. */
+    @Test
+    void instituteBookKeepsHogwartsOut() throws IOException {
+        String all = String.join("\n", BookText.parse(res("instituto")).pages());
+        for (String word : List.of("Filch", "Snitch", "Gryffindor", "Ravenclaw", "Hufflepuff", "Slytherin", "Varita", "Chocolate", "Norris", "castillo")) {
+            assertTrue(!all.toLowerCase(Locale.ROOT).contains(word.toLowerCase(Locale.ROOT)), word);
+        }
     }
 
     /** La hoja mide 114 px de ancho: una línea más larga se parte sola y empuja el final fuera de la página. */
@@ -77,10 +119,15 @@ class BookTextTest {
 
     /** El índice manda a la página donde empieza cada parte, también después de meter páginas por medio. */
     @Test
-    void nightIndexPointsAtTheRightPages() throws IOException {
-        List<String> pages = BookText.parse(res("noche")).pages();
+    void indexesPointAtTheRightPages() throws IOException {
+        assertIndex("noche", 13);
+        assertIndex("instituto", 12);
+    }
+
+    private static void assertIndex(String id, int size) throws IOException {
+        List<String> pages = BookText.parse(res(id)).pages();
         List<String> entries = pages.get(1).lines().filter(l -> l.matches("\\d+ .+")).toList();
-        assertEquals(13, entries.size());
+        assertEquals(size, entries.size(), id);
         for (String entry : entries) {
             String[] e = entry.split(" ", 2);
             String head = pages.get(Integer.parseInt(e[0]) - 1).lines().findFirst().orElseThrow();

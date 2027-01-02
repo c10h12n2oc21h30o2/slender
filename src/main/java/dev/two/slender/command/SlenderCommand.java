@@ -5,12 +5,15 @@ import com.destroystokyo.paper.profile.ProfileProperty;
 import dev.two.slender.SlenderPlugin;
 import dev.two.slender.config.Msg;
 import dev.two.slender.game.Game;
+import dev.two.slender.hub.Garita;
 import dev.two.slender.logic.JoinRules;
 import dev.two.slender.logic.Mood;
 import dev.two.slender.logic.Tones;
 import dev.two.slender.map.ArenaMap;
 import dev.two.slender.map.Loc;
 import dev.two.slender.map.MapBuilder;
+import dev.two.slender.map.builders.instituto.InstitutoSections;
+import dev.two.slender.night.NightStory;
 import dev.two.slender.player.SkinCapture;
 import dev.two.slender.world.WorldSetup;
 import java.util.ArrayList;
@@ -82,7 +85,7 @@ public final class SlenderCommand implements CommandExecutor, TabCompleter {
                         }
 
                         mapArg = args[1].toLowerCase(Locale.ROOT);
-                        if (!this.known(mapArg)) {
+                        if (!this.known(mapArg) || !InstitutoSections.playedAlone(mapArg)) {
                             msg.send(to, "unknown-map", "map", mapArg, "maps", this.mapList());
                             return true;
                         }
@@ -349,6 +352,11 @@ public final class SlenderCommand implements CommandExecutor, TabCompleter {
                         msg.send(to, "hub-busy");
                         return;
                     }
+                } else if (id.equals(Garita.ID)) {
+                    if (this.plugin.night().active().filter(n -> n.story == NightStory.INSTITUTO).isPresent()) {
+                        msg.send(to, "garita-ocupada");
+                        return;
+                    }
                 } else {
                     if (this.plugin.builds().builder(id).isEmpty()) {
                         msg.send(to, "unknown-map", "map", id, "maps", this.mapList());
@@ -382,6 +390,8 @@ public final class SlenderCommand implements CommandExecutor, TabCompleter {
                 this.plugin.builds().buildHub(world, sender, (hub) -> {
                     this.plugin.hub().setHub(hub.withDoorsFrom(this.plugin.hub().hub().orElse(null)));
                 }, after);
+            } else if (id.equals(Garita.ID)) {
+                this.plugin.builds().buildGarita(world, sender, after);
             } else {
                 this.plugin.games().drop(id);
                 this.plugin.builds().build(id, world, sender, () -> {
@@ -420,7 +430,7 @@ public final class SlenderCommand implements CommandExecutor, TabCompleter {
         }
     }
 
-    /** /slender libro <guia|noche> [jugador]: el libro para ti; para otro (o desde consola / un kit), admin. */
+    /** /slender libro <guia|noche|instituto> [jugador]: el libro para ti; para otro (o desde consola / un kit), admin. */
     private void giveBook(CommandSender s, String[] a) {
         Msg m = this.plugin.msg();
         if (a.length < 2 || !dev.two.slender.book.BookText.IDS.contains(a[1].toLowerCase(Locale.ROOT))) {
@@ -480,9 +490,11 @@ public final class SlenderCommand implements CommandExecutor, TabCompleter {
                 this.plugin.builds().builders().forEach((mapBuilder) -> {
                     out.add(mapBuilder.id());
                 });
+                out.add(Garita.ID);
                 out.add("vestibulo");
                 out.add("all");
                 out.add("hogwarts");
+                out.add("noche-instituto");
             } else if (args.length == 2 && List.of("join", "start", "stop", "tp").contains(lowerCase)) {
                 out.addAll(this.plugin.catalog());
             } else if (args.length == 2 && lowerCase.equals("libro")) {
@@ -500,7 +512,8 @@ public final class SlenderCommand implements CommandExecutor, TabCompleter {
             } else if (args.length == 2 && lowerCase.equals("noche") && sender.hasPermission("slender.admin")) {
                 out.addAll(List.of("estado", "terminar", "fase", "dar"));
             } else if (args.length == 3 && lowerCase.equals("noche") && args[1].equalsIgnoreCase("fase")) {
-                for (int i = 1; i <= 7; i++) {
+                int phases = this.plugin.night().active().map(n -> n.story.phases()).orElse(dev.two.slender.night.NightStory.TOP_LEVEL);
+                for (int i = 1; i <= phases; i++) {
                     out.add(String.valueOf(i));
                 }
             } else if (args.length == 3 && lowerCase.equals("noche") && args[1].equalsIgnoreCase("dar")) {
@@ -522,14 +535,21 @@ public final class SlenderCommand implements CommandExecutor, TabCompleter {
         }).toList();
     }
 
-    /** Qué mapas construye `/slender build <arg>`: "all" = todos más la estación; "hogwarts" = sus 7 secciones. */
+    /**
+     * Qué mapas construye `/slender build <arg>`: "all" = todos, la garita y la estación; "hogwarts" = sus 7 secciones;
+     * "noche-instituto" = las 5 fases de su noche y la garita.
+     */
     public static List<String> expandBuildTargets(String arg, List<String> allIds) {
         List<String> out = new ArrayList<>();
         if (arg.equals("all")) {
             out.addAll(allIds);
+            out.add(Garita.ID);
             out.add("vestibulo");
         } else if (arg.equals("hogwarts")) {
             out.addAll(dev.two.slender.map.builders.hogwarts.HogwartsMaps.IDS);
+        } else if (arg.equals("noche-instituto")) {
+            out.addAll(InstitutoSections.IDS);
+            out.add(Garita.ID);
         } else {
             out.add(arg);
         }

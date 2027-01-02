@@ -1,7 +1,7 @@
 LIBRO 2 · LA NOCHE ENTERA · MANUAL COMPLETO + NOTAS DEL PARCHE
 Título del libro: La Noche Entera
 Autor: Servidor
-(Cada bloque entre rayas es una página. Unos 200 caracteres por página. 94 páginas: cabe en un libro, máx. 100.)
+(Cada bloque entre rayas es una página. Unos 200 caracteres por página. 95 páginas: cabe en un libro, máx. 100.)
 
 ----- Página 1 -----
 LA NOCHE ENTERA
@@ -701,6 +701,20 @@ nuevo a lo más
 viejo.
 
 ----- Página 58 -----
+1.23
+· Noche del
+  instituto: otra
+  historia, en cinco
+  fases. Se entra
+  por su arco.
+· El agua sube, y un
+  timbre escucha
+  quién se mueve.
+· Tiene su propio
+  libro: /slender
+  libro instituto
+
+----- Página 59 -----
 1.22
 · Slender dobla las
   esquinas y abre
@@ -713,7 +727,7 @@ viejo.
   aprieta menos que
   con cuatro.
 
------ Página 59 -----
+----- Página 60 -----
 · En Hogwarts, 52
   páginas están en
   sitios donde se
@@ -728,7 +742,7 @@ viejo.
   por dentro y con
   más pilas.
 
------ Página 60 -----
+----- Página 61 -----
 1.21
 · Quien va solo en
   La Noche ya tiene
@@ -742,7 +756,7 @@ viejo.
   se deshace.
 (Páginas 25 y 28.)
 
------ Página 61 -----
+----- Página 62 -----
 1.20.2
 · Voces de mujer
   nuevas en las
@@ -756,7 +770,7 @@ viejo.
   mapa dice una
   frase suya.
 
------ Página 62 -----
+----- Página 63 -----
 · La estática es de
   tele de verdad.
   Con mucha, se le
@@ -768,7 +782,7 @@ viejo.
   bajan al entrar:
   6 MB, una vez.
 
------ Página 63 -----
+----- Página 64 -----
 1.19
 · Anochece mientras
   jugáis, y la huida
@@ -780,7 +794,7 @@ viejo.
   ponen azules y lo
   demás se apaga.
 
------ Página 64 -----
+----- Página 65 -----
 · Alguna puerta se
   cierra sola a tu
   espalda.
@@ -792,7 +806,7 @@ viejo.
   vuelves solo a
   los 5 segundos.
 
------ Página 65 -----
+----- Página 66 -----
 1.18
 · Slender tiene
   figura propia:
@@ -804,7 +818,7 @@ viejo.
 · La estática llena
   toda la pantalla.
 
------ Página 66 -----
+----- Página 67 -----
 1.17
 · Morir se ve: te
   gira la cabeza y
@@ -817,7 +831,7 @@ viejo.
   no lo enfada
   tanto.
 
------ Página 67 -----
+----- Página 68 -----
 1.16
 · La flecha de la
   huida sigue los
@@ -829,7 +843,7 @@ viejo.
 · Todas las notas
   se pueden leer.
 
------ Página 68 -----
+----- Página 69 -----
 1.15
 · Más tiempo: 20
   min, y más si
@@ -840,7 +854,7 @@ viejo.
   están donde se
   llega andando.
 
------ Página 69 -----
+----- Página 70 -----
 · Se ve mejor: sin
   oscuridad fija,
   la niebla más
@@ -850,7 +864,7 @@ viejo.
   baila y dura unos
   11 min.
 
------ Página 70 -----
+----- Página 71 -----
 1.14
 · En Terrenos, la
   salida es la
@@ -860,7 +874,7 @@ viejo.
   junto a los
   invernaderos.
 
------ Página 71 -----
+----- Página 72 -----
 1.13
 · Si juegas solo,
   Él es más suave:
@@ -874,7 +888,7 @@ viejo.
   pasos hasta la
   salida.
 
------ Página 72 -----
+----- Página 73 -----
 1.12.3
 · Con
   Multiverse-
@@ -885,7 +899,7 @@ viejo.
   brújula y la
   puerta.
 
------ Página 73 -----
+----- Página 74 -----
 1.12.2
 · La salida de la
   estación te
@@ -898,7 +912,7 @@ viejo.
   portal te lleva a
   la estación.
 
------ Página 74 -----
+----- Página 75 -----
 1.12
 · Terrenos, más
   pequeño: todo a
@@ -908,7 +922,7 @@ viejo.
 · Muro de niebla en
   el límite.
 
------ Página 75 -----
+----- Página 76 -----
 · La página que
   susurra: tras
   2 min sin
@@ -917,7 +931,7 @@ viejo.
   caes, vuelves a
   un sitio seguro.
 
------ Página 76 -----
+----- Página 77 -----
 1.11
 · Farolillos de
   alma en Terrenos:
@@ -929,7 +943,7 @@ viejo.
   salida durante
   la huida.
 
------ Página 77 -----
+----- Página 78 -----
 · Más tiempo en las
   secciones grandes
   de la noche.
@@ -939,7 +953,7 @@ viejo.
   mitad de
   velocidad.
 
------ Página 78 -----
+----- Página 79 -----
 1.10.1
 · Terrenos: el lago
   no te deja ir. Si
@@ -948,7 +962,7 @@ viejo.
   corriente te
   devuelve.
 
------ Página 79 -----
+----- Página 80 -----
 1.10
 · Casas y objetos
   en la Noche
@@ -958,12 +972,12 @@ viejo.
   baúles, cartas y
   voto del grupo.
 
------ Página 80 -----
+----- Página 81 -----
 · Slender se adapta
   a lo que lleva el
   grupo.
 
------ Página 81 -----
+----- Página 82 -----
 1.9
 · LA NOCHE ENTERA:
   7 fases por
@@ -974,7 +988,7 @@ viejo.
   la Sala de los
   Menesteres.
 
------ Página 82 -----
+----- Página 83 -----
 · Se guarda entre
   fases.
 · Spawn de Terrenos
@@ -984,7 +998,7 @@ viejo.
   Hogwarts
   parpadean.
 
------ Página 83 -----
+----- Página 84 -----
 1.8.1
 · Andén 9¾ a la
   altura del andén.
@@ -995,14 +1009,14 @@ viejo.
 · Frases de página
   sin repetir.
 
------ Página 84 -----
+----- Página 85 -----
 · Arreglos: páginas
   mal colgadas,
   rejas bajo el
   agua, spawns en
   puertas.
 
------ Página 85 -----
+----- Página 86 -----
 1.8
 · HOGWARTS, de
   Gabbel, en 7
@@ -1011,13 +1025,13 @@ viejo.
   páginas, salida,
   notas y sonidos.
 
------ Página 86 -----
+----- Página 87 -----
 · El diario de
   Argus Filch.
 · El andén 9¾:
   cruza el muro.
 
------ Página 87 -----
+----- Página 88 -----
 1.7
 · EL INSTITUTO: el
   IES Lagoa de
@@ -1026,7 +1040,7 @@ viejo.
   valla, faro y
   autobús.
 
------ Página 88 -----
+----- Página 89 -----
 · Las notas de Xosé
   Lamas, el conserje.
 · Más tiempo de
@@ -1034,7 +1048,7 @@ viejo.
   salida está
   lejos.
 
------ Página 89 -----
+----- Página 90 -----
 1.6.1
 · Niebla y bruma en
   la estación.
@@ -1045,7 +1059,7 @@ viejo.
   de los Roldán,
   molino y arroyo.
 
------ Página 90 -----
+----- Página 91 -----
 1.5
 · EL SANATORIO
   nuevo: tres
@@ -1056,12 +1070,12 @@ viejo.
   enfermera Lucía
   Abad.
 
------ Página 91 -----
+----- Página 92 -----
 · Slender aparece
   en tu planta, no
   en el tejado.
 
------ Página 92 -----
+----- Página 93 -----
 1.4
 · EL BOSQUE nuevo:
   colinas, arroyo,
@@ -1071,12 +1085,12 @@ viejo.
 · Postes y tablón
   para orientarse.
 
------ Página 93 -----
+----- Página 94 -----
 · La linterna dura
   unos 11 min y cada
   pila da 40%.
 
------ Página 94 -----
+----- Página 95 -----
 Gracias por jugar.
 
 Y recuerda:

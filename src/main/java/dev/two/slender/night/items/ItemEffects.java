@@ -4,10 +4,12 @@ import dev.two.slender.config.Msg;
 import dev.two.slender.game.ExitHint;
 import dev.two.slender.game.Game;
 import dev.two.slender.game.Hud;
+import dev.two.slender.game.MapAmbience;
 import dev.two.slender.game.SightService;
 import dev.two.slender.game.SlenderBody;
 import dev.two.slender.game.SurvivorState;
 import dev.two.slender.logic.WayOut;
+import dev.two.slender.night.Props;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -27,6 +29,8 @@ import org.bukkit.entity.Player;
 public final class ItemEffects {
     private final ItemSettings s;
     private final Msg msg;
+    /** Cómo suena y qué pinta tiene en esta noche. */
+    private final Props props;
     private final ItemCounters counters;
     private final Map<UUID, MapView> maps = new HashMap<>();
     private final List<Cloud> clouds = new ArrayList<>();
@@ -45,11 +49,16 @@ public final class ItemEffects {
     private record Cloud(Location center, double radius, double until, UUID owner, boolean protectsOwner) {
     }
 
-    public ItemEffects(ItemSettings s, Msg msg, dev.two.slender.config.SlenderConfig cfg) {
+    public ItemEffects(ItemSettings s, Msg msg, Props props, dev.two.slender.config.SlenderConfig cfg) {
+        this.props = props;
         this.cfg = cfg;
         this.s = s;
         this.msg = msg;
         this.counters = new ItemCounters(s.lumosWard(), s.dustSeparation(), s.dustMemory());
+    }
+
+    private Sound sound(ItemType t) {
+        return MapAmbience.named(this.props.sound(t));
     }
 
     private static double now(Game g) {
@@ -95,7 +104,7 @@ public final class ItemEffects {
         Location at = body.center();
         Particles.spawn(at, Particle.FLASH, 1, 0, 0, 0, 0);
         at.getWorld().spawnParticle(Particle.END_ROD, at, 60, 0.6, 1.0, 0.6, 0.15);
-        at.getWorld().playSound(p.getLocation(), Sound.ENTITY_ILLUSIONER_CAST_SPELL, SoundCategory.PLAYERS, 1.2F, 1.4F);
+        at.getWorld().playSound(p.getLocation(), this.sound(ItemType.VARITA), SoundCategory.PLAYERS, 1.2F, 1.4F);
         if (g.director() != null) {
             g.director().banish(g.tick() + (long) (this.s.lumosAbsence(level) * 20));
         }
@@ -120,7 +129,7 @@ public final class ItemEffects {
         BossBar bar = BossBar.bossBar(Component.empty(), 1F, BossBar.Color.YELLOW, BossBar.Overlay.PROGRESS);
         p.showBossBar(bar);
         this.maps.put(p.getUniqueId(), new MapView(level, now(g) + secs, secs, bar));
-        p.playSound(p.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, SoundCategory.PLAYERS, 1F, 1F);
+        p.playSound(p.getLocation(), this.sound(ItemType.MAPA), SoundCategory.PLAYERS, 1F, 1F);
         return true;
     }
 
@@ -158,7 +167,7 @@ public final class ItemEffects {
                 if (st != null) {
                     st.stat.relieve(this.s.chocolateRelief(level));
                 }
-                q.playSound(q.getLocation(), Sound.ENTITY_GENERIC_EAT, SoundCategory.PLAYERS, 0.8F, 1.2F);
+                q.playSound(q.getLocation(), this.sound(ItemType.CHOCOLATE), SoundCategory.PLAYERS, 0.8F, 1.2F);
                 this.msg.send(q, "objeto-chocolate-usado");
             }
         }
@@ -180,7 +189,7 @@ public final class ItemEffects {
         this.counters.dustUsed(SightService.vec(at), now);
         this.clouds.add(new Cloud(at.clone(), this.s.dustRadius(level), now + this.s.dustSeconds(level), p.getUniqueId(),
                 !tooClose));
-        at.getWorld().playSound(at, Sound.ENTITY_SQUID_SQUIRT, SoundCategory.PLAYERS, 1.2F, 0.6F);
+        at.getWorld().playSound(at, this.sound(ItemType.POLVO), SoundCategory.PLAYERS, 1.2F, 0.6F);
         this.msg.send(p, "objeto-polvo-usado");
         return true;
     }
@@ -206,7 +215,7 @@ public final class ItemEffects {
     private boolean cape(Game g, Player p) {
         this.capes.put(p.getUniqueId(), now(g) + this.s.capeSeconds());
         invisible(p, this.s.capeSeconds());
-        p.playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_ELYTRA, SoundCategory.PLAYERS, 1F, 1.2F);
+        p.playSound(p.getLocation(), this.sound(ItemType.CAPA), SoundCategory.PLAYERS, 1F, 1.2F);
         this.msg.send(p, "objeto-capa-usada");
         return true;
     }
@@ -233,7 +242,7 @@ public final class ItemEffects {
         fake.hideFrom(p);
         this.potions.put(p.getUniqueId(), new Disguise(fake, now(g) + this.s.potionSeconds()));
         invisible(p, this.s.potionSeconds());
-        p.playSound(p.getLocation(), Sound.ENTITY_WITCH_DRINK, SoundCategory.PLAYERS, 1F, 0.8F);
+        p.playSound(p.getLocation(), this.sound(ItemType.POCION), SoundCategory.PLAYERS, 1F, 0.8F);
         this.msg.send(p, "objeto-pocion-usada");
         return true;
     }
@@ -306,10 +315,11 @@ public final class ItemEffects {
         this.tickRares(g, now);
         if (g.tick() % 4 == 0) {
             for (Cloud c : this.clouds) {
-                c.center().getWorld().spawnParticle(Particle.LARGE_SMOKE, c.center().clone().add(0, 1, 0), 25,
-                        c.radius() * 0.5, 0.8, c.radius() * 0.5, 0.01);
-                c.center().getWorld().spawnParticle(Particle.SQUID_INK, c.center().clone().add(0, 1, 0), 10,
-                        c.radius() * 0.5, 0.8, c.radius() * 0.5, 0.01);
+                int n = 25;
+                for (Particle dust : this.props.cloud()) {
+                    c.center().getWorld().spawnParticle(dust, c.center().clone().add(0, 1, 0), n, c.radius() * 0.5, 0.8, c.radius() * 0.5, 0.01);
+                    n = 10;
+                }
             }
         }
     }

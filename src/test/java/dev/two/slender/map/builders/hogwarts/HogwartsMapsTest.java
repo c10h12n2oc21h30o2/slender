@@ -61,7 +61,7 @@ class HogwartsMapsTest {
         all.addAll(HogwartsMaps.IDS);
         assertEquals(HogwartsMaps.IDS, SlenderCommand.expandBuildTargets("hogwarts", all));
         List<String> expectAll = new ArrayList<>(all);
-        expectAll.add("vestibulo");
+        expectAll.addAll(List.of("garita", "vestibulo"));
         assertEquals(expectAll, SlenderCommand.expandBuildTargets("all", all));
         assertEquals(List.of("bosque"), SlenderCommand.expandBuildTargets("bosque", all));
     }

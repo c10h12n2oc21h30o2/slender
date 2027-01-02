@@ -8,7 +8,7 @@ import java.util.List;
  * página tras una línea "----- Página N -----". Puro.
  */
 public record BookText(String title, String author, List<String> pages) {
-    public static final List<String> IDS = List.of("guia", "noche");
+    public static final List<String> IDS = List.of("guia", "noche", "instituto");
 
     public static BookText parse(String text) {
         String title = "Libro";

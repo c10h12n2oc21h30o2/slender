@@ -1,6 +1,7 @@
 package dev.two.slender.night.items;
 
 import dev.two.slender.config.Msg;
+import dev.two.slender.night.Props;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -33,21 +34,10 @@ public final class NightItems {
     private NightItems() {
     }
 
-    public static Material material(ItemType t) {
-        return switch (t) {
-            case VARITA -> Material.STICK;
-            case MAPA -> Material.MAP;
-            case CHOCOLATE -> Material.COOKIE;
-            case POLVO -> Material.GUNPOWDER;
-            case CAPA -> Material.PHANTOM_MEMBRANE;
-            case POCION -> Material.POTION;
-        };
-    }
-
     /** El kit de un jugador: tantas unidades como cargas; sin cargas, un tinte gris con el mismo PDC. */
-    public static ItemStack kit(Loadout l, Msg msg) {
+    public static ItemStack kit(Loadout l, Msg msg, Props props) {
         ItemType t = l.house().kit();
-        ItemStack it = new ItemStack(l.charges() > 0 ? material(t) : Material.GRAY_DYE, Math.max(1, Math.min(64, l.charges())));
+        ItemStack it = new ItemStack(l.charges() > 0 ? props.icon(t) : Material.GRAY_DYE, Math.max(1, Math.min(64, l.charges())));
         it.editMeta(m -> {
             m.displayName(name(t, l.itemLevel(), msg));
             m.lore(List.of(plain(msg.get("objeto-cargas", "charges", String.valueOf(l.charges()))),
@@ -57,8 +47,8 @@ public final class NightItems {
         return it;
     }
 
-    public static ItemStack found(FoundItem f, int index, Msg msg) {
-        ItemStack it = new ItemStack(material(f.type()));
+    public static ItemStack found(FoundItem f, int index, Msg msg, Props props) {
+        ItemStack it = new ItemStack(props.icon(f.type()));
         it.editMeta(m -> {
             m.displayName(name(f.type(), f.level(), msg));
             if (m instanceof PotionMeta pm) {
@@ -116,7 +106,7 @@ public final class NightItems {
      * Pone el kit y los encontrados en sus huecos. Lo que haya en los huecos 1–3 que no sea de la noche (una cabeza
      * cogida en un hueco que quedó libre) se mueve antes a 4–8 para no perderlo.
      */
-    public static void layout(Player p, Loadout l, Msg msg, boolean withKit) {
+    public static void layout(Player p, Loadout l, Msg msg, Props props) {
         PlayerInventory inv = p.getInventory();
         List<ItemStack> displaced = new ArrayList<>();
         for (int s = Hotbar.KIT; s <= Hotbar.foundSlot(Loadout.MAX_FOUND - 1); s++) {
@@ -140,12 +130,10 @@ public final class NightItems {
                 p.getWorld().dropItem(p.getLocation(), it);
             }
         }
-        if (withKit) {
-            inv.setItem(Hotbar.KIT, kit(l, msg));
-        }
+        inv.setItem(Hotbar.KIT, kit(l, msg, props));
         List<FoundItem> found = l.found();
         for (int i = 0; i < found.size(); i++) {
-            inv.setItem(Hotbar.foundSlot(i), found(found.get(i), i, msg));
+            inv.setItem(Hotbar.foundSlot(i), found(found.get(i), i, msg, props));
         }
     }
 

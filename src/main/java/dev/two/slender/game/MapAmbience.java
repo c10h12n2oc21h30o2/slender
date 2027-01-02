@@ -19,7 +19,7 @@ import org.bukkit.block.data.Lightable;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
-final class MapAmbience {
+public final class MapAmbience {
     private final Plugin plugin;
     private final World world;
     private final Ambience amb;
@@ -123,7 +123,7 @@ final class MapAmbience {
     }
 
     /** El sonido de esa constante de Bukkit, o null. */
-    static Sound named(String constant) {
+    public static Sound named(String constant) {
         try {
             return (Sound) Sound.class.getField(constant).get(null);
         } catch (ReflectiveOperationException e) {

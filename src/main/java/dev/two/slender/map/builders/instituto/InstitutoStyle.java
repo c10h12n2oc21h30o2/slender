@@ -41,6 +41,13 @@ final class InstitutoStyle implements PlanStyle {
                 case "info":
                 case "salon":
                 case "conserje":
+                case "capilla":
+                case "taberna":
+                case "alcoba":
+                case "cocina_casa":
+                case "escuela":
+                case "telar":
+                case "septima":
                     text = "oak_planks";
                     break;
                 case "banos":
@@ -61,6 +68,12 @@ final class InstitutoStyle implements PlanStyle {
 
     static String kindAt(String zone, int x, int y, int z) {
         for (InstitutoLayout.Room room : InstitutoLayout.ROOMS) {
+            if (room.building().equals(zone) && room.floor() == x && room.contains(y, z)) {
+                return room.kind();
+            }
+        }
+
+        for (InstitutoLayout.Room room : UpperA.ROOMS) {
             if (room.building().equals(zone) && room.floor() == x && room.contains(y, z)) {
                 return room.kind();
             }

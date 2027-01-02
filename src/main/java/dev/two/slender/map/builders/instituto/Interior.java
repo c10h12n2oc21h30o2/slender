@@ -2,6 +2,7 @@ package dev.two.slender.map.builders.instituto;
 
 import dev.two.slender.logic.BlockShape;
 import dev.two.slender.map.BlockPos;
+import dev.two.slender.map.PageSpot;
 import dev.two.slender.map.gen.FloorPlan;
 import dev.two.slender.map.gen.Note;
 import dev.two.slender.map.gen.PageWall;
@@ -62,11 +63,11 @@ final class Interior {
     private final List<int[]> wanted = new ArrayList<>();
     private final List<String> lost = new ArrayList<>();
 
-    Interior(String building, int floor, Sink sink) {
-        this.plan = InstitutoLayout.plan(building);
+    private Interior(FloorPlan plan, int floor, long seed, Sink sink) {
+        this.plan = plan;
         this.floor = floor;
         this.sink = sink;
-        this.rnd = new Random(building.hashCode() * 31L + floor);
+        this.rnd = new Random(seed);
         for (char c : "dDE".toCharArray()) {
             for (FloorPlan.Cell cell : this.plan.cells(c)) {
                 if (cell.floor() == floor) {
@@ -74,10 +75,14 @@ final class Interior {
                 }
             }
         }
+    }
+
+    /** Una planta del mapa suelto, con sus pilas, sus páginas y sus carteles. */
+    Interior(String building, int floor, Sink sink) {
+        this(InstitutoLayout.plan(building), floor, building.hashCode() * 31L + floor, sink);
         for (int[] c : InstitutoLayout.BATTERIES_IN) {
             if (c[0] == floor && this.inside(c[1], c[2])) {
-                this.keepWalkable(c[1], c[2]);
-                this.wanted.add(new int[]{c[1], c[2]});
+                this.reach(c[1], c[2]);
             }
         }
         for (PageWall p : InstitutoLayout.PAGES) {
@@ -86,8 +91,7 @@ final class Interior {
             int x = at.x() + p.dx() + face.dx;
             int z = at.z() + p.dz() + face.dz;
             if (this.hang(x, p.dy(), z)) {
-                this.keepWalkable(x + face.dx, z + face.dz);
-                this.wanted.add(new int[]{x + face.dx, z + face.dz});
+                this.reach(x + face.dx, z + face.dz);
             }
         }
         List<Note> notes = new ArrayList<>(InstitutoLayout.NOTES);
@@ -96,6 +100,31 @@ final class Interior {
             Place at = InstitutoLayout.place(n.place());
             this.hang(at.x() + n.dx(), n.dy(), at.z() + n.dz());
         }
+    }
+
+    /** Una planta alta del A (2 o 3), con las páginas, las pilas y el caldero de la última fase de la noche. */
+    static Interior upper(int floor, Sink sink) {
+        Interior in = new Interior(UpperA.plan(), floor, 1958L + floor, sink);
+        int feet = 2 + floor * InstitutoLayout.STOREY;
+        InstitutoSections.Section s = InstitutoSections.DATA.get(4);
+        for (int[] c : s.batteries()) {
+            if (c[1] == feet) {
+                in.reach(c[0], c[2]);
+            }
+        }
+        for (PageSpot p : s.pages()) {
+            BlockPos at = p.pos();
+            if (in.hang(at.x(), at.y() - 1, at.z())) {
+                in.hang(at.x(), at.y(), at.z());     // la luz de la página
+                Side face = Side.valueOf(p.facing());
+                in.reach(at.x(), at.z());
+                in.reach(at.x() + face.dx, at.z() + face.dz);
+            }
+        }
+        for (int d = 0; d < 9 && s.altar().y() == feet; d++) {
+            in.reach(s.altar().x() + d % 3 - 1, s.altar().z() + d / 3 - 1);
+        }
+        return in;
     }
 
     /** @param dy la altura sobre el suelo de la calle, como en InstitutoLayout: 2 es la de los ojos en la planta baja */
@@ -112,15 +141,20 @@ final class Interior {
         boolean alongX = WALLS.indexOf(this.at(c.x() - 1, c.z())) >= 0 && WALLS.indexOf(this.at(c.x() + 1, c.z())) >= 0;
         for (Side s : alongX ? List.of(Side.NORTH, Side.SOUTH) : List.of(Side.WEST, Side.EAST)) {
             if (this.inside(c.x() + s.dx, c.z() + s.dz)) {
-                this.keepWalkable(c.x() + s.dx, c.z() + s.dz);
                 this.keepWalkable(c.x() + 2 * s.dx, c.z() + 2 * s.dz);
-                this.wanted.add(new int[]{c.x() + s.dx, c.z() + s.dz});
+                this.reach(c.x() + s.dx, c.z() + s.dz);
             }
         }
     }
 
     private void keepWalkable(int x, int z) {
         this.path.add(new BlockPos(x, 0, z));
+    }
+
+    /** Ahí hay que poder llegar. */
+    private void reach(int x, int z) {
+        this.keepWalkable(x, z);
+        this.wanted.add(new int[]{x, z});
     }
 
     /** Casillas a las que hay que poder llegar andando: las de las puertas, las pilas y delante de las páginas. */
@@ -215,13 +249,21 @@ final class Interior {
 
     /** Una foto que cuelga de un cordel, mirando a face. En cada línea caben unas diez letras. */
     void photo(int x, int h, int z, Side face, String... lines) {
-        int rotation = switch (face) {
+        this.send(x, h, z, "pale_oak_hanging_sign[rotation=" + rotation(face) + ",attached=true]", Arrays.asList(lines));
+    }
+
+    private static int rotation(Side face) {
+        return switch (face) {
             case SOUTH -> 0;
             case WEST -> 4;
             case NORTH -> 8;
             case EAST -> 12;
         };
-        this.send(x, h, z, "pale_oak_hanging_sign[rotation=" + rotation + ",attached=true]", Arrays.asList(lines));
+    }
+
+    /** Un cartel de pie, mirando a face: la tarjeta de un pupitre, un letrero en el suelo. */
+    void card(int x, int h, int z, Side face, String wood, String... lines) {
+        this.send(x, h, z, wood + "_sign[rotation=" + rotation(face) + "]", Arrays.asList(lines));
     }
 
     /** Una figura alta y quieta: el traje negro y la cabeza en blanco. */
@@ -253,6 +295,37 @@ final class Interior {
                     this.raw(x, h, z, h <= 2 ? low : "white_concrete", null);
                 }
             }
+        }
+    }
+
+    /** Las paredes de dentro de una caja, con lo que haya a elegir en cada altura, de h = 1 a 4. También encima de las puertas. */
+    void walls(int x1, int z1, int x2, int z2, String[]... layers) {
+        for (int x = x1; x <= x2; x++) {
+            for (int z = z1; z <= z2; z++) {
+                char c = this.at(x, z);
+                for (int h = c == '#' ? 1 : 3; h <= 4 && (c == '#' || c == 'd' || c == 'D'); h++) {
+                    this.raw(x, h, z, this.pick(layers[h - 1]), null);
+                }
+            }
+        }
+    }
+
+    /** Un bloque en una pared de dentro: ventanas, vigas y cuadros. */
+    void inWall(int x, int h, int z, String state) {
+        if (this.at(x, z) != '#' || h < 1 || h > 4) {
+            throw new IllegalArgumentException("ahí no hay pared: " + x + "," + h + "," + z);
+        }
+        this.raw(x, h, z, state, null);
+    }
+
+    /** Cambia la puerta de una sala por otra. */
+    void frontDoor(int x, int z, String type) {
+        if (this.at(x, z) != 'd') {
+            throw new IllegalArgumentException("ahí no hay puerta: " + x + "," + z);
+        }
+        String facing = WALLS.indexOf(this.at(x - 1, z)) >= 0 ? "south" : "east";
+        for (int h = 1; h <= 2; h++) {
+            this.raw(x, h, z, type + "[facing=" + facing + ",half=" + (h == 1 ? "lower" : "upper") + ",hinge=left,open=false]", null);
         }
     }
 

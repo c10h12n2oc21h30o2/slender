@@ -8,7 +8,6 @@ public final class Dusk {
     /** Lo que se mueve el sol cada segundo, en ticks de reloj: bajando con las páginas y al abrirse la salida. */
     private static final long SINKING = 12;
     private static final long REDDENING = 120;
-    private static final int PHASES = 7;
 
     private Dusk() {
     }
@@ -24,8 +23,8 @@ public final class Dusk {
         return now + Math.max(-step, Math.min(step, target - now));
     }
 
-    /** Lo que va de la noche entera, con {@code done} de 0 a 1 en esta fase. */
-    public static double night(int phase, double done) {
-        return (phase - 1 + Math.max(0, Math.min(1, done))) / PHASES;
+    /** Lo que va de una noche de {@code phases} fases, con {@code done} de 0 a 1 en esta. */
+    public static double night(int phase, int phases, double done) {
+        return (phase - 1 + Math.max(0, Math.min(1, done))) / phases;
     }
 }

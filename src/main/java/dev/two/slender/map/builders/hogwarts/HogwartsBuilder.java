@@ -4,8 +4,8 @@ import dev.two.slender.map.ArenaMap;
 import dev.two.slender.map.BlockPos;
 import dev.two.slender.map.Builder;
 import dev.two.slender.map.Loc;
-import dev.two.slender.map.MapBuilder;
 import dev.two.slender.map.PageSpot;
+import dev.two.slender.map.PhaseMap;
 import dev.two.slender.map.Zone;
 import dev.two.slender.map.gen.Decor;
 import dev.two.slender.map.gen.Place;
@@ -14,7 +14,7 @@ import java.util.List;
 import org.bukkit.Material;
 
 /** Una sección de Hogwarts: su propia copia del castillo, sellada con derrumbes, con su contenido. */
-public final class HogwartsBuilder implements MapBuilder {
+public final class HogwartsBuilder implements PhaseMap {
     /** Desplazamiento del schematic respecto al origen: y_mundo = y_original + 30. */
     public static final int DX = -191;
     public static final int DY = -34;
@@ -100,17 +100,18 @@ public final class HogwartsBuilder implements MapBuilder {
         return new BlockPos(o.x() + DX + sx, o.y() + DY + sy, o.z() + DZ + sz);
     }
 
-    /** Caldero de LA NOCHE ENTERA (celda de los pies, coordenadas del mundo); null si la sección no lo tiene. */
+    @Override
     public BlockPos altarWorld() {
         BlockPos a = this.s.altar();
         return a == null ? null : this.toWorld(a.x(), a.y(), a.z());
     }
 
+    @Override
     public int floorCount() {
         return this.s.floor().length;
     }
 
-    /** La celda i de suelo alcanzable de la sección, en coordenadas del mundo. */
+    @Override
     public BlockPos floorWorld(int i) {
         int idx = this.s.floor()[i];
         int w = HogwartsSections.WIDTH;
@@ -118,6 +119,7 @@ public final class HogwartsBuilder implements MapBuilder {
         return this.toWorld(idx % w, idx / (w * l), (idx / w) % l);
     }
 
+    @Override
     public java.util.List<BlockPos> spawnCellsWorld() {
         return this.s.spawns().stream()
                 .map(p -> this.toWorld((int) Math.floor(p.x()), (int) Math.floor(p.y()), (int) Math.floor(p.z()))).toList();

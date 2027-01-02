@@ -1,9 +1,9 @@
-# Instalar Slender (v1.22.0)
+# Instalar Slender (v1.23.0)
 
 1. Copia `Slender.jar` a la carpeta `plugins/` del servidor (desde tu PC):
    `scp C:\Users\kivi2\IdeaProjects\slender\Slender.jar USUARIO@IP:RUTA_DEL_SERVIDOR/plugins/`
    Y `Slender-Geyser.jar` a la carpeta `extensions/` de Geyser: con él, en el móvil se ve la figura y se oyen las voces.
-2. Reinicia el servidor (no uses /reload) y Geyser. `/version Slender` debe decir **1.22.0**.
+2. Reinicia el servidor (no uses /reload) y Geyser. `/version Slender` debe decir **1.23.0**.
 3. No hace falta importar `slender` en Multiverse: el plugin crea y carga el mundo él solo en cada arranque.
    (Si aun así lo quieres en Multiverse: `/mv import slender normal --generator Slender --skip-folder-check`,
    pero entonces Multiverse puede forzar modo supervivencia en ese mundo.)
@@ -23,7 +23,32 @@
    - Con `slender.body: enderman` en el config, los que no ven la figura ven un Enderman (y todos, si además pones
      `slender.figura: false`).
 6. Genera el vestíbulo y los mapas (uno detrás de otro): `/slender build all`
-   (solo el vestíbulo: `/slender build vestibulo`). Con las 7 secciones de Hogwarts, `all` tarda unos 25–35 min.
+   (solo el vestíbulo: `/slender build vestibulo`). Con las 7 secciones de Hogwarts y las 5 zonas de la
+   Noche del instituto, `all` tarda unos 30–40 min.
+
+## Novedades 1.23.0: la Noche del instituto
+
+Para tenerlo: cambia el jar, reinicia y, **sin nadie jugando**, `/slender build noche-instituto` (3 min en el PC,
+algo más en el portátil). Construye sus cinco zonas y la garita en su propio sitio del mundo `slender`: no toca la estación, ni los
+mapas, ni Hogwarts. El config se completa solo, las noches de Hogwarts guardadas siguen valiendo y el paquete de sonidos es el mismo:
+nadie tiene que bajárselo otra vez, y `Slender-Geyser.jar` puede quedarse como está.
+
+- **Otra historia para el modo noche**, de cinco fases: el patio y el pabellón, los edificios B, A y C, y las plantas de arriba del A
+  con el tejado. Se entra por el arco **INSTITUTO** de la estación: en «Elige modo», la vela del centro. Hasta que se construya, el
+  botón dice qué orden falta.
+- **Solo hay una noche en marcha a la vez**, contando la de Hogwarts. Cada uno puede tener guardada una de cada.
+- **El agua sube** en cada fase, por fuera. Quien cae en ella vuelve a un sitio seguro a los 5 s.
+- **El timbre**, desde la fase 2: suena 4 s y escucha 8. Quien se mueva de pie queda oído y la siguiente aparición va a por esa
+  persona. Nunca mata por sí solo.
+- **La garita de Xosé**, en vez de la Sala; **taquillas** en vez de casas, con los mismos números; y sus propias misiones.
+- **Tres sustos nuevos** en la noche y el pueblo del fondo, que se enciende casa a casa.
+- **Libro nuevo:** `/slender libro instituto [jugador]` (30 páginas). La guía y «La Noche Entera» también cambian; los ya repartidos, no.
+- **Para ajustarlo**, en el config: `noche-instituto.timbre` (`cada-min: 0` lo quita). Lo demás sale de `noche`, igual para las dos.
+- **Órdenes de admin:** `/slender noche fase N` admite de 1 a 5 en el instituto y de 1 a 7 en Hogwarts; `/slender build garita` la
+  reconstruye sola.
+
+Si hubiera que volver a la 1.22.0: esa versión no conoce esta noche, así que las noches del instituto guardadas saldrían como de
+Hogwarts. Aparta antes de `plugins/Slender/noches/` los ficheros que digan `historia: instituto`, y de `plugins/Slender/maps/` los `ins_*.yml`.
 
 ## Novedades 1.22.0: Slender dobla esquinas, tres sustos por mapa y las páginas a la vista
 

@@ -103,7 +103,7 @@ final class InstitutoPlaces {
         b.set(InstitutoLayout.BEACON[0], InstitutoLayout.BEACON[1] + 1, InstitutoLayout.BEACON[2], "lightning_rod[facing=up]");
     }
 
-    private static void lamp(Builder b, int x, int z) {
+    static void lamp(Builder b, int x, int z) {
         b.fill(x, 2, z, x, 6, z, "iron_bars");
         b.set(x, 7, z, "redstone_lamp[lit=true]");
         b.set(x, 8, z, "smooth_stone_slab[type=bottom]");

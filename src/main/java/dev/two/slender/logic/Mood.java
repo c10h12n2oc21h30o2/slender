@@ -16,18 +16,25 @@ public enum Mood {
     HW_PATIO(Loop.WIND, 0.9, Act.ARMOR, Act.ARMORS, Act.BATS),
     HW_AULAS(Loop.WHISPER, 0.7, Act.PUPIL, Act.KNOCK, Act.CLASS),
     HW_TORRES(Loop.WIND, 1.1, Act.FALL, Act.PRINTS, Act.BATS),
+    /** Las cinco fases de la Noche del instituto. */
+    INS_PATIO(Loop.WIND, 0.7, Act.PRINTS, Act.LIGHTS, Act.ECHO),
+    INS_B(Loop.HUM, 0.9, Act.KNOCK, Act.LIGHTS, Act.ECHO),
+    INS_A(Loop.WHISPER, 0.55, Act.ROLL, Act.PUPIL, Act.CLASS),
+    INS_C(Loop.RUMBLE, 0.8, Act.GLASS, Act.LIGHTS, Act.KNOCK),
+    INS_ARRIBA(Loop.MURMUR, 0.55, Act.CLASS, Act.PRINTS, Act.PUPIL),
     /** Los mapas propios. */
     OTHER(Loop.HOLLOW, 0.6, Act.LIGHTS, Act.PRINTS, Act.KNOCK);
 
     /**
      * Los sustos propios: qué son los diez primeros, en docs/superpowers/specs/2026-12-30-ambiente-por-mapa-design.md; los demás,
-     * en 2026-12-31-mas-sustos-por-mapa-design.md.
+     * en 2026-12-31-mas-sustos-por-mapa-design.md; los dos últimos, en 2027-01-01-noche-instituto-design.md.
      */
     public enum Act {
         TREE("árbol"), SCARECROW("espantapájaros"), ARMOR("armadura"), LIGHTS("luces"), TABLE("mesa"), ECHO("eco"),
         GRAMOPHONE("gramófono"), PUPIL("alumno"), FILCH("Filch"), FALL("caída"),
         PRINTS("huellas"), KNOCK("puerta"), CIRCLE("vueltas"), BATS("murciélagos"),
-        CLASS("clase"), PATIENTS("pacientes"), ARMORS("armaduras"), SCARECROWS("corro");
+        CLASS("clase"), PATIENTS("pacientes"), ARMORS("armaduras"), SCARECROWS("corro"),
+        ROLL("lista"), GLASS("cristal");
 
         /** Cómo sale en el registro. */
         public final String label;

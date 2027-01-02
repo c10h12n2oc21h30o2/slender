@@ -103,6 +103,7 @@ public final class Game {
     private PhaseHooks hooks;
     /** Terrenos: zona del lago y orilla; fuera, la corriente devuelve a los jugadores (null en el resto). */
     private dev.two.slender.map.LakeBounds lake;
+    private boolean flooded;
     private final LakeCurrent lakeCurrent = new LakeCurrent(4, 6, 3);
     /** Último sitio seguro de cada jugador (1.12): al salirse o caer, de vuelta allí. */
     private final SafeSpots safe = new SafeSpots();
@@ -509,7 +510,7 @@ public final class Game {
             int wantPages = this.hooks != null ? this.hooks.pages(this.map.pageSpots().size()) : this.cfg.pages;
             this.body = new SlenderBody(this.plugin, this.cfg, this.voices);
             this.scares = new ScareScheduler(this.plugin, this.cfg, this.msg, this.voices, this.sight, this.flashlights, this.pages, this::stateOf, this::freePageSpots,
-                    () -> this.body, this::floorAround, Mood.of(this.map.id()), this.lamps, this.doors);
+                    () -> this.body, this::floorAround, Mood.of(this.map.id()), this.lamps, this.doors, () -> this.roster().stream().map(x -> x.name).toList());
             Collections.shuffle(online, this.random);
             Player p = this.mode == Mode.ASIM && online.size() >= 2 ? online.get(0) : null;
             // el tiempo, según los que buscan: cuantos menos, más; los que solo miran no cuentan (1.22)
@@ -715,6 +716,11 @@ public final class Game {
         this.lake = lake;
     }
 
+    /** Hay agua alrededor y no se juega en ella: quien acabe dentro vuelve, aunque nadando llegue a alguna parte. */
+    public void flooded(boolean flooded) {
+        this.flooded = flooded;
+    }
+
     /** La corriente del lago (cada 0,2 s): fuera de la zona avisa y empuja; si insiste, a la orilla. */
     private void lakeStep(Player p, Location at) {
         boolean out = !this.lake.zone().contains(at.getX(), at.getZ());
@@ -748,7 +754,9 @@ public final class Game {
     private void footing(Player p, Location at) {
         boolean wet = p.isInWater();
         boolean standing = p.isOnGround() && !wet;
-        WayOut.Place place = this.rescues && (standing || wet) ? this.wayOut.place(at.getX(), at.getY(), at.getZ()) : WayOut.Place.UNKNOWN;
+        // en lo anegado (un pupitre de la clase, no) no se queda nadie
+        boolean adrift = this.flooded && wet && at.getBlock().getType() == org.bukkit.Material.WATER;
+        WayOut.Place place = adrift ? WayOut.Place.TRAPPED : this.rescues && (standing || wet) ? this.wayOut.place(at.getX(), at.getY(), at.getZ()) : WayOut.Place.UNKNOWN;
         if (SafeSpots.due(this.tick)) {
             boolean inside = this.lake == null || this.lake.zone().contains(at.getX(), at.getZ());
             this.safe.record(p.getUniqueId(), at.getX(), at.getY(), at.getZ(), at.getYaw(), at.getPitch(),

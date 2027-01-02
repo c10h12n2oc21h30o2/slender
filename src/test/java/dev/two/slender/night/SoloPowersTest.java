@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 /** 1.21: los poderes en solitario, cuando no tocan, no hacen nada. */
 class SoloPowersTest {
     private static SoloPowers solo(NightSettings set, int phase, boolean alone) {
-        return new SoloPowers(new NightPlan(set), phase, alone);
+        return new SoloPowers(new NightPlan(set, NightStory.HOGWARTS), phase, alone);
     }
 
     private static void assertNothingChanges(SoloPowers solo) {

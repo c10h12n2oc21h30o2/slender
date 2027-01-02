@@ -10,13 +10,9 @@ import dev.two.slender.map.Builder;
 import dev.two.slender.map.Loc;
 import dev.two.slender.map.MapBuilder;
 import dev.two.slender.map.gen.Decor;
-import dev.two.slender.map.gen.FloorPlan;
-import dev.two.slender.map.gen.PlanPainter;
 import dev.two.slender.map.schem.Schematic;
-import dev.two.slender.map.schem.SchematicReader;
 import java.util.ArrayList;
 import java.util.List;
-import org.bukkit.DyeColor;
 import org.bukkit.Material;
 
 public final class InstitutoBuilder implements MapBuilder {
@@ -38,34 +34,7 @@ public final class InstitutoBuilder implements MapBuilder {
 
     public ArenaMap build(Builder b, String world, long seed) {
         Builder shifted = b.shifted(-200, -1, -218);
-        Schematic resource = SchematicReader.resource("maps/instituto.schem");
-        shifted.paste(resource, 0, 0, 0);
-        for (String building : List.of("A", "B", "C", "P")) {
-            FloorPlan plan = InstitutoLayout.plan(building);
-            PlanPainter.paintInside(shifted, plan, 1, new InstitutoStyle(shifted, building));
-            for (FloorPlan.Cell cell : plan.cells('L')) {
-                if (InstitutoLayout.light(building, cell) == InstitutoLayout.Light.DEAD) {
-                    shifted.set(cell.x(), 1 + plan.lampDy(cell.floor()), cell.z(), "redstone_lamp[lit=false]");
-                }
-            }
-        }
-        Interior.Sink sink = (x, y, z, state, lines) -> {
-            if (lines == null) {
-                shifted.set(x, y, z, state);
-            } else {
-                shifted.sign(x, y, z, state, state.startsWith("dark_oak") ? DyeColor.LIGHT_GRAY : DyeColor.BLACK, lines);
-            }
-        };
-        RoomsA0.furnish(new Interior("A", 0, sink));
-        RoomsA1.furnish(new Interior("A", 1, sink));
-        RoomsB0.furnish(new Interior("B", 0, sink));
-        RoomsB1.furnish(new Interior("B", 1, sink));
-        RoomsC0.furnish(new Interior("C", 0, sink));
-        RoomsC1.furnish(new Interior("C", 1, sink));
-        RoomsP0.furnish(new Interior("P", 0, sink));
-
-        List<int[]> streetLamps = InstitutoLayout.streetLamps(resource);
-        InstitutoPlaces.outside(shifted, streetLamps);
+        Schematic resource = Campus.paint(shifted, Campus.plans());
         List<BlockPos> gate = InstitutoPlaces.gate(shifted);
         Heightmap ground = InstitutoLayout.ground();
         Decor.posts(shifted, ground, InstitutoLayout.POSTS, InstitutoLayout::place, 19, 432);

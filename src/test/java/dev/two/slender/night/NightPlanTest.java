@@ -13,14 +13,14 @@ import org.junit.jupiter.api.Test;
 class NightPlanTest {
     private static final SoloRules SOLO = new SoloRules(0.5, false, 8, 6.0, 3.0);
 
-    private final NightPlan plan = new NightPlan(NightSettings.defaults());
+    private final NightPlan plan = new NightPlan(NightSettings.defaults(), NightStory.HOGWARTS);
 
     @Test
     void orderOfTheStory() {
         assertEquals(List.of("hw_terrenos", "hw_comedor", "hw_mazmorras", "hw_ala_este", "hw_patio", "hw_aulas", "hw_torres"),
-                NightPlan.ORDER);
-        assertEquals("hw_terrenos", NightPlan.sectionOf(1));
-        assertEquals("hw_torres", NightPlan.sectionOf(7));
+                NightStory.HOGWARTS.sections());
+        assertEquals("hw_terrenos", NightStory.HOGWARTS.sectionOf(1));
+        assertEquals("hw_torres", NightStory.HOGWARTS.sectionOf(7));
     }
 
     /** 1.13: en solitario cada página empuja la mitad y la huida es más suave; la fase sigue sumando. */

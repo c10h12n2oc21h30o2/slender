@@ -1,6 +1,7 @@
 package dev.two.slender.map.builders.hogwarts;
 
 import dev.two.slender.map.MapBuilder;
+import dev.two.slender.map.MapCatalog;
 import dev.two.slender.map.SoftCache;
 import dev.two.slender.map.SpotRules;
 import dev.two.slender.map.schem.Schematic;
@@ -21,12 +22,7 @@ public final class HogwartsMaps {
 
     /** all() sin tumbar el plugin: si el recurso está roto, se avisa y se sigue sin Hogwarts. */
     public static List<MapBuilder> safely(java.util.function.Supplier<List<MapBuilder>> all, java.util.logging.Logger log) {
-        try {
-            return all.get();
-        } catch (RuntimeException e) {
-            log.severe("Hogwarts no se carga (" + e.getMessage() + "); el resto de mapas sigue.");
-            return List.of();
-        }
+        return MapCatalog.safely("Hogwarts", all, log);
     }
 
     /** Los 7 mapas; registra también dónde puede aparecer Slender en cada uno. */

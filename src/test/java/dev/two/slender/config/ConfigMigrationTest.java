@@ -58,6 +58,26 @@ class ConfigMigrationTest {
         assertEquals(300, own.getInt("noche.tiempo-base"), "lo puesto a mano se respeta");
     }
 
+    /** 1.23: las ayudas de las órdenes que han cambiado se ponen al día; un config guardado se las quedaría viejas para siempre. */
+    @Test
+    void oldHelpTextsGiveWayToTheNewOnes() {
+        YamlConfiguration y = new YamlConfiguration();
+        y.set("config-version", 5);
+        y.set("messages.libro-uso", "<gray>Uso: <white>/slender libro guia|noche [jugador]</white></gray>");
+        y.set("messages.noche-uso", "<gray>Uso: <white>/slender noche estado | terminar | fase N</white> (N de 1 a 7; solo con la noche esperando en la sala)</gray>");
+        y.set("messages.usage", "<gray>Uso: <white>/slender [join <mapa> [coop|asim] | leave | list]</white></gray>");
+        assertTrue(ConfigMigration.migrate(y));
+        for (String key : new String[]{"libro-uso", "noche-uso", "usage"}) {
+            assertFalse(y.contains("messages." + key), key + ": se queda el texto viejo");
+        }
+
+        YamlConfiguration own = new YamlConfiguration();
+        own.set("config-version", 5);
+        own.set("messages.libro-uso", "Pide el libro a Two");
+        ConfigMigration.migrate(own);
+        assertEquals("Pide el libro a Two", own.getString("messages.libro-uso"), "lo escrito a mano se respeta");
+    }
+
     @Test
     void jarConfigIsAtTheCurrentVersion() {
         var in = getClass().getClassLoader().getResourceAsStream("config.yml");

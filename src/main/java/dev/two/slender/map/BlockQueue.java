@@ -145,6 +145,38 @@ public final class BlockQueue {
         };
     }
 
+    /** El agua, por tandas: cada una sigue donde se quedó la anterior. Lee el mundo, así que va después de lo que la para. */
+    public static Job floodJob(Zone box, List<BlockPos> from, java.util.function.Function<String, BlockData> data) {
+        return new Job() {
+            private static final int BATCH = 64;
+            Flood flood;
+
+            public boolean run(World world, Budget budget) {
+                if (this.flood == null) {
+                    this.flood = new Flood(new Flood.Cells() {
+                        @Override
+                        public String state(int x, int y, int z) {
+                            Block b = world.getBlockAt(x, y, z);
+                            return b.getType() == Material.AIR ? "minecraft:air" : b.getBlockData().getAsString();
+                        }
+
+                        @Override
+                        public void set(int x, int y, int z, String state) {
+                            world.getBlockAt(x, y, z).setBlockData(data.apply(state), false);
+                        }
+                    }, box, from);
+                }
+                while (!budget.spent()) {
+                    if (this.flood.run(BATCH)) {
+                        return true;
+                    }
+                    budget.use(BATCH);
+                }
+                return false;
+            }
+        };
+    }
+
     public static Job treeJob(int x, int y, int z, TreeType type, long seed) {
         return (world, budget) -> {
             budget.use(60);

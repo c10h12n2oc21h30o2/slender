@@ -62,17 +62,19 @@ public final class InstitutoLayout {
 
     /** Salas con todas sus lámparas iguales, por lo que cuentan. */
     private static final Map<String, Light> ROOM_LIGHT = Map.of("AULA 0.03", Light.DEAD, "AULA 0.06", Light.DEAD, "AULA 0.09", Light.STEADY, "AULA 1.04", Light.DEAD,
-            "AULA 1.05", Light.DEAD, "AULA B.11", Light.FLICKER, "AULA B.12", Light.STEADY, "AULA C.03", Light.DEAD, "AULA C.15", Light.DEAD);
+            "AULA 1.05", Light.DEAD, "AULA B.11", Light.FLICKER, "AULA B.12", Light.STEADY, "AULA C.03", Light.DEAD, "AULA C.15", Light.DEAD, "LA SÉPTIMA", Light.DEAD);
 
     private InstitutoLayout() {
     }
 
     /** La mitad lucen bien, una de cada cuatro parpadea y una de cada cuatro está fundida; siempre las mismas. */
     public static Light light(String building, FloorPlan.Cell cell) {
-        for (Room room : ROOMS) {
-            if (room.sign() != null && ROOM_LIGHT.containsKey(room.sign()) && room.building().equals(building) && room.floor() == cell.floor()
-                    && room.contains(cell.x(), cell.z())) {
-                return ROOM_LIGHT.get(room.sign());
+        for (List<Room> rooms : List.of(ROOMS, UpperA.ROOMS)) {
+            for (Room room : rooms) {
+                if (room.sign() != null && ROOM_LIGHT.containsKey(room.sign()) && room.building().equals(building) && room.floor() == cell.floor()
+                        && room.contains(cell.x(), cell.z())) {
+                    return ROOM_LIGHT.get(room.sign());
+                }
             }
         }
         return switch (new java.util.Random(building.hashCode() * 31L + cell.floor() * 7919L + cell.x() * 104729L + cell.z() * 1299709L).nextInt(4)) {
@@ -211,6 +213,11 @@ public final class InstitutoLayout {
     }
 
     public static Ambience ambience(Schematic schematic) {
+        return ambience(schematic, Campus.plans());
+    }
+
+    /** Los sonidos y las luces del recinto, con las lámparas de esos planos. */
+    static Ambience ambience(Schematic schematic, Map<String, FloorPlan> plans) {
         ArrayList<SoundZone> sounds = new ArrayList<>();
         sounds.add(zone(100, 2, 190, 60, "BLOCK_BELL_USE", 0.4F, 0.5F, 0.01));
         sounds.add(zone(100, 2, 190, 30, "BLOCK_WOODEN_DOOR_CLOSE", 0.4F, 0.7F, 0.03));
@@ -224,8 +231,9 @@ public final class InstitutoLayout {
         sounds.add(zone(99, 2, 200, 25, "BLOCK_BEACON_AMBIENT", 0.2F, 0.7F, 0.05));
         ArrayList<MapLight> lights = new ArrayList<>();
         lights.add(new MapLight(new BlockPos(BEACON[0], BEACON[1], BEACON[2]), "blink"));
-        for (String name : List.of("A", "B", "C", "P")) {
-            FloorPlan plan = plan(name);
+        for (Map.Entry<String, FloorPlan> building : plans.entrySet()) {
+            String name = building.getKey();
+            FloorPlan plan = building.getValue();
             for (FloorPlan.Cell cell : plan.cells('L')) {
                 if (light(name, cell) != Light.FLICKER) {
                     continue;

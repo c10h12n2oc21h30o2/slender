@@ -15,7 +15,7 @@ class NightRulesTest {
     private final UUID b = UUID.randomUUID();
 
     private NightState state(int phase, int candles) {
-        NightState s = NightState.create(this.a, "Ana", new Random(1));
+        NightState s = NightState.create(NightStory.HOGWARTS, this.a, "Ana", new Random(1));
         s.members.put(this.b, "Bea");
         s.phase = phase;
         s.candles = candles;
@@ -72,10 +72,19 @@ class NightRulesTest {
         assertFalse(NightRules.spendForLost(s, this.a), "no está perdido");
     }
 
+    /** Una sola noche a la vez: la puerta de la otra no deja unirse, solo dice dónde está la que hay. */
+    @Test
+    void theOtherDoorOnlyTellsWhere() {
+        NightState s = state(2, 1);
+        assertFalse(NightRules.elsewhere(s, NightStory.HOGWARTS));
+        assertTrue(NightRules.elsewhere(s, NightStory.INSTITUTO));
+        assertFalse(NightRules.elsewhere(null, NightStory.INSTITUTO), "no hay ninguna");
+    }
+
     /** Pendiente 5: como mucho 8 en una noche; quien ya es miembro siempre puede volver. */
     @Test
     void membersAreCapped() {
-        NightState s = NightState.create(java.util.UUID.randomUUID(), "A", new java.util.Random(2));
+        NightState s = NightState.create(NightStory.HOGWARTS, java.util.UUID.randomUUID(), "A", new java.util.Random(2));
         for (int i = 1; i < 8; i++) {
             s.members.put(java.util.UUID.randomUUID(), "M" + i);
         }

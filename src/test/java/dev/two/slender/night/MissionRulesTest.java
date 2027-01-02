@@ -16,8 +16,8 @@ class MissionRulesTest {
     private final UUID dead = UUID.randomUUID();
 
     private NightState norrisIn(int phase) {
-        NightState s = NightState.create(this.alive, "Ana", new Random(1));
-        s.mission = MissionModel.restore(MissionType.NORRIS, List.of(phase), Set.of(), false);
+        NightState s = NightState.create(NightStory.HOGWARTS, this.alive, "Ana", new Random(1));
+        s.mission = MissionModel.restore(NightStory.HOGWARTS, MissionType.NORRIS, List.of(phase), Set.of(), false);
         return s;
     }
 

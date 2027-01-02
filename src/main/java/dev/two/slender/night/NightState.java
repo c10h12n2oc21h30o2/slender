@@ -8,6 +8,8 @@ import java.util.UUID;
 /** Progreso guardado de una noche (spec §4, §8, §9). Campos públicos y mutables, como SurvivorState. */
 public final class NightState {
     public String id;
+    /** Qué noche es: sus fases, sus misiones, su sala y sus textos. */
+    public NightStory story = NightStory.HOGWARTS;
     public final LinkedHashMap<UUID, String> members = new LinkedHashMap<>();
     public int phase = 1;
     public int candles = 2;
@@ -26,12 +28,13 @@ public final class NightState {
     /** Bono de grupo para la fase siguiente, o null. */
     public dev.two.slender.night.items.GroupBonus nextBonus;
 
-    public static NightState create(UUID first, String name, Random r) {
+    public static NightState create(NightStory story, UUID first, String name, Random r) {
         NightState s = new NightState();
+        s.story = story;
         s.id = new UUID(r.nextLong(), r.nextLong()).toString().substring(0, 8);
         s.members.put(first, name);
-        s.mission = MissionModel.create(MissionType.values()[r.nextInt(MissionType.values().length)], r);
-        s.snitchPhase = 3 + r.nextInt(5);
+        s.mission = MissionModel.create(story, MissionType.values()[r.nextInt(MissionType.values().length)], r);
+        s.snitchPhase = story.snitchFirst() + r.nextInt(story.snitchLast() - story.snitchFirst() + 1);
         s.created = System.currentTimeMillis();
         s.updated = s.created;
         return s;

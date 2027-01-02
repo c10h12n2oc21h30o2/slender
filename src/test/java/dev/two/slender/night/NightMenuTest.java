@@ -17,7 +17,7 @@ class NightMenuTest {
 
     @Test
     void options() {
-        NightState saved = NightState.create(UUID.randomUUID(), "Ana", new Random(1));
+        NightState saved = NightState.create(NightStory.HOGWARTS, UUID.randomUUID(), "Ana", new Random(1));
         assertEquals(List.of(NEW), NightMenu.options(false, false, Optional.empty()));
         assertEquals(List.of(NEW, CONTINUE), NightMenu.options(false, true, Optional.of(saved)));
         assertEquals(List.of(JOIN), NightMenu.options(true, false, Optional.empty()));
@@ -39,9 +39,17 @@ class NightMenuTest {
         }
     }
 
+    /** Solo se quita la cabecera; los dos puntos de una hora no cuentan. */
+    @Test
+    void diaryEntryWithoutItsHeading() {
+        assertEquals("Las barcas han vuelto vacías.", NightMenu.entry("Diario de Filch: Las barcas han vuelto vacías."));
+        assertEquals("Hay agua.", NightMenu.entry("Parte de ronda, 22:45: Hay agua."));
+        assertEquals("A las 5:20 me voy.", NightMenu.entry("A las 5:20 me voy."));
+    }
+
     @Test
     void boardHasEightSignsOfFourLines() {
-        List<String> b = NightMenu.board(3, "Mazmorras", 2, 4, "Encontrad a la Señora Norris", "0/1",
+        List<String> b = NightMenu.board(3, "Mazmorras", 2, 4, "Encontrad a la Señora Norris", "0/1", "DIARIO",
                 "Ahí abajo el eco devuelve pasos que no son míos. Norris no quiere bajar.");
         assertEquals(32, b.size());
         assertTrue(b.stream().allMatch(l -> l.length() <= 15), b.toString());

@@ -21,21 +21,21 @@ public final class NightStore {
     private final File dir;
     private final Logger log;
     /**
-     * Lo justo de cada noche guardada para elegir la de un jugador sin volver a leerlas todas: de quién es, de cuándo, y
-     * cómo estaba su fichero (fecha y tamaño) al apuntarlo. Si el fichero cambia por fuera, se vuelve a leer.
+     * Lo justo de cada noche guardada para elegir la de un jugador sin volver a leerlas todas: de quién es, de qué historia, de
+     * cuándo, y cómo estaba su fichero (fecha y tamaño) al apuntarlo. Si el fichero cambia por fuera, se vuelve a leer.
      */
     private final Map<String, Entry> index = new HashMap<>();
     /** Ficheros de noche leídos y descifrados (para las pruebas). */
     private int parsed;
 
-    private record Entry(long updated, Set<UUID> members, long modified, long length) {
+    private record Entry(String story, long updated, Set<UUID> members, long modified, long length) {
         static Entry of(File f, NightState s) {
-            return new Entry(s.updated, Set.copyOf(s.members.keySet()), f.lastModified(), f.length());
+            return new Entry(s.story.id(), s.updated, Set.copyOf(s.members.keySet()), f.lastModified(), f.length());
         }
 
         /** Un fichero que no se deja leer: no es de nadie, y no se reintenta (ni se avisa otra vez) hasta que cambie. */
         static Entry broken(File f) {
-            return new Entry(Long.MIN_VALUE, Set.of(), f.lastModified(), f.length());
+            return new Entry("", Long.MIN_VALUE, Set.of(), f.lastModified(), f.length());
         }
 
         boolean stillIs(File f) {
@@ -69,12 +69,12 @@ public final class NightStore {
     }
 
     /**
-     * La noche guardada más reciente en la que está ese jugador.
+     * La noche guardada más reciente de esa historia en la que está ese jugador.
      *
      * <p>Se llama al abrir el menú, en el hilo del servidor: en vez de leer y descifrar todas las noches cada vez, se
      * mira la lista de ficheros, se leen solo los nuevos o cambiados, y de las del jugador se carga la más reciente.
      */
-    public Optional<NightState> latestFor(UUID member) {
+    public Optional<NightState> latestFor(UUID member, NightStory story) {
         String[] names = this.dir.list((d, n) -> n.endsWith(".yml"));
         if (names == null) {
             return Optional.empty();
@@ -92,7 +92,7 @@ public final class NightStore {
         this.index.keySet().retainAll(present);
         List<String> mine = new ArrayList<>();
         for (Map.Entry<String, Entry> e : this.index.entrySet()) {
-            if (e.getValue().members().contains(member)) {
+            if (e.getValue().story().equals(story.id()) && e.getValue().members().contains(member)) {
                 mine.add(e.getKey());
             }
         }
@@ -100,7 +100,7 @@ public final class NightStore {
                 .thenComparing(Comparator.naturalOrder()));
         for (String id : mine) {
             Optional<NightState> s = this.load(id);
-            if (s.isPresent() && s.get().members.containsKey(member)) {
+            if (s.isPresent() && s.get().story == story && s.get().members.containsKey(member)) {
                 return s;
             }
         }

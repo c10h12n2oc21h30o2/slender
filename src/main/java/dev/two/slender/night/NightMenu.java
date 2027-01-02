@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/** Textos del menú de la 8.ª puerta y del tablón de la sala. Puro. */
+/** Textos del menú de la puerta de una noche y del tablón de su sala. Puro. */
 public final class NightMenu {
     public static final String NEW = "noche-menu-nueva";
     public static final String CONTINUE = "noche-menu-continuar";
@@ -70,22 +70,28 @@ public final class NightMenu {
 
     /**
      * Las 32 líneas del tablón (8 carteles × 4, en el orden de {@code Sala.boardSigns()}): fase y sección, velas,
-     * misión, su progreso y, en la fila de abajo, la siguiente entrada del diario de Filch.
+     * misión, su progreso y, en la fila de abajo, la siguiente entrada del diario de quien hacía la ronda.
      */
     public static List<String> board(int phase, String sectionName, int candles, int candlesMax, String missionName,
-                                     String missionState, String diary) {
+                                     String missionState, String diaryTitle, String diary) {
         List<String> out = new ArrayList<>();
         sign(out, "FASE " + phase, wrap(sectionName, SIGN_WIDTH));
         sign(out, "VELAS", List.of(candles + " / " + candlesMax));
         sign(out, "MISIÓN", wrap(missionName, SIGN_WIDTH));
         sign(out, "PROGRESO", List.of(missionState));
         List<String> d = new ArrayList<>();
-        d.add("DIARIO");
+        d.add(diaryTitle);
         d.addAll(wrap(diary, SIGN_WIDTH));
         for (int i = 0; i < 16; i++) {
             out.add(i < d.size() ? d.get(i) : "");
         }
         return out;
+    }
+
+    /** Lo escrito, sin la cabecera («Diario de Filch: …»). La de una hora, «22:45: …», no se corta por la hora. */
+    public static String entry(String diary) {
+        int at = diary.indexOf(": ");
+        return at >= 0 ? diary.substring(at + 2).trim() : diary;
     }
 
     private static void sign(List<String> out, String head, List<String> body) {

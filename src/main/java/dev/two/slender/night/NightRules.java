@@ -19,7 +19,7 @@ public final class NightRules {
             for (UUID id : o.lostNow()) {
                 s.lost.put(id, s.phase);
             }
-            if (s.phase >= 7) {
+            if (s.phase >= s.story.phases()) {
                 return Next.NIGHT_WON;
             }
             s.phase++;
@@ -32,6 +32,11 @@ public final class NightRules {
             return Next.REPEAT;
         }
         return Next.NIGHT_LOST;
+    }
+
+    /** ¿Hay una noche en marcha, pero de otra historia que la de esta puerta? Solo cabe una a la vez. */
+    public static boolean elsewhere(NightState active, NightStory door) {
+        return active != null && active.story != door;
     }
 
     /** Unirse: quien ya es miembro siempre; uno nuevo solo si caben (spec: de 1 a 8 jugadores). */

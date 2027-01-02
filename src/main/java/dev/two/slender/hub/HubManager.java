@@ -291,7 +291,7 @@ public final class HubManager implements HubAccess {
 
     private void door(Player to, String id) {
         if (Anden934.NIGHT_DOOR.equals(id)) {
-            this.plugin.night().openMenu(to);
+            this.plugin.night().openMenu(to, dev.two.slender.night.NightStory.HOGWARTS);
             return;
         }
         Optional<Game> gameOf = this.plugin.games().gameOf(to.getUniqueId());
@@ -300,7 +300,7 @@ public final class HubManager implements HubAccess {
                 this.plugin.msg().send(to, "map-not-built", "map", id);
             } else {
                 Optional<Game> game = this.plugin.games().game(id);
-                if (game.isPresent() && game.get().size() > 0) {
+                if (!dev.two.slender.ui.MenuGui.asks(id, game.map(Game::size).orElse(0))) {
                     this.plugin.games().join(to, id, (String)null);
                 } else {
                     this.plugin.menu().openModes(to, id);

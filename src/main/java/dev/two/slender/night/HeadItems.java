@@ -13,7 +13,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 
-/** Cabezas de los caídos y cromos de ranas de chocolate (objetos de LA NOCHE ENTERA). */
+/** Cabezas de los caídos y lo que se junta en la misión de las cartas: cromos de ranas de chocolate o fotos de la orla. */
 public final class HeadItems {
     public static final String KEY = "head";
     public static final String CARD_KEY = "cromo";
@@ -47,10 +47,10 @@ public final class HeadItems {
         return s == null ? Optional.empty() : Optional.of(UUID.fromString(s));
     }
 
-    public static ItemStack card() {
-        ItemStack it = new ItemStack(Material.PAPER);
+    public static ItemStack card(Props props) {
+        ItemStack it = new ItemStack(props.card());
         it.editMeta(m -> {
-            m.displayName(Component.text(CARD_NAME, NamedTextColor.YELLOW).decoration(TextDecoration.ITALIC, false));
+            m.displayName(Component.text(props.cardName(), NamedTextColor.YELLOW).decoration(TextDecoration.ITALIC, false));
             m.getPersistentDataContainer().set(CARD, PersistentDataType.BYTE, (byte) 1);
         });
         return it;

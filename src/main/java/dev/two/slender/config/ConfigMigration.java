@@ -3,7 +3,7 @@ package dev.two.slender.config;
 import org.bukkit.configuration.ConfigurationSection;
 
 public final class ConfigMigration {
-    public static final int VERSION = 5;
+    public static final int VERSION = 6;
 
     private ConfigMigration() {
     }
@@ -50,8 +50,22 @@ public final class ConfigMigration {
                 raise(c, "flashlight.battery-drain-per-second", 0.2, 0.15);
             }
 
+            if (configVersion < 6) {
+                // 1.23: las ayudas de las órdenes, al día; la que se cambió a mano se queda
+                forget(c, "messages.libro-uso", "<gray>Uso: <white>/slender libro guia|noche [jugador]</white></gray>");
+                forget(c, "messages.noche-uso", "<gray>Uso: <white>/slender noche estado | terminar | fase N</white> (N de 1 a 7; solo con la noche esperando en la sala)</gray>");
+                forget(c, "messages.usage", "<gray>Uso: <white>/slender [join <mapa> [coop|asim] | leave | list]</white></gray>");
+            }
+
             c.set("config-version", VERSION);
             return true;
+        }
+    }
+
+    /** Quita un texto que sigue como venía: al completarse el config entra el de ahora. */
+    private static void forget(ConfigurationSection c, String path, String before) {
+        if (before.equals(c.get(path, null))) {
+            c.set(path, null);
         }
     }
 

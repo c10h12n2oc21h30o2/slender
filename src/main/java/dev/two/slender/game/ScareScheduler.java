@@ -102,7 +102,7 @@ public final class ScareScheduler {
 
     public ScareScheduler(Plugin plugin, SlenderConfig cfg, Msg msg, Voices voices, SightService sight, Flashlights flashlights, PageManager pages,
             Function<UUID, SurvivorState> states, Supplier<List<PageSpot>> freeSpots, Supplier<SlenderBody> real,
-            Function<Location, List<double[]>> floor, Mood mood, MapLamps lamps, MapDoors doors) {
+            Function<Location, List<double[]>> floor, Mood mood, MapLamps lamps, MapDoors doors, Supplier<List<String>> names) {
         this.plugin = plugin;
         this.cfg = cfg;
         this.msg = msg;
@@ -115,7 +115,7 @@ public final class ScareScheduler {
         this.floor = floor;
         this.kit = new ScareKit(plugin, voices, sight, flashlights, pages, states, floor);
         this.doors = doors;
-        this.own = new OwnScares(this.kit, msg, mood, lamps, doors);
+        this.own = new OwnScares(this.kit, msg, mood, lamps, doors, names);
     }
 
     ScareKit kit() {

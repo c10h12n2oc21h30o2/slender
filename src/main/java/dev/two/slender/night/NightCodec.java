@@ -22,6 +22,7 @@ public final class NightCodec {
     public static Map<String, Object> toMap(NightState s) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", s.id);
+        m.put("historia", s.story.id());
         List<String> members = new ArrayList<>();
         s.members.forEach((id, name) -> members.add(id + ";" + name));
         m.put("miembros", members);
@@ -68,14 +69,21 @@ public final class NightCodec {
         }
         NightState s = new NightState();
         s.id = id;
+        // hasta la 1.22 no se apuntaba: todas eran de Hogwarts
+        Object story = m.get("historia");
+        s.story = story == null ? NightStory.HOGWARTS : NightStory.byId(story.toString())
+                .orElseThrow(() -> new IllegalArgumentException("Historia desconocida: " + story));
         for (Object o : members) {
             String[] p = o.toString().split(";", 2);
             s.members.put(UUID.fromString(p[0]), p.length > 1 ? p[1] : "?");
         }
         s.phase = num(m, "fase").intValue();
+        if (s.phase < 1 || s.phase > s.story.phases()) {
+            throw new IllegalArgumentException("La noche " + s.story.id() + " no tiene fase " + s.phase);
+        }
         s.candles = num(m, "velas").intValue();
         Set<Integer> found = new LinkedHashSet<>(ints(m.get("mision-encontradas")));
-        s.mission = MissionModel.restore(MissionType.valueOf(String.valueOf(m.get("mision-tipo"))), ints(m.get("mision-fases")),
+        s.mission = MissionModel.restore(s.story, MissionType.valueOf(String.valueOf(m.get("mision-tipo"))), ints(m.get("mision-fases")),
                 found, Boolean.TRUE.equals(m.get("mision-fallida")));
         s.missionRewarded = Boolean.TRUE.equals(m.get("mision-premiada"));
         s.snitchPhase = num(m, "snitch-fase").intValue();

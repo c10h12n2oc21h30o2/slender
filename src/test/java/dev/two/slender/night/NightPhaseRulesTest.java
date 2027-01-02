@@ -18,14 +18,14 @@ class NightPhaseRulesTest {
         UUID a = UUID.randomUUID();
         UUID b = UUID.randomUUID();
         UUID c = UUID.randomUUID();
-        NightState s = NightState.create(a, "Ana", new Random(1));
+        NightState s = NightState.create(NightStory.HOGWARTS, a, "Ana", new Random(1));
         for (UUID id : List.of(a, b, c)) {
             Loadout l = new Loadout(House.GRYFFINDOR);
             l.setLevels(3, 2);
             s.loadouts.put(id, l);
         }
         NightSettings set = NightSettings.defaults();
-        NightPlan plan = new NightPlan(set);
+        NightPlan plan = new NightPlan(set, NightStory.HOGWARTS);
         NightPhase ph = new NightPhase((p, r) -> {
         }, s, plan, set, null, null, Set.of(), 3, List.of(a, b, c));
         assertEquals(plan.staticFactor(s.phase) * 1.04, ph.staticFactor(), 1e-9);

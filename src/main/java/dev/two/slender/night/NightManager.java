@@ -4,13 +4,13 @@ import dev.two.slender.SlenderPlugin;
 import dev.two.slender.config.Msg;
 import dev.two.slender.game.Game;
 import dev.two.slender.game.PhaseResult;
-import dev.two.slender.hub.HubBuilder;
+import dev.two.slender.hub.Garita;
 import dev.two.slender.hub.Sala;
 import dev.two.slender.map.BlockPos;
 import dev.two.slender.map.Loc;
 import dev.two.slender.map.MapBuilder;
+import dev.two.slender.map.PhaseMap;
 import dev.two.slender.map.Zone;
-import dev.two.slender.map.builders.hogwarts.HogwartsBuilder;
 import dev.two.slender.ui.MenuHolder;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -47,8 +47,8 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitTask;
 
 /**
- * LA NOCHE ENTERA en el servidor (spec §4, §9): una sola noche activa, la Sala de los Menesteres entre fases, el
- * arranque de cada fase con {@link NightPhase} y lo que pasa al acabar ({@link NightRules}).
+ * La noche por fases en el servidor (spec §4, §9): una sola activa, sea de la historia que sea ({@link NightStory}), su sala
+ * entre fases, el arranque de cada fase con {@link NightPhase} y lo que pasa al acabar ({@link NightRules}).
  */
 public final class NightManager {
     /** Pasos de 10 ticks (0,5 s). */
@@ -56,13 +56,17 @@ public final class NightManager {
     private static final int ANY_STEPS = 60;
     private static final int SHRINE_STEPS = 6;
 
+    /** El menú que tiene abierto un jugador: de qué puerta es y qué se le ofrece. */
+    private record Menu(NightStory story, List<String> options) {
+    }
+
     private final SlenderPlugin plugin;
     private final NightStore store;
-    private final NightPlan plan;
     private final NightSettings set;
-    private final Msg msg;
+    /** Los textos de cada historia. */
+    private final Map<String, Msg> texts = new HashMap<>();
     private final Random random = new Random();
-    private final Map<UUID, List<String>> menus = new HashMap<>();
+    private final Map<UUID, Menu> menus = new HashMap<>();
     private final Map<UUID, Integer> shrine = new HashMap<>();
     private final Set<UUID> shrineUsed = new HashSet<>();
     private NightState active;
@@ -83,8 +87,9 @@ public final class NightManager {
         this.plugin = plugin;
         this.store = store;
         this.set = plugin.cfg().night;
-        this.plan = new NightPlan(this.set);
-        this.msg = plugin.msg();
+        for (NightStory story : NightStory.ALL) {
+            this.texts.put(story.id(), plugin.msg().under(story.texts()));
+        }
     }
 
     public void start() {
@@ -97,15 +102,49 @@ public final class NightManager {
         return Optional.ofNullable(this.active);
     }
 
-    // ------------------------------------------------------------------ menú de la 8.ª puerta
+    /** La historia de la noche en marcha; sin ninguna, la de Hogwarts. */
+    private NightStory story() {
+        return this.active == null ? NightStory.HOGWARTS : this.active.story;
+    }
 
-    public void openMenu(Player p) {
+    private Props props() {
+        return Props.of(this.story());
+    }
+
+    private Msg msg() {
+        return this.msg(this.story());
+    }
+
+    private Msg msg(NightStory story) {
+        return this.texts.get(story.id());
+    }
+
+    // ------------------------------------------------------------------ menú de la puerta de cada noche
+
+    /** El menú de mapas se abre también en plena partida: desde ahí no se entra en una noche, ni se vuelve a la sala de la suya. */
+    private boolean playing(Player p) {
+        boolean busy = this.plugin.games().gameOf(p.getUniqueId()).filter(g -> g.hooks() != null || !g.acceptingPlayers()).isPresent();
+        if (busy) {
+            this.msg().send(p, "already-in-game");
+        }
+        return busy;
+    }
+
+    public void openMenu(Player p, NightStory story) {
+        if (this.playing(p)) {
+            return;
+        }
+        if (NightRules.elsewhere(this.active, story)) {
+            this.msg().send(p, "noche-ocupada"); // con los textos de la que está en marcha: dice dónde es
+            return;
+        }
+        Msg msg = this.msg(story);
         UUID id = p.getUniqueId();
-        Optional<NightState> saved = this.active != null ? Optional.empty() : this.store.latestFor(id);
+        Optional<NightState> saved = this.active != null ? Optional.empty() : this.store.latestFor(id, story);
         List<String> opts = NightMenu.options(this.active != null,
                 this.active != null && this.active.members.containsKey(id), saved);
         MenuHolder h = new MenuHolder(MenuHolder.Type.NIGHT, null);
-        Inventory inv = Bukkit.createInventory(h, 27, this.msg.get("noche-menu-titulo"));
+        Inventory inv = Bukkit.createInventory(h, 27, msg.get("noche-menu-titulo"));
         h.setInventory(inv);
         int[] slots = NightMenu.slots(opts.size());
         for (int i = 0; i < opts.size(); i++) {
@@ -116,28 +155,35 @@ public final class NightManager {
                 default -> Material.CANDLE;
             };
             Component name = saved.isPresent() && key.equals(NightMenu.CONTINUE)
-                    ? this.msg.get(key, "phase", String.valueOf(saved.get().phase), "candles", String.valueOf(saved.get().candles))
-                    : this.msg.get(key);
+                    ? msg.get(key, "phase", String.valueOf(saved.get().phase), "candles", String.valueOf(saved.get().candles))
+                    : msg.get(key);
             ItemStack it = new ItemStack(icon);
             it.editMeta(m -> m.displayName(name.decoration(TextDecoration.ITALIC, false)));
             inv.setItem(slots[i], it);
         }
-        this.menus.put(id, opts);
+        this.menus.put(id, new Menu(story, opts));
         p.openInventory(inv);
     }
 
     public void click(Player p, int slot) {
-        List<String> opts = this.menus.getOrDefault(p.getUniqueId(), List.of());
+        Menu menu = this.menus.get(p.getUniqueId());
+        if (menu == null) {
+            return;
+        }
+        List<String> opts = menu.options();
         int[] slots = NightMenu.slots(opts.size());
         for (int i = 0; i < opts.size(); i++) {
             if (slots[i] == slot) {
                 String key = opts.get(i);
                 Bukkit.getScheduler().runTask(this.plugin, () -> {
                     p.closeInventory();
+                    if (this.playing(p)) {
+                        return;   // la fase ha empezado con el menú abierto
+                    }
                     switch (key) {
-                        case NightMenu.NEW -> this.newNight(p);
-                        case NightMenu.CONTINUE -> this.continueNight(p);
-                        default -> this.join(p);
+                        case NightMenu.NEW -> this.newNight(p, menu.story());
+                        case NightMenu.CONTINUE -> this.continueNight(p, menu.story());
+                        default -> this.join(p, menu.story());
                     }
                 });
                 return;
@@ -145,50 +191,50 @@ public final class NightManager {
         }
     }
 
-    public void newNight(Player p) {
+    public void newNight(Player p, NightStory story) {
         if (this.active != null) {
-            this.msg.send(p, "noche-ocupada");
+            this.msg().send(p, "noche-ocupada");
             return;
         }
-        if (!this.hogwartsBuilt()) {
-            this.msg.send(p, "noche-sin-hogwarts");
+        if (!this.built(story)) {
+            this.msg(story).send(p, "noche-sin-hogwarts");
             return;
         }
-        NightState s = NightState.create(p.getUniqueId(), p.getName(), this.random);
+        NightState s = NightState.create(story, p.getUniqueId(), p.getName(), this.random);
         s.candles = this.set.candlesStart();
         this.store.save(s);
         this.activate(s);
         if (this.toSala(p)) {
-            this.msg.send(p, "noche-premisa");
+            this.msg().send(p, "noche-premisa");
         }
     }
 
-    public void continueNight(Player p) {
+    public void continueNight(Player p, NightStory story) {
         if (this.active != null) {
-            this.msg.send(p, "noche-ocupada");
+            this.msg().send(p, "noche-ocupada");
             return;
         }
-        if (!this.hogwartsBuilt()) {
-            this.msg.send(p, "noche-sin-hogwarts");
+        if (!this.built(story)) {
+            this.msg(story).send(p, "noche-sin-hogwarts");
             return;
         }
-        Optional<NightState> s = this.store.latestFor(p.getUniqueId());
+        Optional<NightState> s = this.store.latestFor(p.getUniqueId(), story);
         if (s.isEmpty()) {
-            this.openMenu(p);
+            this.openMenu(p, story);
             return;
         }
         this.activate(s.get());
         this.toSala(p);
     }
 
-    public void join(Player p) {
-        if (this.active == null) {
-            this.openMenu(p);
+    public void join(Player p, NightStory story) {
+        if (this.active == null || NightRules.elsewhere(this.active, story)) {
+            this.openMenu(p, story);
             return;
         }
         UUID id = p.getUniqueId();
         if (!NightRules.canJoin(this.active, id, this.set.maxMembers())) {
-            this.msg.send(p, "noche-llena", "max", String.valueOf(this.set.maxMembers()));
+            this.msg().send(p, "noche-llena", "max", String.valueOf(this.set.maxMembers()));
             return;
         }
         if (!this.active.members.containsKey(id)) {
@@ -213,8 +259,11 @@ public final class NightManager {
         this.ensureHat();
     }
 
-    private boolean hogwartsBuilt() {
-        return NightPlan.ORDER.stream().allMatch(this.plugin.maps()::containsKey);
+    /** ¿Están hechas todas sus fases y la sala donde se espera? La de Hogwarts es parte de la estación. */
+    private boolean built(NightStory story) {
+        World w = this.hubWorld();
+        return story.sections().stream().allMatch(this.plugin.maps()::containsKey)
+                && (story != NightStory.INSTITUTO || w != null && Garita.standing(w, story.room()));
     }
 
     // ------------------------------------------------------------------ sala
@@ -285,10 +334,9 @@ public final class NightManager {
         if (w == null) {
             return;
         }
-        Zone exit = Sala.absolute(Sala.exitDoor());
         for (Player p : List.copyOf(w.getPlayers())) {
             UUID id = p.getUniqueId();
-            if (in(exit, p) && this.plugin.hub().inside(id) && this.plugin.games().gameOf(id).isEmpty()) {
+            if (inRoom(Sala.exitDoor(), p) && this.plugin.hub().inside(id) && this.plugin.games().gameOf(id).isEmpty()) {
                 if (this.active != null && this.current == null && this.active.members.containsKey(id)) {
                     this.store.save(this.active);
                 }
@@ -303,10 +351,9 @@ public final class NightManager {
         if (w == null) {
             return;
         }
-        Zone box = Sala.absolute(Sala.box());
         for (Player p : List.copyOf(w.getPlayers())) {
             UUID id = p.getUniqueId();
-            if (in(box, p) && this.plugin.hub().inside(id) && this.plugin.games().gameOf(id).isEmpty()) {
+            if (inRoom(Sala.box(), p) && this.plugin.hub().inside(id) && this.plugin.games().gameOf(id).isEmpty()) {
                 this.plugin.hub().backToHub(p);
             }
         }
@@ -322,7 +369,7 @@ public final class NightManager {
         if (this.active == null) {
             return out;
         }
-        Zone box = Sala.absolute(Sala.box());
+        Zone box = Sala.absolute(this.active.story.room(), Sala.box());
         for (UUID id : this.active.members.keySet()) {
             Player p = Bukkit.getPlayer(id);
             if (p != null && p != except && p.isOnline() && this.plugin.hub().inside(id)
@@ -333,13 +380,18 @@ public final class NightManager {
         return out;
     }
 
+    /** ¿Está en esa parte de la sala, sea la de la noche que sea? */
+    private static boolean inRoom(Zone rel, Player p) {
+        return NightStory.ALL.stream().anyMatch(s -> in(Sala.absolute(s.room(), rel), p));
+    }
+
     private static boolean in(Zone z, Player p) {
         Location l = p.getLocation();
         return z.contains(l.getX(), l.getY(), l.getZ());
     }
 
     private void ready(List<Player> present) {
-        Zone ring = Sala.absolute(Sala.readyCircle());
+        Zone ring = Sala.absolute(this.active.story.room(), Sala.readyCircle());
         List<Player> eligible = present.stream().filter(p -> !this.active.lost.containsKey(p.getUniqueId())).toList();
         if (eligible.isEmpty()) {
             eligible = present;
@@ -363,7 +415,7 @@ public final class NightManager {
         if (this.countdown <= 0) {
             this.beginPhase();
         } else if (this.countdown % 2 == 0) {
-            Component bar = this.msg.get("noche-listos", "seconds", String.valueOf(this.countdown / 2));
+            Component bar = this.msg().get("noche-listos", "seconds", String.valueOf(this.countdown / 2));
             for (Player p : present) {
                 p.sendActionBar(bar);
                 p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, SoundCategory.MASTER, 0.6F, 0.8F);
@@ -373,7 +425,7 @@ public final class NightManager {
 
     /** 3 s en el altar con perdidos y velas: −1 vela y vuelve el perdido que más lleva (antes los que están aquí). */
     private void shrine(List<Player> present) {
-        Zone z = Sala.absolute(Sala.candleShrine());
+        Zone z = Sala.absolute(this.active.story.room(), Sala.candleShrine());
         for (Player p : present) {
             UUID id = p.getUniqueId();
             if (!in(z, p)) {
@@ -393,13 +445,13 @@ public final class NightManager {
                             .thenComparing(Map.Entry::getValue))
                     .map(Map.Entry::getKey).findFirst();
             if (who.isEmpty() || !NightRules.spendForLost(this.active, who.get())) {
-                this.msg.send(p, "noche-velas", "candles", String.valueOf(this.active.candles));
+                this.msg().send(p, "noche-velas", "candles", String.valueOf(this.active.candles));
                 continue;
             }
             this.store.save(this.active);
             String name = this.active.members.getOrDefault(who.get(), "?");
             for (Player q : present) {
-                this.msg.send(q, "noche-vela-gastada", "player", name);
+                this.msg().send(q, "noche-vela-gastada", "player", name);
                 q.playSound(q.getLocation(), Sound.BLOCK_CANDLE_EXTINGUISH, SoundCategory.MASTER, 1F, 0.8F);
             }
         }
@@ -409,11 +461,12 @@ public final class NightManager {
         if (this.active != null && this.current == null) {
             this.store.save(this.active);
         }
+        BlockPos room = this.story().room();
         this.active = null;
         this.current = null;
         this.vote = null;
         this.resetTimers();
-        this.writeBoard(java.util.Collections.nCopies(32, ""));
+        this.writeBoard(room, java.util.Collections.nCopies(32, ""));
         this.lastBoard = List.of();
     }
 
@@ -425,11 +478,11 @@ public final class NightManager {
             return null;
         }
         BlockPos h = Sala.hatStand();
-        BlockPos o = HubBuilder.ORIGIN;
+        BlockPos o = this.story().room();
         return new Location(w, o.x() + h.x(), o.y() + h.y(), o.z() + h.z());
     }
 
-    /** El atril y el sombrero: si la sala es de la 1.9 y no tiene atril, se pone. */
+    /** El atril y lo que flota encima (el sombrero, o una llave): si la sala es de la 1.9 y no tiene atril, se pone. */
     private void ensureHat() {
         Location at = this.hatLocation();
         if (at == null || !at.getWorld().isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4)) {
@@ -439,21 +492,24 @@ public final class NightManager {
         if (b.getType() != Material.LECTERN) {
             b.setBlockData(Bukkit.createBlockData("minecraft:lectern[facing=west]"), false);
         }
-        if (this.hat == null || !this.hat.isValid()) {
+        if (this.hat == null || !this.hat.isValid() || this.hat.getLocation().distanceSquared(at) > 9) { // > 9: el de la otra noche
+            if (this.hat != null) {
+                this.hat.remove();
+            }
             // tras un /slender reload puede quedar el de antes (no se guarda, pero sigue ahí hasta reiniciar)
             for (org.bukkit.entity.Entity e : at.getWorld().getNearbyEntities(at.clone().add(0.5, 1, 0.5), 2, 2, 2)) {
                 if (e.getScoreboardTags().contains("slender_hat")) {
                     e.remove();
                 }
             }
-            ItemStack helmet = new ItemStack(Material.LEATHER_HELMET);
-            helmet.editMeta(m -> {
+            ItemStack stand = new ItemStack(this.props().stand());
+            stand.editMeta(m -> {
                 if (m instanceof org.bukkit.inventory.meta.LeatherArmorMeta lm) {
                     lm.setColor(org.bukkit.Color.fromRGB(0x5A3A1E));
                 }
             });
             this.hat = at.getWorld().spawn(at.clone().add(0.5, 1.25, 0.5), org.bukkit.entity.ItemDisplay.class, d -> {
-                d.setItemStack(helmet);
+                d.setItemStack(stand);
                 d.setPersistent(false);
                 d.getScoreboardTags().add("slender_hat");
             });
@@ -482,12 +538,12 @@ public final class NightManager {
                 s.loadouts.values().stream().map(dev.two.slender.night.items.Loadout::house).toList(), this.random);
         dev.two.slender.night.items.Loadout l = new dev.two.slender.night.items.Loadout(h);
         s.loadouts.put(p.getUniqueId(), l);
-        String name = this.msg.raw("objeto-casa-" + h.key());
-        p.showTitle(Title.title(this.msg.get("objeto-sombrero", "color", h.color(), "house", name.toUpperCase(Locale.ROOT)),
+        String name = this.msg().raw("objeto-casa-" + h.key());
+        p.showTitle(Title.title(this.msg().get("objeto-sombrero", "color", h.color(), "house", name.toUpperCase(Locale.ROOT)),
                 Component.empty(), Title.Times.times(Duration.ofMillis(300), Duration.ofSeconds(3), Duration.ofSeconds(1))));
         p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, SoundCategory.MASTER, 1F, 0.8F);
-        this.msg.send(p, "objeto-casa", "color", h.color(), "house", name);
-        this.msg.send(p, "objeto-pasiva-" + h.key());
+        this.msg().send(p, "objeto-casa", "color", h.color(), "house", name);
+        this.msg().send(p, "objeto-pasiva-" + h.key());
         return l;
     }
 
@@ -523,7 +579,7 @@ public final class NightManager {
             if (this.pendingFor(id)) {
                 if (!dev.two.slender.night.items.NightItems.isReward(cur)) {
                     p.getInventory().setItem(dev.two.slender.night.items.Hotbar.REWARD,
-                            dev.two.slender.night.items.NightItems.reward(this.msg));
+                            dev.two.slender.night.items.NightItems.reward(this.msg()));
                 }
                 if (this.rewardShown.add(id)) {
                     this.openReward(p);
@@ -540,7 +596,7 @@ public final class NightManager {
         }
         dev.two.slender.night.items.Loadout l = this.active.loadouts.get(p.getUniqueId());
         MenuHolder h = new MenuHolder(MenuHolder.Type.REWARD, null);
-        Inventory inv = Bukkit.createInventory(h, 27, this.msg.get("objeto-recompensa-titulo"));
+        Inventory inv = Bukkit.createInventory(h, 27, this.msg().get("objeto-recompensa-titulo"));
         h.setInventory(inv);
         int[] cs = dev.two.slender.night.items.RewardMenu.cardSlots();
         List<dev.two.slender.night.items.RewardCard> cards = l == null ? List.of() : l.pendingCards();
@@ -551,10 +607,10 @@ public final class NightManager {
                 case UPGRADE_PASSIVE -> Material.ENCHANTED_BOOK;
                 case RARE -> Material.AMETHYST_SHARD;
                 case OTHER_ITEM -> Material.CHEST;
-                case FROGS -> Material.SLIME_BALL;
+                case FROGS -> this.props().treat();
             };
-            Component name = this.msg.get("objeto-carta-" + c.key(), "item",
-                    this.msg.raw("objeto-" + l.house().kit().key()));
+            Component name = this.msg().get("objeto-carta-" + c.key(), "item",
+                    this.msg().raw("objeto-" + l.house().kit().key()));
             inv.setItem(cs[i], icon(icon, name));
         }
         dev.two.slender.night.items.GroupVote v = this.vote();
@@ -562,7 +618,7 @@ public final class NightManager {
             int[] vs = dev.two.slender.night.items.RewardMenu.voteSlots();
             for (int i = 0; i < v.options().size() && i < vs.length; i++) {
                 inv.setItem(vs[i], icon(v.voted(p.getUniqueId()) ? Material.GRAY_DYE : Material.BEACON,
-                        this.msg.get("objeto-voto-" + v.options().get(i).key())));
+                        this.msg().get("objeto-voto-" + v.options().get(i).key())));
             }
         }
         p.openInventory(inv);
@@ -586,16 +642,16 @@ public final class NightManager {
         if (card.isPresent() && l != null && card.get() < l.pendingCards().size()) {
             dev.two.slender.night.items.RewardCard c = l.pendingCards().get(card.get());
             Optional<dev.two.slender.night.items.FoundItem> won = dev.two.slender.night.items.RewardCards.apply(l, c, this.random);
-            this.msg.send(p, "objeto-elegido", "card", this.msg.raw("objeto-carta-" + c.key())
-                    .replace("{item}", this.msg.raw("objeto-" + l.house().kit().key())));
-            won.ifPresent(f -> this.msg.send(p, "objeto-tocado", "item", this.msg.raw("objeto-" + f.type().key()),
+            this.msg().send(p, "objeto-elegido", "card", this.msg().raw("objeto-carta-" + c.key())
+                    .replace("{item}", this.msg().raw("objeto-" + l.house().kit().key())));
+            won.ifPresent(f -> this.msg().send(p, "objeto-tocado", "item", this.msg().raw("objeto-" + f.type().key()),
                     "level", String.valueOf(f.level())));
             this.store.save(this.active);
             changed = true;
         }
         dev.two.slender.night.items.GroupVote v = this.vote();
         if (opt.isPresent() && v != null && v.vote(id, opt.get())) {
-            this.msg.send(p, "objeto-votado", "bonus", this.msg.raw("objeto-voto-" + v.options().get(opt.get()).key()));
+            this.msg().send(p, "objeto-votado", "bonus", this.msg().raw("objeto-voto-" + v.options().get(opt.get()).key()));
             changed = true;
         }
         if (changed) {
@@ -630,8 +686,8 @@ public final class NightManager {
         dev.two.slender.night.items.GroupVote v = this.vote();
         if (v != null) {
             s.nextBonus = v.winner(this.random);
-            String bonus = this.msg.raw("objeto-voto-" + s.nextBonus.key());
-            players.forEach(p -> this.msg.send(p, "objeto-voto", "bonus", bonus));
+            String bonus = this.msg().raw("objeto-voto-" + s.nextBonus.key());
+            players.forEach(p -> this.msg().send(p, "objeto-voto", "bonus", bonus));
         }
         s.voteOptions.clear();
         this.vote = null;
@@ -646,13 +702,13 @@ public final class NightManager {
         }
         dev.two.slender.night.items.Loadout l = this.active == null ? null : this.active.loadouts.get(p.getUniqueId());
         if (l == null) {
-            this.msg.send(p, "objeto-sin-casa");
+            this.msg().send(p, "objeto-sin-casa");
             return true;
         }
         String found = l.found().isEmpty() ? "-" : String.join(", ", l.found().stream()
-                .map(f -> this.msg.raw("objeto-" + f.type().key()) + " " + f.level()).toList());
-        this.msg.send(p, "objeto-ficha", "color", l.house().color(), "house", this.msg.raw("objeto-casa-" + l.house().key()),
-                "item", this.msg.raw("objeto-" + l.house().kit().key()), "level", String.valueOf(l.itemLevel()),
+                .map(f -> this.msg().raw("objeto-" + f.type().key()) + " " + f.level()).toList());
+        this.msg().send(p, "objeto-ficha", "color", l.house().color(), "house", this.msg().raw("objeto-casa-" + l.house().key()),
+                "item", this.msg().raw("objeto-" + l.house().kit().key()), "level", String.valueOf(l.itemLevel()),
                 "passive", String.valueOf(l.passiveLevel()), "found", found);
         return true;
     }
@@ -670,7 +726,7 @@ public final class NightManager {
         if (w == null) {
             return null;
         }
-        Loc l = Sala.spawn(HubBuilder.ORIGIN);
+        Loc l = Sala.spawn(this.story().room());
         return new Location(w, l.x(), l.y(), l.z(), l.yaw(), 0F);
     }
 
@@ -684,7 +740,7 @@ public final class NightManager {
         Location spawn = this.salaSpawn();
         if (spawn == null || !this.plugin.hub().enter(p)) {
             if (spawn == null) {
-                this.msg.send(p, "hub-missing");
+                this.msg().send(p, "hub-missing");
             }
             return false;
         }
@@ -698,16 +754,16 @@ public final class NightManager {
         this.countdown = -1;
         this.anyInSince = -1;
         NightState s = this.active;
-        String section = NightPlan.sectionOf(s.phase);
+        String section = s.story.sectionOf(s.phase);
         Optional<MapBuilder> b = this.plugin.builds().builder(section);
         List<Player> players = this.present(null);
         if (players.isEmpty()) {
             this.pending = false;
             return;
         }
-        if (!(b.orElse(null) instanceof HogwartsBuilder hb) || !this.plugin.maps().containsKey(section)) {
+        if (!(b.orElse(null) instanceof PhaseMap map) || !this.plugin.maps().containsKey(section)) {
             this.pending = false;
-            players.forEach(p -> this.msg.send(p, "noche-sin-hogwarts"));
+            players.forEach(p -> this.msg().send(p, "noche-sin-hogwarts"));
             return;
         }
         Set<UUID> spectators = new LinkedHashSet<>();
@@ -723,7 +779,7 @@ public final class NightManager {
         }
         this.settleRewards(players);
         this.store.save(s);
-        NightPhase phase = new NightPhase(this::phaseFinished, s, this.plan, this.set, this.plugin.cfg(), hb, spectators,
+        NightPhase phase = new NightPhase(this::phaseFinished, s, new NightPlan(this.set, s.story), this.set, this.plugin.cfg(), map, spectators,
                 players.size() - spectators.size(), players.stream().map(Player::getUniqueId).toList());
         String worldName = this.plugin.maps().get(section).world();
         phase.journal(r -> {
@@ -740,12 +796,12 @@ public final class NightManager {
             if ("busy".equals(err.get())) {
                 if (!this.pending) {
                     String name = this.plugin.menu().nameOf(section);
-                    players.forEach(p -> this.msg.send(p, "noche-esperando", "name", name));
+                    players.forEach(p -> this.msg().send(p, "noche-esperando", "name", name));
                 }
                 this.pending = true;
             } else {
                 this.pending = false;
-                players.forEach(p -> this.msg.send(p, "noche-sin-hogwarts"));
+                players.forEach(p -> this.msg().send(p, "noche-sin-hogwarts"));
             }
             return;
         }
@@ -753,14 +809,14 @@ public final class NightManager {
         if (this.current != phase) {
             return; // la fase ya ha acabado (p. ej. nadie pudo entrar)
         }
-        Title t = Title.title(this.msg.get("noche-fase-numero", "n", String.valueOf(s.phase)),
-                this.msg.get("noche-fase-lugar", "name", this.plugin.menu().nameOf(section)),
+        Title t = Title.title(this.msg().get("noche-fase-numero", "n", String.valueOf(s.phase)),
+                this.msg().get("noche-fase-lugar", "name", this.plugin.menu().nameOf(section)),
                 Title.Times.times(Duration.ofMillis(500), Duration.ofSeconds(4), Duration.ofSeconds(1)));
         for (Player p : players) {
             p.showTitle(t);
-            this.msg.send(p, "noche-diario-" + s.phase);
+            this.msg().send(p, "noche-diario-" + s.phase);
             if (spectators.contains(p.getUniqueId())) {
-                this.msg.send(p, "noche-perdido", "player", p.getName());
+                this.msg().send(p, "noche-perdido", "player", p.getName());
             }
         }
     }
@@ -775,7 +831,7 @@ public final class NightManager {
         List<Player> online = r.participants().stream().map(Bukkit::getPlayer).filter(Objects::nonNull)
                 .filter(Player::isOnline).toList();
         if (phase.missionFailedNow()) {
-            online.forEach(p -> this.msg.send(p, "noche-mision-fallida"));
+            online.forEach(p -> this.msg().send(p, "noche-mision-fallida"));
         }
         boolean nobody = s.members.keySet().stream().map(Bukkit::getPlayer).noneMatch(Objects::nonNull);
         PhaseOutcome o = new PhaseOutcome(r.aborted() || phase.aborted() || nobody || online.isEmpty(),
@@ -786,24 +842,24 @@ public final class NightManager {
                 this.offerRewards(s);
                 this.store.save(s);
                 for (Player p : online) {
-                    this.msg.send(p, "noche-fase-ganada");
+                    this.msg().send(p, "noche-fase-ganada");
                     this.toSala(p);
                 }
                 for (UUID lost : s.lost.keySet()) {
                     String name = s.members.getOrDefault(lost, "?");
-                    online.forEach(p -> this.msg.send(p, "noche-perdido", "player", name));
+                    online.forEach(p -> this.msg().send(p, "noche-perdido", "player", name));
                 }
             }
             case REPEAT -> {
                 s.nextBonus = null;
                 this.store.save(s);
                 for (Player p : online) {
-                    this.msg.send(p, "noche-fase-perdida", "candles", String.valueOf(s.candles));
+                    this.msg().send(p, "noche-fase-perdida", "candles", String.valueOf(s.candles));
                     this.toSala(p);
                 }
             }
             case NIGHT_WON -> {
-                this.plugin.recorder().nightWon(online); // integración: la noche superada queda en el diario
+                this.plugin.recorder().nightWon(online, s.story); // integración: la noche superada queda en el diario
                 this.ending(s, online, "noche-final-bueno", NamedTextColor.GOLD);
             }
             case NIGHT_LOST -> this.ending(s, online, "noche-final-malo", NamedTextColor.DARK_RED);
@@ -824,13 +880,13 @@ public final class NightManager {
     }
 
     private void ending(NightState s, List<Player> online, String key, NamedTextColor color) {
-        String text = plain(this.msg.get(key));
+        String text = plain(this.msg().get(key));
         int dot = text.indexOf('.');
         Component head = Component.text(dot > 0 ? text.substring(0, dot) : text, color);
         Title t = Title.title(head, Component.empty(), Title.Times.times(Duration.ofSeconds(1), Duration.ofSeconds(5),
                 Duration.ofSeconds(2)));
         for (Player p : online) {
-            this.msg.send(p, key);
+            this.msg().send(p, key);
             p.showTitle(t);
             this.plugin.hub().backToHub(p);
         }
@@ -838,34 +894,30 @@ public final class NightManager {
         this.active = null;
         this.resetTimers();
         this.evacuateSala();
-        this.writeBoard(java.util.Collections.nCopies(32, ""));
+        this.writeBoard(s.story.room(), java.util.Collections.nCopies(32, ""));
     }
 
     // ------------------------------------------------------------------ tablón
 
     private void board() {
         NightState s = this.active;
-        String section = NightPlan.sectionOf(s.phase);
-        String mission = plain(this.msg.get("noche-mision-" + s.mission.type().name().toLowerCase(Locale.ROOT)));
+        String section = s.story.sectionOf(s.phase);
+        String mission = plain(this.msg().get("noche-mision-" + s.mission.type().name().toLowerCase(Locale.ROOT)));
         String state = s.mission.done() ? "cumplida" : s.mission.failed() ? "fallida"
                 : s.mission.progress() + "/" + s.mission.goal();
-        String diary = plain(this.msg.get("noche-diario-" + s.phase));
-        int colon = diary.indexOf(':');
-        diary = colon >= 0 ? diary.substring(colon + 1).trim() : diary;
         List<String> lines = NightMenu.board(s.phase, this.plugin.menu().nameOf(section), s.candles, this.set.candlesMax(),
-                mission, state, diary);
+                mission, state, plain(this.msg().get("noche-diario-titulo")), NightMenu.entry(plain(this.msg().get("noche-diario-" + s.phase))));
         if (!lines.equals(this.lastBoard)) {
-            this.writeBoard(lines);
+            this.writeBoard(s.story.room(), lines);
             this.lastBoard = lines;
         }
     }
 
-    private void writeBoard(List<String> lines) {
+    private void writeBoard(BlockPos o, List<String> lines) {
         World w = this.hubWorld();
         if (w == null) {
             return;
         }
-        BlockPos o = HubBuilder.ORIGIN;
         List<BlockPos> signs = Sala.boardSigns();
         for (int i = 0; i < signs.size(); i++) {
             BlockPos rel = signs.get(i);
@@ -942,10 +994,10 @@ public final class NightManager {
         List<String> members = new ArrayList<>();
         s.members.forEach((id, name) -> {
             dev.two.slender.night.items.Loadout l = s.loadouts.get(id);
-            members.add(l == null ? name : name + " (" + this.msg.raw("objeto-casa-" + l.house().key()) + " "
+            members.add(l == null ? name : name + " (" + this.msg().raw("objeto-casa-" + l.house().key()) + " "
                     + l.itemLevel() + "/" + l.passiveLevel() + (l.found().isEmpty() ? "" : ", " + l.found().size() + " obj.") + ")");
         });
-        return this.msg.fill("noche-estado", "phase", s.phase + (this.current != null ? " (en juego)" : ""),
+        return this.msg().fill("noche-estado", "phase", s.phase + (this.current != null ? " (en juego)" : ""),
                 "candles", String.valueOf(s.candles), "members", String.join(", ", members), "mission", mission);
     }
 
@@ -963,7 +1015,7 @@ public final class NightManager {
         }
         // en una partida suelta, a mitad de otra cosa, solo se le guarda
         if (this.plugin.games().gameOf(target.getUniqueId()).filter(g -> g.hooks() != null).isPresent()) {
-            dev.two.slender.night.items.NightItems.layout(target, l, this.msg, true);
+            dev.two.slender.night.items.NightItems.layout(target, l, this.msg(), this.props());
         } else if (this.current != null) {
             // con una fase en marcha no se guarda la noche entera (lo de la fase no cuenta si se anula)
             this.store.addFound(this.active.id, target.getUniqueId(), f);
@@ -974,7 +1026,7 @@ public final class NightManager {
     }
 
     public boolean setPhase(int n) {
-        if (this.active == null || this.current != null || n < 1 || n > NightPlan.ORDER.size()) {
+        if (this.active == null || this.current != null || n < 1 || n > this.active.story.phases()) {
             return false;
         }
         this.active.phase = n;

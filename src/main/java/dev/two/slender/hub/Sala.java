@@ -10,7 +10,8 @@ import org.bukkit.DyeColor;
 import org.bukkit.Material;
 
 /**
- * Sala de los Menesteres de LA NOCHE ENTERA (spec §9): detrás del muro sur de la estación, en su caja
+ * La sala donde se espera entre fases: las medidas valen para todas las noches, cada una con su origen
+ * ({@code NightStory.room()}). La de Hogwarts es la Sala de los Menesteres (spec §9): detrás del muro sur de la estación, en su caja
  * (x −7…7, y 0…7, z 24…38, relativa a {@link HubBuilder#ORIGIN}), dentro del radio que se limpia al construir la estación.
  * Sin aberturas: se entra y se sale por teletransporte. Muro sur doble: la puerta de salida es un hueco con hormigón
  * negro detrás, como los arcos.
@@ -69,9 +70,8 @@ public final class Sala {
         return new BlockPos(4, 1, Z1 + 2);
     }
 
-    /** Una zona relativa de la sala, en coordenadas del mundo. */
-    public static Zone absolute(Zone rel) {
-        BlockPos o = HubBuilder.ORIGIN;
+    /** Una zona relativa de la sala que tiene su origen en {@code o}, en coordenadas del mundo. */
+    public static Zone absolute(BlockPos o, Zone rel) {
         return Zone.of(new BlockPos(rel.min().x() + o.x(), rel.min().y() + o.y(), rel.min().z() + o.z()),
                 new BlockPos(rel.max().x() + o.x(), rel.max().y() + o.y(), rel.max().z() + o.z()));
     }

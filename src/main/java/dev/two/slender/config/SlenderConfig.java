@@ -69,6 +69,8 @@ public final class SlenderConfig {
     public final List<String> pagePhrases;
     public final int hubFog;
     public final dev.two.slender.night.NightSettings night;
+    /** El timbre de la noche del instituto. */
+    public final dev.two.slender.night.BellRule.Settings bell;
     public final boolean hubMist;
     /** Campana y chispas en la salida durante la huida (1.11). */
     public final boolean escapeHint;
@@ -156,6 +158,7 @@ public final class SlenderConfig {
         this.asimCooldownReductionPerPage = c.getDouble("asim.cooldown-reduction-per-page", 0.05);
         this.hubFog = c.getInt("vestibulo.niebla", 2);
         this.night = dev.two.slender.night.NightSettings.from(c.getConfigurationSection("noche"));
+        this.bell = dev.two.slender.night.BellRule.Settings.from(c.getConfigurationSection("noche-instituto.timbre"));
         this.hubMist = c.getBoolean("vestibulo.bruma", true);
         this.escapeHint = c.getBoolean("game.escape-hint", true);
         this.pageHintSeconds = c.getInt("game.page-hint-seconds", 120);
